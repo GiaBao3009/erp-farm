@@ -6,7 +6,7 @@
       <dt>
         {{ card.label }}
       </dt>
-      <dd class="value">
+      <dd class="value" [class.value--text]="isText(card)">
         {{ card.value }}
         @if (card.total !== undefined) {
           <span class="total">/ {{ card.total }}</span>

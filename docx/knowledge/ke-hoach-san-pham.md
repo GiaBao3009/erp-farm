@@ -25,7 +25,7 @@ Môi trường dùng: ngoài trời nắng nên chữ to, tương phản cao. S�
 
 ## 2. Tính năng
 
-App có 6 phần: Tổng quan, Vườn và canh tác, Thời tiết, Chấm công và nhân sự, Chi phí và vật tư, Cài đặt.
+App có 7 phần: Tổng quan, Đồi canh tác, Thời tiết, Kho, Chấm công và nhân sự, Chi phí và vật tư, Cài đặt.
 
 ### Giai đoạn 1
 
@@ -51,11 +51,12 @@ App có 6 phần: Tổng quan, Vườn và canh tác, Thời tiết, Chấm côn
 6. **Lịch việc theo lô:** phun, tưới, làm cỏ, bón, lặp theo số ngày. Màn hình chính hiện việc hôm nay và việc trễ. Tick xong thì tự ghi nhật ký và tính ngày kế tiếp.
 7. **Đồi và lô:** bắt đầu với 5 đồi, mỗi đồi một lô, chia nhỏ thêm được. Lô đã có dữ liệu thì ẩn, không xóa hẳn.
 8. **Nhật ký chỉnh sửa và xuất Excel.**
+9. **Kho vật tư** (Hy đưa lên làm sớm ngày 28/12/2026): nhập kho, xuất dùng theo đồi, sổ kho, báo sắp hết, tiền hàng theo nhập trước xuất trước. Không theo dõi hạn dùng.
 
 ### Giai đoạn 2
 
 - Sơ đồ lô tương tác.
-- Tồn kho vật tư, tự trừ khi ghi nhật ký canh tác.
+- Kho tự trừ khi ghi nhật ký canh tác.
 - Theo dõi số cây chết, số cây trồng dặm theo lô.
 - Thu hoạch, doanh thu, lãi lỗ theo vụ: chỉ làm khi vườn sắp có trái.
 - Cảnh báo thời tiết và lịch việc qua Zalo Bot, nếu hạn mức miễn phí còn đúng khi làm.
@@ -87,6 +88,8 @@ Tên bảng là đề xuất, chốt khi viết migration.
 | Lịch việc: số ngày lặp, ngày kế tiếp | `task_schedules` | Lô, nhật ký canh tác | `farm/task-schedules`, `overview/dashboard` |
 | Vốn và số đầu kỳ: nhóm, số tiền, ngày chốt | `opening_balances` | Chi phí | `finance/capital` |
 | Chi phí: nhóm, số tiền, ngày | `expenses` | Lô hoặc chi phí chung, việc khoán | `finance/expenses` |
+| Vật tư, số còn lại | `supplies` | Sổ kho | `warehouse/stock` |
+| Sổ kho: nhập, xuất, giá mua | `stock_movements` | Vật tư, lô, người dùng | `warehouse/stock` |
 | Ảnh | `photos` | Việc khoán | `labor/work-orders` |
 | Nhật ký chỉnh sửa: ai sửa, số cũ, số mới | `audit_logs` | Mọi bảng trên | `settings/audit-logs` |
 
@@ -123,6 +126,7 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Chấm công: danh sách ngày, giờ vào và về, tiền khoán từng người
 - [x] Làm lại giao diện mọi màn hình theo mẫu Hy gửi (chờ Hy xem)
 - Phần tính tiền: **tạm dừng** (Hy chốt 27/12/2026), người khác làm sau theo cách tính Hy đưa. Màn hình Tiền khoán đã có thì giữ nguyên
+- [x] Kho vật tư: nhập, xuất, sổ kho, tiền hàng (chờ Hy xem)
 - [ ] Chụp ảnh khi xong việc (chờ chốt nơi lưu ảnh)
 - [ ] Ghi chi phí
 - [ ] Nhật ký canh tác và lịch việc

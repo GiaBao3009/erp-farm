@@ -19,6 +19,7 @@
 | [knowledge/danh-sach-ngay.md](knowledge/danh-sach-ngay.md) | Danh sách người làm mỗi ngày, giờ vào và về, lưu tạm khi mất sóng | Sửa Chấm công, làm lưu tạm cho màn hình khác |
 | [knowledge/viec-khoan.md](knowledge/viec-khoan.md) | Tiền khoán từng người: công thức, trễ hạn, trừ tiền, trạng thái | Sửa Tiền khoán, làm Chi phí |
 | [knowledge/tong-quan-thoi-tiet.md](knowledge/tong-quan-thoi-tiet.md) | Màn hình Tổng quan, bản đồ vườn, thời tiết, cách đếm từng con số | Sửa Tổng quan, Thời tiết, bản đồ |
+| [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |
 | [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô, luật ẩn thay vì xóa | Sửa màn hình Vườn, thêm bảng nối tới lô |
 | [knowledge/ai-workflow.md](knowledge/ai-workflow.md) | Cấu trúc `.agents/`, cách Claude/Codex/Antigravity dùng chung rule/skill, quy trình docx/test/debug/archify | Sửa rule/skill, thêm agent mới, onboard dev |
 | [knowledge/_TEMPLATE.md](knowledge/_TEMPLATE.md) | Mẫu tài liệu feature/module | Viết tài liệu mới |

@@ -1,0 +1,136 @@
+<!-- Tiêu đề, về Kho -->
+<header class="page-header">
+  <h1>
+    {{ text.history }}
+  </h1>
+  <a class="button" routerLink="../get-list">
+    <app-icon name="previous" />
+    {{ text.title }}
+  </a>
+</header>
+
+<!-- Lỗi khi hủy phiếu -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (movements.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (movements.value().items.length === 0 && page() === 1) {
+  <!-- Trạng thái chưa có dữ liệu -->
+  <app-empty-state
+    icon="stock"
+    [title]="text.ledger.emptyTitle"
+    [description]="text.ledger.emptyDescription"
+  />
+} @else {
+  <!-- Danh sách phiếu -->
+  <ul class="card list">
+    @for (movement of movements.value().items; track movement.id) {
+      <!-- Một phiếu -->
+      <li class="movement" [class.movement--reversed]="movement.isReversed">
+        <!-- Nhãn nhập hay xuất, đã hủy -->
+        <p class="movement__kind">
+          <span
+            class="badge"
+            [class]="movement.kind === 'receipt' ? 'badge--info' : 'badge--working'"
+          >
+            {{ text.ledger.kinds[movement.kind] }}
+          </span>
+          @if (movement.isReversed) {
+            <span class="badge badge--neutral">
+              {{ text.ledger.reversed }}
+            </span>
+          }
+        </p>
+
+        <!-- Vật tư, đồi, ghi chú, người ghi -->
+        <div class="movement__info">
+          <strong>
+            {{ movement.supplyName }}
+          </strong>
+          <p class="hint">
+            {{ movement.movedOn | date: 'dd/MM/yyyy' }}
+            @if (movement.kind === 'issue') {
+              ·
+              @if (movement.hillName) {
+                {{ movement.hillName }}, {{ movement.plotName }}
+              } @else {
+                {{ text.movement.wholeFarm }}
+              }
+            }
+            · {{ text.ledger.by }}: {{ movement.createdByName }}
+          </p>
+          @if (movement.note) {
+            <p class="hint">
+              {{ movement.note }}
+            </p>
+          }
+        </div>
+
+        <!-- Số lượng, giá mua -->
+        <p class="movement__quantity">
+          <strong>
+            {{ movement.kind === 'receipt' ? '+' : '−' }}{{ movement.quantity | quantity }}
+            {{ movement.unit }}
+          </strong>
+          @if (movement.unitPrice; as price) {
+            <span class="hint"> {{ price | vnd }}/{{ movement.unit }} </span>
+          }
+        </p>
+
+        <!-- Hủy phiếu ghi sai, có hỏi lại -->
+        @if (canReverse() && !movement.isReversed) {
+          <div class="movement__actions actions">
+            @if (confirmingId() === movement.id) {
+              <p>
+                {{ text.ledger.reverseConfirm }}
+              </p>
+              <button class="button" type="button" (click)="confirmingId.set(undefined)">
+                {{ text.ledger.keep }}
+              </button>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="isBusy()"
+                (click)="reverse(movement.id)"
+              >
+                {{ text.ledger.reverse }}
+              </button>
+            } @else {
+              <button class="button" type="button" (click)="confirmingId.set(movement.id)">
+                {{ text.ledger.reverse }}
+              </button>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (page() > 1 || movements.value().hasMore) {
+    <nav class="actions" [attr.aria-label]="common.paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        {{ common.previousPage }}
+      </button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!movements.value().hasMore"
+        (click)="page.set(page() + 1)"
+      >
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

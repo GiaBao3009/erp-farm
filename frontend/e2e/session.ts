@@ -11,6 +11,8 @@ export const ADMIN = {
     'overview.dashboard': ALL,
     'farm.plots': ALL,
     'weather.forecast': ALL,
+    'warehouse.stock': ALL,
+    'warehouse.prices': ALL,
     'labor.attendance': ALL,
     'labor.work-orders': ALL,
     'finance.expenses': ALL,
@@ -36,6 +38,7 @@ export const EMPTY_DASHBOARD = {
     })),
   },
   payroll: { unpricedCount: 0, unpaidCount: 0 },
+  lowSupplies: [] as object[],
 };
 
 // Giả lập người đã đăng nhập, không cần chạy BE.
@@ -48,6 +51,20 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   );
   // Danh sách rỗng mặc định, test nào cần dữ liệu thì khai báo lại sau hàm này
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/warehouse/stock', (route) =>
+    route.fulfill({
+      json: {
+        receiptsToday: 0,
+        issuesToday: 0,
+        value: { total: '0', unpricedCount: 0 },
+        supplies: [],
+      },
+    }),
+  );
+  await page.route('**/api/warehouse/stock/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/warehouse/stock/movements?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
   await page.route('**/api/labor/attendance?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/work-orders?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),

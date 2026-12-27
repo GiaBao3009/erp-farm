@@ -44,6 +44,17 @@ dd {
   line-height: 1.35;
 }
 
+.value--text {
+  font-size: 1.25rem;
+  line-height: 2.025;
+  white-space: nowrap;
+
+  @media (min-width: 64rem) {
+    font-size: 1.5rem;
+    line-height: 1.6875;
+  }
+}
+
 .total {
   color: var(--color-text-muted);
   font-size: 1.125rem;

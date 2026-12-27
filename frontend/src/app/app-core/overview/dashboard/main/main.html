@@ -30,7 +30,7 @@
 @if (data(); as data) {
   <div class="layout">
     <!-- Hàng thẻ số -->
-    <app-dashboard-stat-cards class="stats" [cards]="cards()" />
+    <app-stat-cards class="stats" [cards]="cards()" />
 
     <!-- Bản đồ vườn -->
     <app-dashboard-farm-map
@@ -70,10 +70,13 @@
       </section>
     </div>
 
-    <!-- Hàng dưới: biểu đồ số người, tiền khoán chờ xử lý -->
+    <!-- Hàng dưới: biểu đồ số người, vật tư sắp hết, tiền khoán chờ xử lý -->
     <div class="bottom">
       @if (data.labor; as labor) {
         <app-dashboard-people-chart class="card chart" [days]="labor.dailyCounts" />
+      }
+      @if (data.lowSupplies?.length) {
+        <app-dashboard-low-supplies class="card low" [supplies]="data.lowSupplies ?? []" />
       }
       @if (data.payroll; as payroll) {
         <app-dashboard-payroll-links class="card" [payroll]="payroll" />

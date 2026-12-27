@@ -1,0 +1,158 @@
+<!-- Tiêu đề, sổ kho, thêm vật tư -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  <div class="actions">
+    <a class="button" routerLink="../history">
+      <app-icon name="list" />
+      {{ text.history }}
+    </a>
+    @if (canCreate()) {
+      <a class="button" routerLink="../supply">
+        <app-icon name="add" />
+        {{ text.addSupply }}
+      </a>
+    }
+  </div>
+
+  <!-- Hai việc làm nhiều nhất: nhập kho, xuất dùng -->
+  @if (canCreate()) {
+    <div class="main-actions">
+      <a class="button button--primary" routerLink="../receive">
+        <app-icon name="receive" />
+        {{ text.receive }}
+      </a>
+      <a class="button button--primary" routerLink="../issue">
+        <app-icon name="issue" />
+        {{ text.issue }}
+      </a>
+    </div>
+  }
+</header>
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (data(); as data) {
+  <!-- Hàng thẻ số -->
+  <app-stat-cards class="stats" [cards]="cards()" />
+
+  @if (data.supplies.length === 0) {
+    <!-- Trạng thái chưa có dữ liệu -->
+    <app-empty-state icon="stock" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+  } @else {
+    <!-- Lọc: sắp hết, theo nhóm -->
+    <div class="chips" role="group" [attr.aria-label]="text.filterLabel">
+      @for (item of filters; track item.key) {
+        <button
+          class="chip"
+          type="button"
+          [attr.aria-pressed]="filter() === item.key"
+          (click)="filter.set(item.key)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Danh sách vật tư -->
+    <div class="card rows" [class.rows--money]="data.value">
+      <!-- Tên các cột -->
+      <div class="rows__head" aria-hidden="true">
+        <span>
+          {{ text.columns.name }}
+        </span>
+        <span>
+          {{ text.columns.category }}
+        </span>
+        <span class="number">
+          {{ text.columns.quantity }}
+        </span>
+        <span class="number">
+          {{ text.columns.min }}
+        </span>
+        @if (data.value) {
+          <span class="number">
+            {{ text.columns.value }}
+          </span>
+        }
+      </div>
+
+      <ul class="list">
+        @for (supply of supplies(); track supply.id) {
+          <!-- Một vật tư: tên, nhãn -->
+          <li class="supply">
+            <div class="supply__name">
+              @if (canUpdate()) {
+                <a class="list__link" [routerLink]="['../supply', supply.id]">
+                  {{ supply.name }}
+                </a>
+              } @else {
+                <strong>
+                  {{ supply.name }}
+                </strong>
+              }
+              @if (!supply.isActive) {
+                <span class="badge badge--neutral">
+                  {{ text.hidden }}
+                </span>
+              } @else if (supply.isLow) {
+                <span class="badge badge--danger">
+                  {{ isEmpty(supply) ? text.outOfStock : text.low }}
+                </span>
+              }
+            </div>
+
+            <!-- Nhóm -->
+            <p class="supply__category hint">
+              {{ text.categories[supply.category] }}
+            </p>
+
+            <!-- Số còn lại -->
+            <p class="supply__quantity number">
+              <strong [class.supply__low]="supply.isLow">
+                {{ supply.quantity | quantity }}
+              </strong>
+              {{ supply.unit }}
+            </p>
+
+            <!-- Mức tối thiểu -->
+            <p class="supply__min number hint">
+              @if (supply.minQuantity; as min) {
+                <span class="supply__label">
+                  {{ text.minShort }}
+                </span>
+                {{ min | quantity }} {{ supply.unit }}
+              }
+            </p>
+
+            <!-- Tiền hàng còn lại, chỉ người có quyền mới thấy -->
+            @if (data.value) {
+              <p class="supply__value number">
+                @if (supply.value; as value) {
+                  {{ value | vnd }}
+                }
+                @if (supply.hasUnpriced) {
+                  <span class="supply__note hint">
+                    {{ supply.value ? text.partlyUnpriced : text.unpriced }}
+                  </span>
+                }
+              </p>
+            }
+          </li>
+        } @empty {
+          <li class="supply__empty hint">
+            {{ text.emptyFilter }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+} @else {
+  <p>
+    {{ common.loading }}
+  </p>
+}

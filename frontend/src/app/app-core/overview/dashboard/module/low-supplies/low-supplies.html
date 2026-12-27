@@ -1,0 +1,28 @@
+<!-- Tên khối, lối sang Kho -->
+<header class="header">
+  <h2>
+    {{ text.title }}
+  </h2>
+  <a class="open" routerLink="/warehouse">
+    {{ text.open }}
+    <app-icon name="next" />
+  </a>
+</header>
+
+<!-- Mỗi dòng: tên, số còn lại so với mức tối thiểu -->
+<ul class="list">
+  @for (supply of supplies(); track supply.id) {
+    <li>
+      <span class="dot dot--late"></span>
+      <div>
+        <strong>
+          {{ supply.name }}
+        </strong>
+        <p class="hint">
+          {{ text.left }} {{ supply.quantity | quantity }} {{ supply.unit }}, {{ text.min }}
+          {{ supply.minQuantity | quantity }} {{ supply.unit }}
+        </p>
+      </div>
+    </li>
+  }
+</ul>

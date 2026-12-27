@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) FILTER (WHERE m.kind = 'receipt') AS \"receipts!\",\n                  COUNT(*) FILTER (WHERE m.kind = 'issue') AS \"issues!\"\n           FROM stock_movements m\n           WHERE m.moved_on = $1\n             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "receipts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "issues!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "232277078f3aa18ea0045d19ea8068d9dd50a51afa1988d185cffec4525d23bb"
+}

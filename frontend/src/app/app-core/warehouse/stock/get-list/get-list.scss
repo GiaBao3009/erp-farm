@@ -1,0 +1,114 @@
+.page-header {
+  margin-bottom: 1rem;
+}
+
+// Hai nút chính to bằng nhau, chiếm cả hàng trên điện thoại
+.main-actions {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  .button {
+    justify-self: stretch;
+    margin: 0;
+    padding-inline: 0.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    flex: none;
+
+    .button {
+      padding-inline: 1.125rem;
+    }
+  }
+}
+
+.stats {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.rows {
+  --columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.rows--money {
+  --columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+}
+
+// Điện thoại: tên bên trái, số còn lại bên phải, thông tin phụ ở dưới
+.supply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.875rem;
+  padding-block: 0.5rem;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.supply__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.supply__quantity {
+  grid-row: 1;
+  grid-column: 2;
+
+  strong {
+    font-size: 1.125rem;
+  }
+}
+
+.supply__low {
+  color: var(--color-danger);
+}
+
+.supply__min,
+.supply__category {
+  font-size: 0.875rem;
+}
+
+.supply__value {
+  grid-column: 1 / -1;
+}
+
+.supply__note {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.supply__empty {
+  padding-block: 1rem;
+}
+
+// Máy tính bảng trở lên: thành bảng
+@media (min-width: 48rem) {
+  .supply {
+    grid-template-columns: var(--columns);
+    padding-block: 0.375rem;
+  }
+
+  .supply__quantity,
+  .supply__value {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  // Cột đã có tên ở hàng trên
+  .supply__label {
+    display: none;
+  }
+}

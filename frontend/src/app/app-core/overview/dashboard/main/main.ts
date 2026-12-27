@@ -6,6 +6,7 @@ import { apiErrorMessage } from '~/shared/api-error';
 import { dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
+import { StatCard, StatCards } from '~/shared/stat-cards/stat-cards';
 import { longDate } from '~/shared/vn-time';
 import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
 import { WeatherService } from '~/shared/weather/weather.service';
@@ -14,16 +15,17 @@ import { DashboardService } from '../dashboard.service';
 import { groupJobs, hillViews } from '../dashboard.view';
 import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
+import { LowSupplies } from '../module/low-supplies/low-supplies';
 import { PayrollLinks } from '../module/payroll-links/payroll-links';
 import { PeopleChart } from '../module/people-chart/people-chart';
 import { PeopleDonut } from '../module/people-donut/people-donut';
-import { StatCard, StatCards } from '../module/stat-cards/stat-cards';
 
 @Component({
   imports: [
     FarmMap,
     Icon,
     JobList,
+    LowSupplies,
     PayrollLinks,
     PeopleChart,
     PeopleDonut,

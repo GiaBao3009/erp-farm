@@ -2,19 +2,20 @@
 
 > Cập nhật cuối mỗi phiên/task. Agent tiếp theo (Claude / Codex / Antigravity) đọc file này đầu tiên.
 
-**Cập nhật:** 2026-12-27 · **Bởi:** Claude
+**Cập nhật:** 2026-12-28 · **Bởi:** Claude
 
 ## Đang làm
 
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
-- **Không làm thêm phần tính tiền.** Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
+- Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
+- **Không làm thêm phần tính tiền**, trừ tiền hàng trong kho Hy đã chốt cách tính ngày 28/12/2026. Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
 - Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
 
 ## Đã xong
 
 - AI workflow chuyển sang Angular 22 + Rust (Axum + SQLx) + PostgreSQL: rule, skill, script tạo module FE/BE.
 - Ghi kế hoạch sản phẩm vào `knowledge/ke-hoach-san-pham.md`, xóa skill `zalo-mini-app`.
-- Khung `frontend/`: 6 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Chi phí mới có trạng thái rỗng.
+- Khung `frontend/`: 7 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Chi phí mới có trạng thái rỗng.
 - Khung `backend/` + PostgreSQL 18 trong Docker (cổng 5433), API `/api/health`, khối "Kết nối máy chủ" ở màn Cài đặt. `sqlx-cli` đã cài.
 - Đăng nhập SĐT, đổi/đặt lại mật khẩu, module `settings/users`, `settings/permission-groups`, `x-screen-code`, nhật ký `audit_logs`. Xem `knowledge/dang-nhap-phan-quyen.md`.
 - `farm/plots`, `labor/attendance`, `labor/work-orders`, cả FE lẫn BE. Xem `knowledge/doi-va-lo.md`, `knowledge/danh-sach-ngay.md`, `knowledge/viec-khoan.md`.

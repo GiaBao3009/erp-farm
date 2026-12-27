@@ -17,7 +17,10 @@ export type IconName =
   | 'list'
   | 'people'
   | 'late'
-  | 'warehouse';
+  | 'warehouse'
+  | 'stock'
+  | 'receive'
+  | 'issue';
 
 const ICON_PATHS: Record<IconName, string> = {
   overview: 'M3 11l9-7 9 7v9H3z M9 20v-6h6v6',
@@ -38,6 +41,9 @@ const ICON_PATHS: Record<IconName, string> = {
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6 M16 5a3 3 0 0 1 0 6 M18 14.5c2.2.8 3.5 2.6 3.5 5.5',
   late: 'M12 7v6 M12 16.5v.5 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   warehouse: 'M3 21V9l9-5 9 5v12z M8 21v-8h8v8',
+  stock: 'M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z M3 7.5l9 4.5 9-4.5 M12 12v9',
+  receive: 'M12 3v11 M7.5 9.5L12 14l4.5-4.5 M4 15v5h16v-5',
+  issue: 'M12 14V3 M7.5 7.5L12 3l4.5 4.5 M4 15v5h16v-5',
   list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1',
 };
 

@@ -21,14 +21,14 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ
 | `shared/number-input.ts` | Đọc số tiền, khối lượng người dùng gõ |
 | `shared/vnd-pipe.ts`, `shared/quantity-pipe.ts` | Hiện tiền, khối lượng |
 | `shared/request-id.ts` | Mã chống ghi trùng khi gửi lại |
-| `app-core/<mang>/<module>/<man-hinh>/` | `overview/dashboard/main`, `farm/plots/get-list`, `weather/forecast/main`, `labor/attendance/get-list`, `labor/work-orders/get-list`, `finance/expenses/get-list`, `settings/menu/main` |
+| `app-core/<mang>/<module>/<man-hinh>/` | `overview/dashboard/main`, `farm/plots/get-list`, `weather/forecast/main`, `warehouse/stock/get-list`, `labor/attendance/get-list`, `labor/work-orders/get-list`, `finance/expenses/get-list`, `settings/menu/main` |
 | `src/styles.scss` | Biến màu, bóng, cỡ nút và các khối dùng chung. Component dùng `var(--color-...)`, không ghi mã màu |
 | `proxy.conf.json` | Khi dev, chuyển `/api` và `/ws` sang BE ở cổng 8080 |
 | `ngsw-config.json` | File được lưu sẵn để mở app khi mất mạng |
 
 ## 3. Luồng hoạt động
 
-**UI flow:** mở app vào Tổng quan. Điện thoại có menu 5 mục nổi ở dưới, Cài đặt ở góc trên. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
+**UI flow:** mở app vào Tổng quan. Điện thoại có menu 6 mục nổi ở dưới, Cài đặt ở góc trên. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
 
 ## 4. Lưu ý cho người sau
 

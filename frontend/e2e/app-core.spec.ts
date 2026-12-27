@@ -5,8 +5,9 @@ import { horizontalOverflow, mockSession } from './session';
 
 const SCREENS = [
   { path: '/overview/dashboard/main', link: 'Tổng quan', heading: 'Tổng quan' },
-  { path: '/farm/plots/get-list', link: 'Vườn', heading: 'Vườn và canh tác' },
+  { path: '/farm/plots/get-list', link: 'Đồi canh tác', heading: 'Đồi canh tác' },
   { path: '/weather/forecast/main', link: 'Thời tiết', heading: 'Thời tiết' },
+  { path: '/warehouse/stock/get-list', link: 'Kho', heading: 'Kho' },
   { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
   { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí và vật tư' },
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
@@ -55,7 +56,7 @@ test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', asyn
   await page.goto('/');
 
   const links = page.getByRole('navigation').getByRole('link');
-  await expect(links).toHaveCount(5);
+  await expect(links).toHaveCount(6);
   for (const link of await links.all()) {
     const fits = await link.evaluate((element) => element.scrollWidth <= element.clientWidth);
     expect(fits, await link.innerText()).toBe(true);
@@ -69,6 +70,10 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     ...SCREENS.map(({ path }) => path),
     '/farm/plots/process',
     '/farm/plots/hill',
+    '/warehouse/stock/supply',
+    '/warehouse/stock/receive',
+    '/warehouse/stock/issue',
+    '/warehouse/stock/history',
     '/labor/attendance/process',
     '/labor/attendance/workers',
     '/labor/work-orders/get-list',

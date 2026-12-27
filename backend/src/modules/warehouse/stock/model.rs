@@ -1,0 +1,151 @@
+use chrono::NaiveDate;
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum SupplyCategory {
+    Fertilizer,
+    Pesticide,
+    Tool,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum MovementKind {
+    Receipt,
+    Issue,
+    /// Dòng đảo của một phiếu bị hủy, không hiện trên sổ kho
+    Reversal,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Supply {
+    pub id: Uuid,
+    pub name: String,
+    pub category: SupplyCategory,
+    pub unit: String,
+    pub min_quantity: Option<Decimal>,
+    pub is_active: bool,
+    pub quantity: Decimal,
+}
+
+/// Tiền hàng còn lại của một vật tư, tính theo nhập trước xuất trước.
+pub struct SupplyValue {
+    pub supply_id: Uuid,
+    pub value: Option<Decimal>,
+    pub has_unpriced: bool,
+}
+
+/// Một vật tư và số còn trong kho.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupplyStock {
+    #[serde(flatten)]
+    pub supply: Supply,
+    pub is_low: bool,
+    /// `None` khi chưa ghi giá hoặc người xem không có quyền xem tiền
+    pub value: Option<Decimal>,
+    /// Có phần hàng còn lại chưa ghi giá, không nằm trong `value`
+    pub has_unpriced: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StockValue {
+    pub total: Decimal,
+    /// Số vật tư có phần hàng chưa ghi giá, phần đó không nằm trong `total`
+    pub unpriced_count: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StockOverview {
+    pub receipts_today: i64,
+    pub issues_today: i64,
+    /// `None` khi người xem không có quyền xem tiền
+    pub value: Option<StockValue>,
+    pub supplies: Vec<SupplyStock>,
+}
+
+pub struct DayCounts {
+    pub receipts: i64,
+    pub issues: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotOption {
+    pub id: Uuid,
+    pub name: String,
+    pub hill_name: String,
+}
+
+/// Một dòng trên sổ kho.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Movement {
+    pub id: Uuid,
+    pub kind: MovementKind,
+    pub supply_name: String,
+    pub unit: String,
+    pub quantity: Decimal,
+    pub unit_price: Option<Decimal>,
+    pub moved_on: NaiveDate,
+    pub plot_name: Option<String>,
+    pub hill_name: Option<String>,
+    pub note: String,
+    pub created_by_name: String,
+    pub is_reversed: bool,
+}
+
+/// Dữ liệu để ghi một dòng vào `stock_movements`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct MovementRecord {
+    pub supply_id: Uuid,
+    pub kind: MovementKind,
+    pub quantity: Decimal,
+    pub unit_price: Option<Decimal>,
+    pub moved_on: NaiveDate,
+    pub plot_id: Option<Uuid>,
+    pub note: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupplyInput {
+    pub name: String,
+    pub category: SupplyCategory,
+    pub unit: String,
+    pub min_quantity: Option<Decimal>,
+    pub is_active: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceiptInput {
+    pub request_id: Uuid,
+    pub supply_id: Uuid,
+    pub quantity: Decimal,
+    pub unit_price: Option<Decimal>,
+    pub moved_on: NaiveDate,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueInput {
+    pub request_id: Uuid,
+    pub supply_id: Uuid,
+    pub quantity: Decimal,
+    pub plot_id: Option<Uuid>,
+    pub moved_on: NaiveDate,
+    #[serde(default)]
+    pub note: String,
+}

@@ -8,10 +8,10 @@ use super::{
 use crate::{
     auth::{
         model::CurrentUser,
-        screen::{Action, LABOR_ATTENDANCE, LABOR_WORK_ORDERS},
+        screen::{Action, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
     },
     error::AppError,
-    modules::labor::attendance,
+    modules::{labor::attendance, warehouse::stock},
 };
 
 /// Biểu đồ số người: hôm nay và 13 ngày trước
@@ -35,11 +35,17 @@ pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError
     } else {
         None
     };
+    let low_supplies = if can_view(WAREHOUSE_STOCK.code) {
+        Some(stock::service::list_low(db).await?)
+    } else {
+        None
+    };
 
     Ok(Dashboard {
         date,
         hills: repo::list_hills(db).await?,
         labor,
         payroll,
+        low_supplies,
     })
 }

@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::modules::labor::attendance::model::DayItem;
+use crate::modules::{labor::attendance::model::DayItem, warehouse::stock::model::Supply};
 
 /// Số liệu màn hình Tổng quan. Phần người dùng không được xem thì trống.
 #[derive(Debug, Serialize)]
@@ -14,6 +14,9 @@ pub struct Dashboard {
     pub labor: Option<LaborSummary>,
     /// Cần quyền xem Tiền khoán
     pub payroll: Option<PayrollSummary>,
+    /// Vật tư sắp hết, cần quyền xem Kho
+    #[serde(rename = "lowSupplies")]
+    pub low_supplies: Option<Vec<Supply>>,
 }
 
 #[derive(Debug, Serialize)]

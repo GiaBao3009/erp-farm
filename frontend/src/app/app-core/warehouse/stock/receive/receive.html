@@ -1,0 +1,112 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.receive }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (stock.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (supplies().length === 0) {
+  <!-- Chưa khai báo vật tư nào -->
+  <section class="card form">
+    <p>
+      {{ text.movement.noSupply }}
+    </p>
+    <div class="actions">
+      <a class="button button--primary" routerLink="/warehouse/stock/supply">
+        {{ text.addSupply }}
+      </a>
+    </div>
+  </section>
+} @else {
+  <!-- Phiếu nhập -->
+  <form class="card form" [formRoot]="receiptForm">
+    <!-- Vật tư -->
+    <label class="field">
+      {{ text.movement.supply }}
+      <select [formField]="receiptForm.supplyId">
+        <option value="">
+          {{ text.movement.chooseSupply }}
+        </option>
+        @for (supply of supplies(); track supply.id) {
+          <option [value]="supply.id">
+            {{ supply.name }} ({{ text.left }} {{ supply.quantity | quantity }} {{ supply.unit }})
+          </option>
+        }
+      </select>
+      <app-field-error [field]="receiptForm.supplyId" />
+    </label>
+
+    <!-- Số lượng, giá mua -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.movement.quantity }}
+        @if (selected(); as supply) {
+          ({{ supply.unit }})
+        }
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [formField]="receiptForm.quantity"
+        />
+        <app-field-error [field]="receiptForm.quantity" />
+      </label>
+      @if (canSeePrices()) {
+        <label class="field">
+          @if (selected(); as supply) {
+            {{ text.movement.unitPriceOf }} {{ supply.unit }} {{ text.movement.dong }}
+          } @else {
+            {{ text.movement.unitPrice }}
+          }
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [formField]="receiptForm.unitPrice"
+          />
+          <app-field-error [field]="receiptForm.unitPrice" />
+        </label>
+      }
+    </div>
+    @if (canSeePrices()) {
+      <p class="hint">
+        {{ text.movement.unitPriceHint }}
+      </p>
+    }
+
+    <!-- Ngày nhập -->
+    <label class="field">
+      {{ text.movement.receivedOn }}
+      <input type="date" [formField]="receiptForm.movedOn" />
+      <app-field-error [field]="receiptForm.movedOn" />
+    </label>
+
+    <!-- Ghi chú -->
+    <label class="field">
+      {{ text.movement.note }}
+      <textarea rows="2" [formField]="receiptForm.note"></textarea>
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/warehouse/stock/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="receiptForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

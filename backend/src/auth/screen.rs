@@ -30,6 +30,10 @@ const fn screen(code: &'static str, actions: &'static [Action]) -> Screen {
 pub const OVERVIEW_DASHBOARD: Screen = screen("overview.dashboard", VIEW_ONLY);
 pub const FARM_PLOTS: Screen = screen("farm.plots", ALL);
 pub const WEATHER_FORECAST: Screen = screen("weather.forecast", VIEW_ONLY);
+/// Kho vật tư. Không có quyền `WAREHOUSE_PRICES` thì API không trả về tiền. Quyền Xóa gồm cả hủy phiếu nhập, xuất.
+pub const WAREHOUSE_STOCK: Screen = screen("warehouse.stock", ALL);
+/// Không phải màn hình riêng: ai có quyền này thì thấy và ghi được giá mua trong kho.
+pub const WAREHOUSE_PRICES: Screen = screen("warehouse.prices", VIEW_ONLY);
 /// Có tiền: chỉ xem và ghi tiền. Thêm, xóa việc nằm ở màn hình điểm danh.
 pub const LABOR_WORK_ORDERS: Screen = screen("labor.work-orders", NO_CREATE_DELETE);
 /// Tổ trưởng dùng màn hình này. API của nó không được trả về tiền.
@@ -43,6 +47,8 @@ pub const SCREENS: &[Screen] = &[
     OVERVIEW_DASHBOARD,
     FARM_PLOTS,
     WEATHER_FORECAST,
+    WAREHOUSE_STOCK,
+    WAREHOUSE_PRICES,
     LABOR_ATTENDANCE,
     LABOR_WORK_ORDERS,
     FINANCE_EXPENSES,

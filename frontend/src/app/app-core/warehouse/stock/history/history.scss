@@ -1,0 +1,79 @@
+.card {
+  gap: 0;
+  padding: 0.25rem 1.25rem;
+}
+
+// Điện thoại: nhãn và số lượng cùng hàng, thông tin ở dưới, nút hủy cuối cùng
+.movement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding-block: 0.875rem;
+  overflow-wrap: anywhere;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.movement__kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.375rem;
+}
+
+.movement__info {
+  grid-row: 2;
+  grid-column: 1 / -1;
+
+  .hint {
+    font-size: 0.875rem;
+  }
+}
+
+.movement__quantity {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  .hint {
+    display: block;
+    font-size: 0.875rem;
+  }
+}
+
+.movement__actions {
+  grid-column: 1 / -1;
+  align-items: center;
+
+  p {
+    flex: 1 1 14rem;
+  }
+}
+
+.movement--reversed strong {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+// Máy tính bảng trở lên: mỗi phiếu một hàng
+@media (min-width: 48rem) {
+  .movement {
+    grid-template-columns: 7rem minmax(0, 1fr) auto 8rem;
+    align-items: center;
+  }
+
+  .movement__info {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .movement__actions {
+    grid-column: 4;
+
+    // Câu hỏi lại cần cả hàng
+    &:has(p) {
+      grid-column: 1 / -1;
+    }
+  }
+}

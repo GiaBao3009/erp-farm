@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stock_movements\n             (supply_id, kind, quantity, moved_on, plot_id, reverses_id, created_by)\n         VALUES ($1, 'reversal', $2, $3, $4, $5, $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Numeric",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "34259d63550c1e8048a620de75864eee2feafc40e1eaddee534749087b54d3b8"
+}

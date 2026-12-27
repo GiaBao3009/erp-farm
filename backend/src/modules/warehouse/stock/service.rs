@@ -1,0 +1,355 @@
+use std::collections::HashMap;
+
+use chrono::NaiveDate;
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use super::{
+    model::{
+        IssueInput, Movement, MovementKind, MovementRecord, PlotOption, ReceiptInput,
+        StockOverview, StockValue, Supply, SupplyInput, SupplyStock, SupplyValue,
+    },
+    repo,
+};
+use crate::{
+    auth::{
+        model::CurrentUser,
+        screen::{Action, WAREHOUSE_PRICES},
+    },
+    error::AppError,
+    shared::{
+        audit::{self, AuditEntry},
+        number::validate_positive,
+        pagination::{Page, PageQuery},
+    },
+};
+
+const QUANTITY_SCALE: u32 = 3;
+const DUPLICATE_SUPPLY: &str = "Đã có vật tư tên này";
+const NOT_ENOUGH_TO_REVERSE: &str =
+    "Hàng của phiếu nhập này đã xuất bớt nên không hủy được. Hủy phiếu xuất trước";
+
+pub async fn overview(db: &PgPool, actor: &CurrentUser) -> Result<StockOverview, AppError> {
+    let counts = repo::count_on(db, repo::today(db).await?).await?;
+    let supplies = repo::list_supplies(db).await?;
+    let can_see_prices = can_see_prices(actor);
+    let mut values: HashMap<Uuid, SupplyValue> = if can_see_prices {
+        let values = repo::list_values(db).await?.into_iter();
+        values.map(|value| (value.supply_id, value)).collect()
+    } else {
+        HashMap::new()
+    };
+    let supplies: Vec<SupplyStock> = supplies
+        .into_iter()
+        .map(|supply| {
+            let value = values.remove(&supply.id);
+            supply_stock(supply, value)
+        })
+        .collect();
+    Ok(StockOverview {
+        receipts_today: counts.receipts,
+        issues_today: counts.issues,
+        value: can_see_prices.then(|| stock_value(&supplies)),
+        supplies,
+    })
+}
+
+fn can_see_prices(actor: &CurrentUser) -> bool {
+    actor
+        .permissions
+        .allows(WAREHOUSE_PRICES.code, Action::View)
+}
+
+/// Chỉ báo sắp hết khi đã đặt mức tối thiểu và số còn lại xuống dưới mức đó.
+fn supply_stock(supply: Supply, value: Option<SupplyValue>) -> SupplyStock {
+    SupplyStock {
+        is_low: supply.is_active && supply.min_quantity.is_some_and(|min| supply.quantity < min),
+        has_unpriced: value.as_ref().is_some_and(|value| value.has_unpriced),
+        value: value.and_then(|value| value.value),
+        supply,
+    }
+}
+
+fn stock_value(supplies: &[SupplyStock]) -> StockValue {
+    StockValue {
+        total: supplies.iter().filter_map(|stock| stock.value).sum(),
+        unpriced_count: supplies.iter().filter(|stock| stock.has_unpriced).count(),
+    }
+}
+
+/// Vật tư xuống dưới mức tối thiểu, cho màn hình Tổng quan. Không có tiền.
+pub async fn list_low(db: &PgPool) -> Result<Vec<Supply>, AppError> {
+    let supplies = repo::list_supplies(db).await?;
+    Ok(supplies
+        .into_iter()
+        .map(|supply| supply_stock(supply, None))
+        .filter(|stock| stock.is_low)
+        .map(|stock| stock.supply)
+        .collect())
+}
+
+pub async fn create_supply(
+    db: &PgPool,
+    actor: &CurrentUser,
+    input: SupplyInput,
+) -> Result<Supply, AppError> {
+    // Bước 1: Validate
+    let input = validate_supply(input)?;
+
+    // Bước 2: Lưu và ghi nhật ký
+    let mut tx = db.begin().await?;
+    let supply = repo::insert_supply(&mut *tx, &input)
+        .await
+        .map_err(|error| AppError::on_unique(error, DUPLICATE_SUPPLY))?;
+    record(&mut tx, actor, "create", supply.id, None, Some(&supply)).await?;
+    tx.commit().await?;
+    Ok(supply)
+}
+
+pub async fn update_supply(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: SupplyInput,
+) -> Result<Supply, AppError> {
+    // Bước 1: Validate
+    let input = validate_supply(input)?;
+
+    // Bước 2: Đã nhập kho thì không đổi đơn vị, vì số cũ sẽ bị hiểu sai
+    let mut tx = db.begin().await?;
+    let before = repo::lock_supply(&mut *tx, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if before.unit != input.unit && repo::has_movements(&mut *tx, id).await? {
+        return Err(AppError::validation(
+            "Vật tư đã nhập kho nên không đổi đơn vị được. Hãy thêm vật tư mới",
+        ));
+    }
+
+    // Bước 3: Lưu và ghi nhật ký
+    let after = repo::update_supply(&mut *tx, id, &input)
+        .await
+        .map_err(|error| AppError::on_unique(error, DUPLICATE_SUPPLY))?;
+    record(&mut tx, actor, "update", id, Some(&before), Some(&after)).await?;
+    tx.commit().await?;
+    Ok(after)
+}
+
+/// Vật tư đã nhập kho thì không xóa được, chỉ ẩn. Khóa ngoại ở DB là nơi chặn.
+pub async fn remove_supply(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    let before = repo::lock_supply(&mut *tx, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    repo::delete_supply(&mut *tx, id).await.map_err(|error| {
+        AppError::on_foreign_key(
+            error,
+            AppError::Conflict(
+                "Vật tư đã nhập kho nên không xóa được. Bỏ tick \"Đang dùng\" để ẩn".into(),
+            ),
+        )
+    })?;
+    record(&mut tx, actor, "delete", id, Some(&before), None).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn list_plots(db: &PgPool) -> Result<Vec<PlotOption>, AppError> {
+    Ok(repo::list_plots(db).await?)
+}
+
+pub async fn receive(
+    db: &PgPool,
+    actor: &CurrentUser,
+    input: ReceiptInput,
+) -> Result<(), AppError> {
+    // Bước 1: Validate
+    if input.unit_price.is_some() && !can_see_prices(actor) {
+        return Err(AppError::Forbidden("Bạn không có quyền ghi giá mua"));
+    }
+    let movement = MovementRecord {
+        supply_id: input.supply_id,
+        kind: MovementKind::Receipt,
+        quantity: validate_positive(input.quantity, QUANTITY_SCALE, "Số lượng")?,
+        unit_price: input
+            .unit_price
+            .map(|price| validate_positive(price, 0, "Giá mua"))
+            .transpose()?,
+        moved_on: input.moved_on,
+        plot_id: None,
+        note: validate_note(&input.note)?,
+    };
+    let mut tx = db.begin().await?;
+    validate_moved_on(&mut tx, input.moved_on).await?;
+
+    // Bước 2: Ghi sổ, rồi cộng vào số còn lại
+    lock_supply(&mut tx, movement.supply_id).await?;
+    if insert_once(&mut tx, actor, input.request_id, &movement).await? {
+        repo::change_quantity(&mut *tx, movement.supply_id, movement.quantity).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn issue(db: &PgPool, actor: &CurrentUser, input: IssueInput) -> Result<(), AppError> {
+    // Bước 1: Validate
+    let movement = MovementRecord {
+        supply_id: input.supply_id,
+        kind: MovementKind::Issue,
+        quantity: validate_positive(input.quantity, QUANTITY_SCALE, "Số lượng")?,
+        unit_price: None,
+        moved_on: input.moved_on,
+        plot_id: input.plot_id,
+        note: validate_note(&input.note)?,
+    };
+    let mut tx = db.begin().await?;
+    validate_moved_on(&mut tx, input.moved_on).await?;
+
+    // Bước 2: Khóa số còn lại, ghi sổ, đủ hàng thì trừ
+    let supply = lock_supply(&mut tx, movement.supply_id).await?;
+    if insert_once(&mut tx, actor, input.request_id, &movement).await? {
+        if supply.quantity < movement.quantity {
+            return Err(AppError::validation(format!(
+                "Trong kho chỉ còn {} {}",
+                supply.quantity.normalize().to_string().replace('.', ","),
+                supply.unit
+            )));
+        }
+        repo::change_quantity(&mut *tx, movement.supply_id, -movement.quantity).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn list_movements(
+    db: &PgPool,
+    actor: &CurrentUser,
+    page: &PageQuery,
+) -> Result<Page<Movement>, AppError> {
+    let limit = page.limit();
+    let mut rows = repo::list_movements(db, limit + 1, page.offset()).await?;
+    if !can_see_prices(actor) {
+        for row in &mut rows {
+            row.unit_price = None;
+        }
+    }
+    Ok(Page::from_rows(rows, limit))
+}
+
+/// Hủy phiếu ghi sai: giữ dòng cũ, thêm dòng đảo và trả lại số trong kho.
+pub async fn reverse(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
+    // Bước 1: Lấy phiếu và khóa số còn lại
+    let mut tx = db.begin().await?;
+    let movement = repo::find_movement(&mut *tx, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let supply = lock_supply(&mut tx, movement.supply_id).await?;
+
+    // Bước 2: Ghi dòng đảo, mỗi phiếu chỉ hủy được một lần
+    let today = repo::today(&mut *tx).await?;
+    repo::insert_reversal(&mut *tx, id, &movement, today, actor.id)
+        .await
+        .map_err(|error| AppError::on_unique(error, "Phiếu này đã hủy rồi"))?;
+
+    // Bước 3: Trả lại số trong kho
+    let change = match movement.kind {
+        MovementKind::Receipt if supply.quantity < movement.quantity => {
+            return Err(AppError::Conflict(NOT_ENOUGH_TO_REVERSE.into()));
+        }
+        MovementKind::Receipt => -movement.quantity,
+        MovementKind::Issue => movement.quantity,
+        MovementKind::Reversal => return Err(AppError::NotFound),
+    };
+    repo::change_quantity(&mut *tx, movement.supply_id, change).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Khóa vật tư để hai người xuất cùng lúc không làm âm kho.
+async fn lock_supply(connection: &mut PgConnection, id: Uuid) -> Result<Supply, AppError> {
+    repo::lock_supply(connection, id)
+        .await?
+        .ok_or_else(|| AppError::validation("Vật tư không còn tồn tại"))
+}
+
+/// `false` là phiếu này đã ghi ở lần gửi trước (mất sóng, bấm hai lần), không trừ kho lần nữa.
+async fn insert_once(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    request_id: Uuid,
+    movement: &MovementRecord,
+) -> Result<bool, AppError> {
+    let inserted = repo::insert_movement(&mut *connection, request_id, actor.id, movement)
+        .await
+        .map_err(|error| {
+            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+        })?;
+    if inserted {
+        return Ok(true);
+    }
+    let saved = repo::find_by_request(connection, request_id, actor.id).await?;
+    if saved.as_ref() == Some(movement) {
+        Ok(false)
+    } else {
+        Err(AppError::Conflict(
+            "Phiếu này đã được lưu ở lần bấm trước. Mở Sổ kho để xem lại".into(),
+        ))
+    }
+}
+
+async fn validate_moved_on(connection: &mut PgConnection, date: NaiveDate) -> Result<(), AppError> {
+    if date > repo::today(connection).await? {
+        return Err(AppError::validation("Ngày không được sau hôm nay"));
+    }
+    Ok(())
+}
+
+fn validate_supply(input: SupplyInput) -> Result<SupplyInput, AppError> {
+    Ok(SupplyInput {
+        name: validate_text(&input.name, 100, "Tên vật tư")?,
+        unit: validate_text(&input.unit, 20, "Đơn vị")?,
+        min_quantity: input
+            .min_quantity
+            .map(|value| validate_positive(value, QUANTITY_SCALE, "Mức tối thiểu"))
+            .transpose()?,
+        ..input
+    })
+}
+
+fn validate_text(text: &str, max: usize, label: &str) -> Result<String, AppError> {
+    let text = text.trim();
+    if text.is_empty() || text.chars().count() > max {
+        return Err(AppError::validation(format!(
+            "{label} phải từ 1 đến {max} ký tự"
+        )));
+    }
+    Ok(text.into())
+}
+
+fn validate_note(note: &str) -> Result<String, AppError> {
+    let note = note.trim();
+    if note.chars().count() > 500 {
+        return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
+    }
+    Ok(note.into())
+}
+
+async fn record(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    entity_id: Uuid,
+    before: Option<&Supply>,
+    after: Option<&Supply>,
+) -> Result<(), AppError> {
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "supplies",
+        entity_id,
+        before: before.map(audit::snapshot).transpose()?.flatten(),
+        after: after.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
+}

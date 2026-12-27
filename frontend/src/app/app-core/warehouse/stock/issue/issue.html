@@ -1,0 +1,101 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.issue }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (stock.isLoading() || plots.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (supplies().length === 0) {
+  <!-- Kho hết hàng -->
+  <section class="card form">
+    <p>
+      {{ text.movement.noStock }}
+    </p>
+    <div class="actions">
+      <a class="button button--primary" routerLink="/warehouse/stock/receive">
+        {{ text.receive }}
+      </a>
+    </div>
+  </section>
+} @else {
+  <!-- Phiếu xuất -->
+  <form class="card form" [formRoot]="issueForm">
+    <!-- Vật tư -->
+    <label class="field">
+      {{ text.movement.supply }}
+      <select [formField]="issueForm.supplyId">
+        <option value="">
+          {{ text.movement.chooseSupply }}
+        </option>
+        @for (supply of supplies(); track supply.id) {
+          <option [value]="supply.id">
+            {{ supply.name }} ({{ text.left }} {{ supply.quantity | quantity }} {{ supply.unit }})
+          </option>
+        }
+      </select>
+      <app-field-error [field]="issueForm.supplyId" />
+    </label>
+
+    <!-- Số lượng -->
+    <label class="field">
+      {{ text.movement.quantity }}
+      @if (selected(); as supply) {
+        ({{ supply.unit }})
+      }
+      <input type="text" inputmode="decimal" autocomplete="off" [formField]="issueForm.quantity" />
+      <app-field-error [field]="issueForm.quantity" />
+    </label>
+
+    <!-- Dùng cho đồi nào -->
+    <label class="field">
+      {{ text.movement.place }}
+      <select [formField]="issueForm.place">
+        <option value="">
+          {{ text.movement.choosePlace }}
+        </option>
+        @for (plot of plots.value(); track plot.id) {
+          <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+        }
+        <option [value]="wholeFarm">
+          {{ text.movement.wholeFarm }}
+        </option>
+      </select>
+      <app-field-error [field]="issueForm.place" />
+    </label>
+
+    <!-- Ngày xuất -->
+    <label class="field">
+      {{ text.movement.issuedOn }}
+      <input type="date" [formField]="issueForm.movedOn" />
+      <app-field-error [field]="issueForm.movedOn" />
+    </label>
+
+    <!-- Ghi chú -->
+    <label class="field">
+      {{ text.movement.note }}
+      <textarea rows="2" [formField]="issueForm.note"></textarea>
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/warehouse/stock/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="issueForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

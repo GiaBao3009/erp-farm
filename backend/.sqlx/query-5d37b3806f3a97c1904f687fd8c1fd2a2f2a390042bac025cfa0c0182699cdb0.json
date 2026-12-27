@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH receipts AS (\n               SELECT m.supply_id, m.quantity, m.unit_price,\n                      COALESCE(SUM(m.quantity) OVER (\n                          PARTITION BY m.supply_id\n                          ORDER BY m.moved_on DESC, m.id DESC\n                          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n                      ), 0) AS newer_quantity\n               FROM stock_movements m\n               WHERE m.kind = 'receipt'\n                 AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n           )\n           SELECT r.supply_id,\n                  ROUND(SUM(LEAST(r.quantity, s.quantity - r.newer_quantity) * r.unit_price))\n                      AS value,\n                  BOOL_OR(r.unit_price IS NULL) AS \"has_unpriced!\"\n           FROM receipts r\n           JOIN supplies s ON s.id = r.supply_id\n           WHERE s.quantity > r.newer_quantity\n           GROUP BY r.supply_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "supply_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "supply_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "value",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "has_unpriced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "5d37b3806f3a97c1904f687fd8c1fd2a2f2a390042bac025cfa0c0182699cdb0"
+}

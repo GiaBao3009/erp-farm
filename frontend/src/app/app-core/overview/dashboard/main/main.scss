@@ -95,4 +95,13 @@ h1 {
   .bottom > .chart {
     flex: 2;
   }
+
+  // Có thêm khối vật tư sắp hết thì biểu đồ chiếm hàng trên, hai khối kia ở hàng dưới
+  .bottom:has(.low) {
+    flex-wrap: wrap;
+  }
+
+  .bottom:has(.low) > .chart {
+    flex-basis: 100%;
+  }
 }

@@ -32,12 +32,22 @@ export interface PayrollSummary {
   unpaidCount: number;
 }
 
+// Vật tư xuống dưới mức tối thiểu
+export interface LowSupply {
+  id: string;
+  name: string;
+  unit: string;
+  quantity: string;
+  minQuantity: string;
+}
+
 export interface Dashboard {
   date: string;
   hills: HillSummary[];
   // null là không có quyền xem
   labor: { today: DayWork[]; dailyCounts: DailyCount[] } | null;
   payroll: PayrollSummary | null;
+  lowSupplies: LowSupply[] | null;
 }
 
 // Hạn của một việc: đã trễ, hết hạn hôm nay, còn hạn

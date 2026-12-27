@@ -43,6 +43,12 @@ export const MENU: readonly MenuArea[] = [
     modules: [{ link: '/weather/forecast', screenCode: 'weather.forecast' }],
   },
   {
+    icon: 'stock',
+    title: VI.nav.warehouse,
+    link: '/warehouse',
+    modules: [{ link: '/warehouse/stock', screenCode: 'warehouse.stock' }],
+  },
+  {
     icon: 'labor',
     title: VI.nav.labor,
     link: '/labor',
@@ -67,7 +73,7 @@ export const MENU: readonly MenuArea[] = [
   },
 ];
 
-// Nằm ở góc trên, tách khỏi menu chính để điện thoại chỉ còn 5 mục. Ai đăng nhập cũng vào được.
+// Nằm ở góc trên, tách khỏi menu chính để điện thoại chỉ còn 6 mục. Ai đăng nhập cũng vào được.
 export const SETTINGS_LINK = '/settings/menu/main';
 
 // Mở app: vào module đầu tiên được xem.

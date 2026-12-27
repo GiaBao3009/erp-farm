@@ -1,0 +1,104 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ id() ? text.editTitle : text.addTitle }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (stock.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Form thông tin vật tư -->
+  <form class="card form" [formRoot]="supplyForm">
+    <!-- Tên vật tư -->
+    <label class="field">
+      {{ text.name }}
+      <input
+        type="text"
+        autocomplete="off"
+        [placeholder]="text.nameExample"
+        [formField]="supplyForm.name"
+      />
+      <app-field-error [field]="supplyForm.name" />
+    </label>
+
+    <!-- Nhóm, đơn vị, mức tối thiểu -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.category }}
+        <select [formField]="supplyForm.category">
+          @for (category of categories; track category) {
+            <option [value]="category">
+              {{ categoryText[category] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        {{ text.unit }}
+        <input
+          type="text"
+          autocomplete="off"
+          autocapitalize="none"
+          [placeholder]="text.unitExample"
+          [formField]="supplyForm.unit"
+        />
+        <app-field-error [field]="supplyForm.unit" />
+      </label>
+      <label class="field">
+        {{ text.min }}
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [formField]="supplyForm.minQuantity"
+        />
+        <app-field-error [field]="supplyForm.minQuantity" />
+      </label>
+    </div>
+    <p class="hint">
+      {{ text.minHint }}
+    </p>
+
+    <!-- Chỉ khi sửa: lưu ý về đơn vị, đang dùng hay ẩn -->
+    @if (id()) {
+      <p class="hint">
+        {{ text.unitHint }}
+      </p>
+      <label class="check">
+        <input type="checkbox" [formField]="supplyForm.isActive" />
+        {{ text.isActive }}
+      </label>
+    }
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/warehouse/stock/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="supplyForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Khối xóa vật tư -->
+  @if (canDelete()) {
+    <app-delete-box
+      [label]="text.delete"
+      [question]="text.deleteConfirm"
+      [error]="deleteError()"
+      (confirmed)="deleteSupply()"
+    />
+  }
+}
