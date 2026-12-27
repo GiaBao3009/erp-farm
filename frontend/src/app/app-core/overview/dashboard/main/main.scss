@@ -81,11 +81,18 @@ h1 {
     grid-row: auto;
   }
 
+  // Biểu đồ rộng gấp đôi khối tiền khoán. Thiếu một khối thì khối còn lại chiếm cả hàng
   .bottom {
+    display: flex;
     grid-area: bottom;
+    align-items: stretch;
+
+    > * {
+      flex: 1;
+    }
   }
 
-  .chart {
-    grid-column: span 2;
+  .bottom > .chart {
+    flex: 2;
   }
 }
