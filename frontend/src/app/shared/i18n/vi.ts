@@ -63,11 +63,6 @@ export const VI = {
       showLess: 'Thu gọn',
       open: 'Mở danh sách',
     },
-    chart: {
-      title: 'Số người đã vào làm mỗi ngày',
-      note: '14 ngày gần nhất',
-      unit: 'người',
-    },
     lowSupplies: {
       title: 'Vật tư sắp hết',
       left: 'Còn',

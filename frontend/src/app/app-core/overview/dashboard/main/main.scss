@@ -81,31 +81,16 @@ h1 {
     grid-row: auto;
   }
 
-  // Biểu đồ rộng gấp đôi khối tiền khoán. Thiếu một khối thì khối còn lại chiếm cả hàng
+  // Thiếu một khối thì khối còn lại chiếm cả hàng
   .bottom {
     display: flex;
     grid-area: bottom;
+    // Cao vừa nội dung, không kéo dài theo cột phải
+    align-self: start;
     align-items: stretch;
 
     > * {
       flex: 1;
-    }
-  }
-
-  .bottom > .chart {
-    flex: 2;
-  }
-
-  // Có từ 3 khối thì biểu đồ chiếm hàng trên, các khối kia ở hàng dưới
-  .bottom:has(> :nth-child(3)) {
-    flex-wrap: wrap;
-
-    > * {
-      flex: 1 1 16rem;
-    }
-
-    > .chart {
-      flex-basis: 100%;
     }
   }
 }

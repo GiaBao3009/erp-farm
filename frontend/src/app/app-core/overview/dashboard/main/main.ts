@@ -17,7 +17,6 @@ import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
 import { LowSupplies } from '../module/low-supplies/low-supplies';
 import { PayrollLinks } from '../module/payroll-links/payroll-links';
-import { PeopleChart } from '../module/people-chart/people-chart';
 import { PeopleDonut } from '../module/people-donut/people-donut';
 
 @Component({
@@ -27,7 +26,6 @@ import { PeopleDonut } from '../module/people-donut/people-donut';
     JobList,
     LowSupplies,
     PayrollLinks,
-    PeopleChart,
     PeopleDonut,
     RouterLink,
     StatCards,

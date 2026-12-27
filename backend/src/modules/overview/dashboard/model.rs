@@ -35,15 +35,6 @@ pub struct HillSummary {
 pub struct LaborSummary {
     /// Danh sách ngày hôm nay, không có tiền
     pub today: Vec<DayItem>,
-    pub daily_counts: Vec<DailyCount>,
-}
-
-/// Số thợ có điểm danh vào trong một ngày. Một thợ vào nhiều lần vẫn là một.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DailyCount {
-    pub date: NaiveDate,
-    pub worker_count: i64,
 }
 
 /// Chỉ đếm số việc, không cộng tiền.

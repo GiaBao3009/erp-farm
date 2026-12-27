@@ -22,11 +22,6 @@ export interface DayWork {
   entries: { checkOutAt: string | null }[];
 }
 
-export interface DailyCount {
-  date: string;
-  workerCount: number;
-}
-
 export interface PayrollSummary {
   unpricedCount: number;
   unpaidCount: number;
@@ -45,7 +40,7 @@ export interface Dashboard {
   date: string;
   hills: HillSummary[];
   // null là không có quyền xem
-  labor: { today: DayWork[]; dailyCounts: DailyCount[] } | null;
+  labor: { today: DayWork[] } | null;
   payroll: PayrollSummary | null;
   lowSupplies: LowSupply[] | null;
 }

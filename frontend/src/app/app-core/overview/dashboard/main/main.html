@@ -70,11 +70,8 @@
       </section>
     </div>
 
-    <!-- Hàng dưới: biểu đồ số người, vật tư sắp hết, tiền khoán chờ xử lý -->
+    <!-- Hàng dưới: vật tư sắp hết, tiền khoán chờ xử lý -->
     <div class="bottom">
-      @if (data.labor; as labor) {
-        <app-dashboard-people-chart class="card chart" [days]="labor.dailyCounts" />
-      }
       @if (data.lowSupplies?.length) {
         <app-dashboard-low-supplies class="card" [supplies]="data.lowSupplies ?? []" />
       }

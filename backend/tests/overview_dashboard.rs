@@ -5,7 +5,7 @@ use chrono::{TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use common::{Labor, rights, test_id};
+use common::{Labor, rights};
 
 const DASHBOARD: &str = "/api/overview/dashboard";
 const SCREEN: &str = "overview.dashboard";
@@ -56,18 +56,6 @@ async fn counts_people_and_unfinished_payments(db: PgPool) {
     let labor = Labor::new(db).await;
     labor.add(1, &["Tuấn", "An"], &vn_day(-1), &vn_day(1)).await;
     let work_id = labor.work_id(&vn_day(0), "Tuấn").await;
-    // Hôm qua Tuấn vào làm 2 lần: vẫn là một người
-    for (number, hour) in [(10, "01"), (11, "06")] {
-        let body = json!({
-            "id": test_id(number),
-            "workOrderId": work_id,
-            "checkInAt": format!("{}T{hour}:00:00Z", vn_day(-1)),
-            "checkOutAt": format!("{}T{hour}:30:00Z", vn_day(-1)),
-            "isManual": true,
-        });
-        let response = labor.send(Method::POST, "/entries", body).await;
-        assert_eq!(response.status, StatusCode::CREATED, "{}", response.body);
-    }
     let done = json!({ "isDone": true });
     labor
         .send(Method::PUT, &format!("/{work_id}/done"), done)
@@ -77,11 +65,6 @@ async fn counts_people_and_unfinished_payments(db: PgPool) {
 
     assert_eq!(body["date"], vn_day(0));
     assert_eq!(body["labor"]["today"].as_array().unwrap().len(), 2);
-    let days = body["labor"]["dailyCounts"].as_array().unwrap();
-    assert_eq!(days.len(), 14);
-    assert_eq!(days[0], json!({ "date": vn_day(-13), "workerCount": 0 }));
-    assert_eq!(days[12], json!({ "date": vn_day(-1), "workerCount": 1 }));
-    assert_eq!(days[13], json!({ "date": vn_day(0), "workerCount": 0 }));
     assert_eq!(
         body["payroll"],
         json!({ "unpricedCount": 2, "unpaidCount": 1 })

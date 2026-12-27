@@ -33,10 +33,6 @@ export const EMPTY_DASHBOARD = {
   })),
   labor: {
     today: [] as object[],
-    dailyCounts: Array.from({ length: 14 }, (_, index) => ({
-      date: `2026-12-${14 + index}`,
-      workerCount: 0,
-    })),
   },
   payroll: { unpricedCount: 0, unpaidCount: 0 },
   lowSupplies: [] as object[],
