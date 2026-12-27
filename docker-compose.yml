@@ -1,0 +1,23 @@
+# Database cho máy dev. Bật: docker compose up -d --wait
+name: farm-erp
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: farm
+      POSTGRES_PASSWORD: farm_dev
+      POSTGRES_DB: farm_erp
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U farm -d farm_erp']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

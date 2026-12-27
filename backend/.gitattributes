@@ -1,0 +1,2 @@
+# SQLx so checksum từng file migration, nên xuống dòng phải giống nhau trên mọi máy.
+migrations/*.sql text eol=lf
