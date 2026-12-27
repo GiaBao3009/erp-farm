@@ -1,0 +1,143 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, w.name AS worker_name, o.task_name, o.plot_id, p.name AS plot_name,\n                  h.name AS hill_name, o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           JOIN plots p ON p.id = o.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE ($1 BETWEEN o.start_date AND o.end_date\n                   AND (o.done_at IS NULL\n                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))\n              OR (o.status = 'in_progress' AND o.end_date < $1\n                   AND $1 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)\n              OR EXISTS (\n                   SELECT 1 FROM attendances a WHERE a.work_order_id = o.id AND a.work_date = $1\n              )\n           ORDER BY lower(o.task_name), h.name, p.name, lower(w.name), o.id\n           LIMIT 1000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "task_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "plot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "plot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plot_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "start_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "end_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "end_date"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status: WorkOrderStatus",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "is_late!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "f20ecee528e9986fc6ba9a43e7f47928dc498d46b667002f335c6c32bca0560c"
+}

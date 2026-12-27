@@ -1,0 +1,55 @@
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    View,
+    Create,
+    Update,
+    Delete,
+}
+
+/// Một màn hình có phân quyền. `code` là `<mảng>.<module>`, trùng với `x-screen-code` FE gửi lên
+/// và danh sách `SCREEN_CODES` trong `frontend/src/app/shared/screen-code.ts`.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Screen {
+    pub code: &'static str,
+    /// Các quyền có nghĩa với màn hình này. Màn hình chỉ để xem thì chỉ có `View`.
+    pub actions: &'static [Action],
+}
+
+const VIEW_ONLY: &[Action] = &[Action::View];
+const NO_CREATE_DELETE: &[Action] = &[Action::View, Action::Update];
+const NO_DELETE: &[Action] = &[Action::View, Action::Create, Action::Update];
+const ALL: &[Action] = &[Action::View, Action::Create, Action::Update, Action::Delete];
+
+const fn screen(code: &'static str, actions: &'static [Action]) -> Screen {
+    Screen { code, actions }
+}
+
+pub const OVERVIEW_DASHBOARD: Screen = screen("overview.dashboard", VIEW_ONLY);
+pub const FARM_PLOTS: Screen = screen("farm.plots", ALL);
+pub const WEATHER_FORECAST: Screen = screen("weather.forecast", VIEW_ONLY);
+/// Có tiền: chỉ xem và ghi tiền. Thêm, xóa việc nằm ở màn hình điểm danh.
+pub const LABOR_WORK_ORDERS: Screen = screen("labor.work-orders", NO_CREATE_DELETE);
+/// Tổ trưởng dùng màn hình này. API của nó không được trả về tiền.
+pub const LABOR_ATTENDANCE: Screen = screen("labor.attendance", ALL);
+pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", ALL);
+/// Người dùng không xóa mà chỉ khóa, để giữ lịch sử sổ sách.
+pub const SETTINGS_USERS: Screen = screen("settings.users", NO_DELETE);
+pub const SETTINGS_PERMISSION_GROUPS: Screen = screen("settings.permission-groups", ALL);
+
+pub const SCREENS: &[Screen] = &[
+    OVERVIEW_DASHBOARD,
+    FARM_PLOTS,
+    WEATHER_FORECAST,
+    LABOR_ATTENDANCE,
+    LABOR_WORK_ORDERS,
+    FINANCE_EXPENSES,
+    SETTINGS_USERS,
+    SETTINGS_PERMISSION_GROUPS,
+];
+
+pub fn find(code: &str) -> Option<&'static Screen> {
+    SCREENS.iter().find(|screen| screen.code == code)
+}

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE work_orders\n         SET pricing_method = $2, quantity = $3, unit = $4, unit_price = $5, amount = $6,\n             updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Numeric",
+        "Text",
+        "Numeric",
+        "Numeric"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "275cdfa7dc6a7ee6bdf31b63adfacdf697e488bf530a7661a3088627652026a2"
+}

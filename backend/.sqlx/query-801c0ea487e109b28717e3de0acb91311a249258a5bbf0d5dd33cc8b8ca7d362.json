@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active\n         FROM plots\n         ORDER BY is_active DESC, name, id\n         LIMIT 2000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hill_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "hill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "area_ha",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "area_ha"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tree_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "tree_count"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "planting_year",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "planting_year"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "801c0ea487e109b28717e3de0acb91311a249258a5bbf0d5dd33cc8b8ca7d362"
+}

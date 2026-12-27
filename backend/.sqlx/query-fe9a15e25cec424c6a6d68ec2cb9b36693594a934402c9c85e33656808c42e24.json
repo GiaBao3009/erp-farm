@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE attendances\n         SET check_in_at = $2, check_out_at = $3, time_edited_by = $4, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe9a15e25cec424c6a6d68ec2cb9b36693594a934402c9c85e33656808c42e24"
+}

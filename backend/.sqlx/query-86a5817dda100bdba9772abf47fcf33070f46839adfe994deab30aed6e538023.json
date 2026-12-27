@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users\n         SET password_hash = $2, must_change_password = $3, failed_login_count = 0,\n             locked_until = NULL, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "86a5817dda100bdba9772abf47fcf33070f46839adfe994deab30aed6e538023"
+}

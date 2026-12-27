@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n             SELECT 1\n             FROM permission_group_users gu\n             JOIN permission_groups g ON g.id = gu.group_id\n             WHERE gu.user_id = $1 AND g.is_system\n           ) AS \"is_admin!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_admin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8eb9e91030346e7abdc6b76d5a3e3fc3e5172b9a00123db6f6785ef6a7989071"
+}

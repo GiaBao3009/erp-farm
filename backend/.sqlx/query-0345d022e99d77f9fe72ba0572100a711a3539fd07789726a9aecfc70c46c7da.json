@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT screen_code, can_view, can_create, can_update, can_delete\n         FROM permission_group_screens\n         WHERE group_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "screen_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "screen_code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "can_view",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "can_view"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "can_create",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "can_create"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "can_update",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "can_update"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "can_delete",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "can_delete"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0345d022e99d77f9fe72ba0572100a711a3539fd07789726a9aecfc70c46c7da"
+}

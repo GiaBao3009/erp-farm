@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT gs.screen_code,\n                  bool_or(gs.can_view) AS \"view!\",\n                  bool_or(gs.can_create) AS \"create!\",\n                  bool_or(gs.can_update) AS \"update!\",\n                  bool_or(gs.can_delete) AS \"delete!\"\n           FROM permission_group_users gu\n           JOIN permission_group_screens gs ON gs.group_id = gu.group_id\n           WHERE gu.user_id = $1\n           GROUP BY gs.screen_code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "screen_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission_group_screens",
+            "name": "screen_code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "view!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "create!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "update!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "delete!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "297e0a5f95070d3c8c8b9b0a2fafb40f5acdc60feea971acbd3b8f603c56d8d0"
+}

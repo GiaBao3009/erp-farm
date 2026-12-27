@@ -1,0 +1,410 @@
+use rust_decimal::{Decimal, RoundingStrategy};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use super::{
+    model::{
+        Deduction, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput, WorkOrder,
+        WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
+    },
+    repo,
+};
+use crate::{
+    auth::{
+        model::CurrentUser,
+        screen::{Action, LABOR_WORK_ORDERS},
+    },
+    error::AppError,
+    shared::{
+        audit::{self, AuditEntry},
+        number::validate_positive,
+        pagination::{Page, PageQuery},
+    },
+};
+
+const AREA_UNIT: &str = "ha";
+
+pub async fn list(
+    db: &PgPool,
+    page: &PageQuery,
+    filter: &WorkOrderFilter,
+) -> Result<Page<WorkOrder>, AppError> {
+    let limit = page.limit();
+    let rows = repo::list(db, filter, limit + 1, page.offset()).await?;
+    Ok(Page::from_rows(rows, limit))
+}
+
+pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<WorkOrderDetail, AppError> {
+    Ok(WorkOrderDetail {
+        order: repo::find_by_id(db, id).await?.ok_or(AppError::NotFound)?,
+        same_unpriced_workers: repo::list_same_unpriced_names(db, id).await?,
+    })
+}
+
+/// Ghi việc cho một thợ, chạy trong transaction của module attendance. `task` phải qua
+/// `validate_task`. Gửi lại cùng `request_id` (mất sóng, bấm hai lần) thì không tạo thêm.
+pub async fn create(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    request_id: Uuid,
+    worker_id: Uuid,
+    task: &TaskInput,
+) -> Result<WorkOrder, AppError> {
+    // Bước 1: Lưu. Trùng request_id thì đối chiếu với việc đã ghi
+    let inserted = repo::insert(&mut *connection, request_id, actor.id, worker_id, task)
+        .await
+        .map_err(write_error)?;
+    let Some(id) = inserted else {
+        return find_already_saved(connection, request_id, actor.id, worker_id, task).await;
+    };
+
+    // Bước 2: Ghi nhật ký
+    let after = load(connection, id).await?;
+    record(connection, actor, "create", None, Some(&after)).await?;
+    Ok(after)
+}
+
+/// Sửa việc, lô, ngày. Không đụng tới tiền.
+pub async fn update_task(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: TaskInput,
+) -> Result<(), AppError> {
+    // Bước 1: Validate
+    let task = validate_task(input)?;
+
+    // Bước 2: Đã thanh toán thì khóa. Đã trễ hạn thì chỉ người quản lý tiền khoán được dời ngày,
+    // nếu không tổ trưởng dời hạn là giám đốc không thấy việc bị trễ nữa
+    let mut tx = db.begin().await?;
+    let before = lock_unpaid(&mut tx, id).await?;
+    let is_date_changed = task.start_date != before.start_date || task.end_date != before.end_date;
+    let can_move_late = actor
+        .permissions
+        .allows(LABOR_WORK_ORDERS.code, Action::Update);
+    if before.is_late && is_date_changed && !can_move_late {
+        return Err(AppError::validation(
+            "Việc đã trễ hạn nên không đổi ngày được. Nhờ giám đốc đổi",
+        ));
+    }
+
+    // Bước 3: Lưu và ghi nhật ký
+    repo::update_task(&mut *tx, id, &task)
+        .await
+        .map_err(write_error)?;
+    let after = load(&mut tx, id).await?;
+    record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Ghi tiền khoán, có thể ghi luôn cho những người cùng việc, cùng lô, cùng ngày chưa có tiền.
+pub async fn set_pricing(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: PricingInput,
+) -> Result<(), AppError> {
+    // Bước 1: Validate và tính thành tiền
+    let pricing = calculate_pricing(
+        input.pricing_method,
+        input.quantity,
+        input.unit.as_deref(),
+        input.unit_price,
+        input.amount,
+    )?;
+
+    // Bước 2: Khóa việc này và những việc giống nó
+    let mut tx = db.begin().await?;
+    lock_unpaid(&mut tx, id).await?;
+    let mut ids = vec![id];
+    if input.apply_to_same {
+        ids.extend(repo::lock_same_unpriced(&mut *tx, id).await?);
+    }
+
+    // Bước 3: Lưu và ghi nhật ký từng việc
+    for id in ids {
+        let before = load(&mut tx, id).await?;
+        repo::update_pricing(&mut *tx, id, &pricing).await?;
+        let after = load(&mut tx, id).await?;
+        record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Chưa xong ⇄ đã xong → đã thanh toán. Thanh toán rồi thì khóa, không quay lại được.
+pub async fn change_status(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: StatusInput,
+) -> Result<WorkOrder, AppError> {
+    // Bước 1: Khóa dòng, kiểm tra được phép chuyển
+    let mut tx = db.begin().await?;
+    let before = lock_unpaid(&mut tx, id).await?;
+    if before.status == input.status {
+        return Ok(before);
+    }
+    let deduction = if input.status == WorkOrderStatus::Paid {
+        if before.status != WorkOrderStatus::Done {
+            return Err(AppError::validation(
+                "Việc chưa xong thì chưa thanh toán được",
+            ));
+        }
+        let amount = before
+            .amount
+            .ok_or_else(|| AppError::validation("Chưa nhập tiền khoán nên chưa thanh toán được"))?;
+        validate_deduction(&input, amount)?
+    } else {
+        Deduction::default()
+    };
+
+    // Bước 2: Lưu và ghi nhật ký
+    repo::update_status(&mut *tx, id, input.status, &deduction).await?;
+    let after = load(&mut tx, id).await?;
+    record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+    tx.commit().await?;
+    Ok(after)
+}
+
+pub async fn remove(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    let before = lock_unpaid(&mut tx, id).await?;
+    repo::delete(&mut *tx, id).await.map_err(|error| {
+        let message = "Người này đã được điểm danh cho việc này nên không xóa được. \
+                       Xóa các lượt điểm danh trước";
+        AppError::on_foreign_key(error, AppError::Conflict(message.into()))
+    })?;
+    record(&mut tx, actor, "delete", Some(&before), None).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub fn validate_task(input: TaskInput) -> Result<TaskInput, AppError> {
+    if input.end_date < input.start_date {
+        return Err(AppError::validation(
+            "Ngày kết thúc không được trước ngày bắt đầu",
+        ));
+    }
+    let note = input.note.trim();
+    if note.chars().count() > 1000 {
+        return Err(AppError::validation("Ghi chú tối đa 1.000 ký tự"));
+    }
+    Ok(TaskInput {
+        task_name: validate_text(&input.task_name, "Tên việc")?,
+        note: note.into(),
+        ..input
+    })
+}
+
+async fn load(connection: &mut PgConnection, id: Uuid) -> Result<WorkOrder, AppError> {
+    repo::find_by_id(connection, id)
+        .await?
+        .ok_or(AppError::NotFound)
+}
+
+async fn lock_unpaid(connection: &mut PgConnection, id: Uuid) -> Result<WorkOrder, AppError> {
+    let status = repo::lock_status(&mut *connection, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if status == WorkOrderStatus::Paid {
+        return Err(AppError::Conflict(
+            "Việc đã thanh toán nên không thay đổi được nữa".into(),
+        ));
+    }
+    load(connection, id).await
+}
+
+/// Lần gửi trước đã lưu thành công. Nội dung lần này khác thì phải báo,
+/// nếu không người dùng tưởng nội dung mới đã được lưu.
+async fn find_already_saved(
+    connection: &mut PgConnection,
+    request_id: Uuid,
+    created_by: Uuid,
+    worker_id: Uuid,
+    task: &TaskInput,
+) -> Result<WorkOrder, AppError> {
+    let id = repo::find_id_by_request(&mut *connection, request_id, created_by)
+        .await?
+        .ok_or_else(|| AppError::Conflict("Mã gửi đã được dùng".into()))?;
+    let saved = load(connection, id).await?;
+    let is_same = saved.worker_id == worker_id
+        && saved.task_name == task.task_name
+        && saved.plot_id == task.plot_id
+        && saved.start_date == task.start_date
+        && saved.end_date == task.end_date
+        && saved.note == task.note;
+    if is_same {
+        Ok(saved)
+    } else {
+        Err(AppError::Conflict(
+            "Việc này đã được lưu ở lần bấm trước. Quay lại danh sách để sửa".into(),
+        ))
+    }
+}
+
+/// Công thức Hy chốt ngày 27/12/2026:
+/// - Trọn gói: thành tiền là số nhập vào.
+/// - Theo số lượng, diện tích: khối lượng x đơn giá, làm tròn tới 1 đồng, từ 0,5 thì lên.
+fn calculate_pricing(
+    method: PricingMethod,
+    quantity: Option<Decimal>,
+    unit: Option<&str>,
+    unit_price: Option<Decimal>,
+    amount: Option<Decimal>,
+) -> Result<Pricing, AppError> {
+    let missing = |label: &str| AppError::validation(format!("Chưa nhập {label}"));
+
+    if method == PricingMethod::LumpSum {
+        let amount = amount.ok_or_else(|| missing("số tiền"))?;
+        return Ok(Pricing {
+            method,
+            quantity: None,
+            unit: None,
+            unit_price: None,
+            amount: validate_positive(amount, 0, "Số tiền")?,
+        });
+    }
+
+    let quantity = quantity.ok_or_else(|| missing("khối lượng"))?;
+    let quantity = validate_positive(quantity, 3, "Khối lượng")?;
+    let unit_price = unit_price.ok_or_else(|| missing("đơn giá"))?;
+    let unit_price = validate_positive(unit_price, 0, "Đơn giá")?;
+    let unit = match method {
+        PricingMethod::Area => AREA_UNIT.into(),
+        _ => validate_text(unit.unwrap_or_default(), "Đơn vị")?,
+    };
+    let amount =
+        (quantity * unit_price).round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero);
+    Ok(Pricing {
+        method,
+        quantity: Some(quantity),
+        unit: Some(unit),
+        unit_price: Some(unit_price),
+        amount: validate_positive(amount, 0, "Thành tiền")?,
+    })
+}
+
+/// Hy chốt ngày 27/12/2026: app không tự trừ. Người trả tự nhập số trừ,
+/// thực trả = thành tiền - số trừ.
+fn validate_deduction(input: &StatusInput, amount: Decimal) -> Result<Deduction, AppError> {
+    let Some(deduction) = input.deduction else {
+        return Ok(Deduction::default());
+    };
+    let deduction = validate_positive(deduction, 0, "Số tiền trừ")?;
+    if deduction > amount {
+        return Err(AppError::validation(
+            "Số tiền trừ không được lớn hơn tiền khoán",
+        ));
+    }
+    let reason = input.deduction_reason.trim();
+    if !(1..=1000).contains(&reason.chars().count()) {
+        return Err(AppError::validation(
+            "Nhập lý do trừ tiền, tối đa 1.000 ký tự",
+        ));
+    }
+    Ok(Deduction {
+        amount: deduction,
+        reason: reason.into(),
+    })
+}
+
+fn validate_text(value: &str, label: &str) -> Result<String, AppError> {
+    let value = value.trim();
+    match value.chars().count() {
+        1..=100 => Ok(value.into()),
+        _ => Err(AppError::validation(format!(
+            "{label} phải từ 1 đến 100 ký tự"
+        ))),
+    }
+}
+
+fn write_error(error: sqlx::Error) -> AppError {
+    AppError::on_foreign_key(error, AppError::validation("Lô đã chọn không còn tồn tại"))
+}
+
+async fn record(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    before: Option<&WorkOrder>,
+    after: Option<&WorkOrder>,
+) -> Result<(), AppError> {
+    let Some(order) = after.or(before) else {
+        return Ok(());
+    };
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "work_orders",
+        entity_id: order.id,
+        before: before.map(audit::snapshot).transpose()?.flatten(),
+        after: after.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn number(text: &str) -> Option<Decimal> {
+        Some(text.parse().unwrap())
+    }
+
+    fn amount(method: PricingMethod, quantity: &str, unit_price: &str) -> Decimal {
+        calculate_pricing(
+            method,
+            number(quantity),
+            Some("cây"),
+            number(unit_price),
+            None,
+        )
+        .unwrap()
+        .amount
+    }
+
+    #[test]
+    fn lump_sum_keeps_the_entered_amount() {
+        let pricing = calculate_pricing(
+            PricingMethod::LumpSum,
+            number("5"),
+            Some("cây"),
+            number("1000"),
+            number("6000000"),
+        )
+        .unwrap();
+
+        assert_eq!(pricing.amount, Decimal::from(6_000_000));
+        assert_eq!((pricing.quantity, pricing.unit_price), (None, None));
+    }
+
+    #[test]
+    fn amount_is_rounded_to_one_dong() {
+        let area = PricingMethod::Area;
+        assert_eq!(amount(area, "0.35", "1234567"), Decimal::from(432_098)); // 432.098,45
+        assert_eq!(amount(area, "0.5", "1000001"), Decimal::from(500_001)); // 500.000,5
+        assert_eq!(
+            amount(PricingMethod::Quantity, "120", "15000"),
+            Decimal::from(1_800_000)
+        );
+    }
+
+    #[test]
+    fn missing_or_invalid_numbers_are_rejected() {
+        let quantity = PricingMethod::Quantity;
+        for (count, price) in [
+            (None, number("1000")),
+            (number("2"), None),
+            (number("0"), number("1000")),
+            (number("-1"), number("1000")),
+            (number("1.2345"), number("1000")),
+            (number("2"), number("1000.5")),
+        ] {
+            assert!(calculate_pricing(quantity, count, Some("cây"), price, None).is_err());
+        }
+        assert!(calculate_pricing(PricingMethod::LumpSum, None, None, None, None).is_err());
+    }
+}

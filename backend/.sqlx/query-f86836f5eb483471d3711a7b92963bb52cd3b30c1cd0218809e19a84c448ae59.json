@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT task_name AS \"task_name!\"\n           FROM (\n               SELECT DISTINCT ON (lower(task_name)) task_name, created_at, id\n               FROM work_orders\n               ORDER BY lower(task_name), created_at DESC, id DESC\n           ) latest\n           ORDER BY created_at DESC, id DESC\n           LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "task_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f86836f5eb483471d3711a7b92963bb52cd3b30c1cd0218809e19a84c448ae59"
+}

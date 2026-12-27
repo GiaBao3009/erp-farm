@@ -1,0 +1,273 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name, w.plot_id,\n                  p.name AS plot_name, h.name AS hill_name, w.start_date, w.end_date,\n                  w.pricing_method AS \"pricing_method: PricingMethod\",\n                  w.quantity, w.unit, w.unit_price, w.amount,\n                  w.status AS \"status: WorkOrderStatus\", w.done_at, w.paid_at, w.note,\n                  (COALESCE(w.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > w.end_date\n                      AS \"is_late!\",\n                  w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount\n           FROM work_orders w\n           JOIN workers k ON k.id = w.worker_id\n           JOIN plots p ON p.id = w.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE ($1::text IS NULL OR w.status = $1) AND (NOT $2 OR w.amount IS NULL)\n           ORDER BY w.start_date DESC, w.id DESC\n           LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "worker_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "worker_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "task_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "plot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "plot_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "start_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "end_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "end_date"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pricing_method: PricingMethod",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "pricing_method"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "quantity",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "unit_price",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "unit_price"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "status: WorkOrderStatus",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "done_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "done_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "paid_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "paid_at"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "is_late!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "deduction",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "deduction"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "deduction_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "deduction_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "paid_amount",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "a20663876e5426856711935d397fe5022da8d89e50c0ae343d2dfdd6f0bb2ff6"
+}

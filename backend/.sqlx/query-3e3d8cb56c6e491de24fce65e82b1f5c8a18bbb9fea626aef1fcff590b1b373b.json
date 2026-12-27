@@ -1,0 +1,106 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE plots\n         SET hill_id = $2, name = $3, area_ha = $4, tree_count = $5, planting_year = $6,\n             is_active = $7, updated_at = now()\n         WHERE id = $1\n         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hill_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "hill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "area_ha",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "area_ha"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tree_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "tree_count"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "planting_year",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "planting_year"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Numeric",
+        "Int4",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "3e3d8cb56c6e491de24fce65e82b1f5c8a18bbb9fea626aef1fcff590b1b373b"
+}

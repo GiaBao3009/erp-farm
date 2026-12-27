@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.id, g.name, g.is_system,\n                  (SELECT count(*) FROM permission_group_users gu WHERE gu.group_id = g.id)\n                      AS \"user_count!\"\n           FROM permission_groups g\n           ORDER BY g.is_system DESC, g.name, g.id\n           LIMIT $1 OFFSET $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "permission_groups",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission_groups",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_system",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission_groups",
+            "name": "is_system"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "user_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "239adc4cc76d0656efe698c4332c31959ae3a579cedb5ca077983b49d13fc09a"
+}

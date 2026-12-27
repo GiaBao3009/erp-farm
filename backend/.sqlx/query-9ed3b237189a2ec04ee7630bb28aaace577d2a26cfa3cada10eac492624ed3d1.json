@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH new_user AS (\n             INSERT INTO users (phone, full_name, password_hash)\n             SELECT $1, 'Quản trị', $2\n             WHERE NOT EXISTS (SELECT 1 FROM users)\n             RETURNING id\n         )\n         INSERT INTO permission_group_users (group_id, user_id)\n         SELECT g.id, new_user.id\n         FROM permission_groups g, new_user\n         WHERE g.is_system",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9ed3b237189a2ec04ee7630bb28aaace577d2a26cfa3cada10eac492624ed3d1"
+}

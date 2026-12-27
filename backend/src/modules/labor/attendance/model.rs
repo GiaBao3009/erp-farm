@@ -1,0 +1,145 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::modules::labor::work_orders::model::{TaskInput, WorkOrderStatus};
+
+/// Thợ thuê, không đăng nhập.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Worker {
+    pub id: Uuid,
+    pub name: String,
+    pub is_active: bool,
+}
+
+/// Việc của một người, không có tiền vì tổ trưởng xem được.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Assignment {
+    pub id: Uuid,
+    pub worker_name: String,
+    pub task_name: String,
+    pub plot_id: Uuid,
+    pub plot_name: String,
+    pub hill_name: String,
+    pub start_date: NaiveDate,
+    pub end_date: NaiveDate,
+    pub status: WorkOrderStatus,
+    pub is_late: bool,
+    pub note: String,
+}
+
+/// Một dòng trong danh sách của ngày.
+#[derive(Debug, Serialize)]
+pub struct DayItem {
+    #[serde(flatten)]
+    pub assignment: Assignment,
+    pub entries: Vec<Attendance>,
+}
+
+/// Một lần vào làm rồi về. `check_out_at` trống là chưa về.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Attendance {
+    pub id: Uuid,
+    pub work_order_id: Uuid,
+    pub work_date: NaiveDate,
+    pub check_in_at: DateTime<Utc>,
+    pub check_out_at: Option<DateTime<Utc>>,
+    /// Giờ do người nhập tay, không phải giờ lúc bấm
+    pub is_time_edited: bool,
+    #[serde(skip_serializing)]
+    pub created_by: Uuid,
+}
+
+#[derive(Deserialize)]
+pub struct DayQuery {
+    pub date: NaiveDate,
+}
+
+/// Dữ liệu cho form thêm người.
+#[derive(Debug, Serialize)]
+pub struct AttendanceOptions {
+    pub workers: Vec<WorkerOption>,
+    pub plots: Vec<PlotOption>,
+    /// Tên các việc ghi gần đây
+    pub tasks: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkerOption {
+    pub id: Uuid,
+    pub name: String,
+    /// Việc đang làm dở, để khỏi ghi trùng
+    pub current_task: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotOption {
+    pub id: Uuid,
+    pub name: String,
+    pub hill_name: String,
+    pub is_active: bool,
+}
+
+/// Thêm nhiều người cùng một việc. Mỗi người thành một việc khoán riêng.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateInput {
+    pub workers: Vec<NewWorker>,
+    #[serde(flatten)]
+    pub task: TaskInput,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewWorker {
+    pub request_id: Uuid,
+    /// Thợ đã có trong danh sách. Trống thì dùng `worker_name`
+    pub worker_id: Option<Uuid>,
+    /// Thợ mới: chưa có tên này thì tạo luôn
+    pub worker_name: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DoneInput {
+    pub is_done: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckInInput {
+    pub id: Uuid,
+    pub work_order_id: Uuid,
+    pub check_in_at: DateTime<Utc>,
+    /// Chỉ dùng khi ghi bù
+    pub check_out_at: Option<DateTime<Utc>>,
+    /// Ghi bù: giờ do người nhập tay
+    #[serde(default)]
+    pub is_manual: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckOutInput {
+    pub ids: Vec<Uuid>,
+    pub check_out_at: DateTime<Utc>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimeInput {
+    pub check_in_at: DateTime<Utc>,
+    pub check_out_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkerInput {
+    pub name: String,
+    pub is_active: bool,
+}

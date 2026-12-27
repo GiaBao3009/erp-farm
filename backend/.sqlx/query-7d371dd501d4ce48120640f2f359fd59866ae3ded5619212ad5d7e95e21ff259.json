@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE work_orders\n         SET status = $2,\n             done_at = CASE WHEN $2 = 'in_progress' THEN NULL ELSE COALESCE(done_at, now()) END,\n             paid_at = CASE WHEN $2 = 'paid' THEN now() END,\n             deduction = $3, deduction_reason = $4,\n             updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Numeric",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7d371dd501d4ce48120640f2f359fd59866ae3ded5619212ad5d7e95e21ff259"
+}

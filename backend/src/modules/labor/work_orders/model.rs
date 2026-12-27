@@ -1,0 +1,129 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+/// Cách tính tiền khoán.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum PricingMethod {
+    /// Trọn gói: nhập thẳng thành tiền
+    LumpSum,
+    /// Theo số lượng: khối lượng x đơn giá
+    Quantity,
+    /// Theo diện tích: số ha x đơn giá
+    Area,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum WorkOrderStatus {
+    /// Chưa xong
+    InProgress,
+    /// Đã xong, chưa thanh toán
+    Done,
+    /// Đã thanh toán, khóa
+    Paid,
+}
+
+/// Việc khoán của một thợ. Có tiền, không trả thẳng ra API của tổ trưởng.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkOrder {
+    pub id: Uuid,
+    pub worker_id: Uuid,
+    pub worker_name: String,
+    pub task_name: String,
+    pub plot_id: Uuid,
+    pub plot_name: String,
+    pub hill_name: String,
+    pub start_date: NaiveDate,
+    pub end_date: NaiveDate,
+    /// Trống là giám đốc chưa điền tiền
+    pub pricing_method: Option<PricingMethod>,
+    pub quantity: Option<Decimal>,
+    pub unit: Option<String>,
+    pub unit_price: Option<Decimal>,
+    pub amount: Option<Decimal>,
+    pub status: WorkOrderStatus,
+    pub done_at: Option<DateTime<Utc>>,
+    pub paid_at: Option<DateTime<Utc>>,
+    pub note: String,
+    /// Qua ngày kết thúc mà chưa xong, hoặc xong sau ngày kết thúc
+    pub is_late: bool,
+    pub deduction: Decimal,
+    pub deduction_reason: String,
+    /// Thực trả = thành tiền - số trừ
+    pub paid_amount: Option<Decimal>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkOrderDetail {
+    #[serde(flatten)]
+    pub order: WorkOrder,
+    /// Tên những người khác cùng việc, cùng lô, cùng ngày mà chưa có tiền
+    pub same_unpriced_workers: Vec<String>,
+}
+
+/// Phần việc của một thợ, không có tiền.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskInput {
+    pub task_name: String,
+    pub plot_id: Uuid,
+    pub start_date: NaiveDate,
+    pub end_date: NaiveDate,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PricingInput {
+    pub pricing_method: PricingMethod,
+    /// Chỉ dùng khi khoán theo số lượng, diện tích
+    pub quantity: Option<Decimal>,
+    pub unit: Option<String>,
+    pub unit_price: Option<Decimal>,
+    /// Chỉ dùng khi khoán trọn gói. Cách khác thì BE tự tính
+    pub amount: Option<Decimal>,
+    /// Ghi cùng số tiền này cho từng người trong `same_unpriced_workers`
+    #[serde(default)]
+    pub apply_to_same: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusInput {
+    pub status: WorkOrderStatus,
+    /// Số tiền trừ, chỉ dùng khi thanh toán. Trống là không trừ
+    pub deduction: Option<Decimal>,
+    #[serde(default)]
+    pub deduction_reason: String,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Deduction {
+    pub amount: Decimal,
+    pub reason: String,
+}
+
+#[derive(Deserialize)]
+pub struct WorkOrderFilter {
+    pub status: Option<WorkOrderStatus>,
+    /// Chỉ lấy việc chưa điền tiền
+    #[serde(default)]
+    pub unpriced: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Pricing {
+    pub method: PricingMethod,
+    pub quantity: Option<Decimal>,
+    pub unit: Option<String>,
+    pub unit_price: Option<Decimal>,
+    pub amount: Decimal,
+}

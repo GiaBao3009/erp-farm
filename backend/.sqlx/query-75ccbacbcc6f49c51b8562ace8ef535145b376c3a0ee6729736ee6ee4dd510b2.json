@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id\n         FROM work_orders this\n         JOIN work_orders w ON w.id <> this.id\n             AND lower(w.task_name) = lower(this.task_name)\n             AND w.plot_id = this.plot_id\n             AND w.start_date = this.start_date\n             AND w.end_date = this.end_date\n         WHERE this.id = $1 AND w.amount IS NULL\n         ORDER BY w.id\n         FOR UPDATE OF w",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "75ccbacbcc6f49c51b8562ace8ef535145b376c3a0ee6729736ee6ee4dd510b2"
+}

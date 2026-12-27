@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE work_orders\n         SET task_name = $2, plot_id = $3, start_date = $4, end_date = $5, note = $6,\n             updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Date",
+        "Date",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "091ead9332a77f66eea9aedce290b8fe8fabf0319a88ab7b9ae3cfbf25b3ee14"
+}
