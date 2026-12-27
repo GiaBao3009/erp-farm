@@ -239,6 +239,25 @@ svg {
   }
 }
 
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  // Giữ chỗ cho hàng nút, bấm đồi thì trang không nhảy
+  min-height: 4.5rem;
+  padding: 0.75rem 1rem;
+
+  .actions {
+    flex: 1 1 auto;
+  }
+}
+
+.panel__name {
+  display: grid;
+}
+
 .compass {
   position: absolute;
   top: 0.75rem;

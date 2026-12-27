@@ -1,4 +1,4 @@
-<!-- Tên khối, chú thích màu, nút quay lại cả vườn -->
+<!-- Tên khối, chú thích màu -->
 <header class="head">
   <h2>
     {{ text.title }}
@@ -12,11 +12,6 @@
       </li>
     }
   </ul>
-  @if (selectedId()) {
-    <button class="button" type="button" (click)="selected.emit(undefined)">
-      {{ text.showAll }}
-    </button>
-  }
 </header>
 
 <!-- Bản đồ -->
@@ -106,4 +101,44 @@
   <span class="compass" role="img" [attr.aria-label]="text.northLabel">
     {{ text.north }}
   </span>
+</div>
+
+<!-- Đồi đang chọn: tình trạng, mở Đồi canh tác, giao việc. Chưa chọn thì hướng dẫn -->
+<div class="panel" aria-live="polite">
+  @if (selectedHill(); as hill) {
+    <p class="panel__name">
+      <strong>
+        {{ hill.name }}
+      </strong>
+      <span class="hint">
+        {{ hill.note }}
+      </span>
+    </p>
+    <div class="actions">
+      <button class="button" type="button" (click)="selected.emit(undefined)">
+        {{ text.showAll }}
+      </button>
+      @if (canOpenHill()) {
+        <a class="button" routerLink="/farm/plots/get-list" [queryParams]="{ hillId: hill.id }">
+          <app-icon name="farm" />
+          {{ text.openHill }}
+        </a>
+      }
+      <!-- Đồi còn là đất rừng thì chưa có lô để giao việc -->
+      @if (canAssign() && hill.status !== 'forest') {
+        <a
+          class="button button--primary"
+          routerLink="/labor/attendance/process"
+          [queryParams]="{ hillId: hill.id }"
+        >
+          <app-icon name="add" />
+          {{ text.assign }}
+        </a>
+      }
+    </div>
+  } @else {
+    <p class="hint">
+      {{ text.hint }}
+    </p>
+  }
 </div>

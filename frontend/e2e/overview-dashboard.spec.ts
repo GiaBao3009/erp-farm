@@ -84,6 +84,57 @@ test('bấm một đồi trên bản đồ thì chỉ xem người và việc c�
   await expect(jobs.locator('.job')).toHaveText([/Cắt cỏ/]);
 });
 
+test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi đó', async ({ page }) => {
+  const plot = { areaHa: null, treeCount: null, plantingYear: null, isActive: true };
+  await openDashboard(page);
+  await page.route('**/api/farm/plots', (route) =>
+    route.fulfill({
+      json: [1, 2].map((number) => ({
+        id: `hill-${number}`,
+        name: `Đồi ${number}`,
+        areaHa: null,
+        plots: [{ ...plot, id: `plot-${number}`, hillId: `hill-${number}`, name: 'Lô 1' }],
+      })),
+    }),
+  );
+  await page.route('**/api/labor/attendance/options', (route) =>
+    route.fulfill({
+      json: {
+        workers: [],
+        tasks: [],
+        plots: [1, 2].map((number) => ({
+          id: `plot-${number}`,
+          name: 'Lô 1',
+          hillId: `hill-${number}`,
+          hillName: `Đồi ${number}`,
+          isActive: true,
+        })),
+      },
+    }),
+  );
+  const map = page.locator('app-dashboard-farm-map');
+
+  // Chưa chọn đồi thì chưa có nút. Đất rừng thì không giao việc
+  await expect(map.getByRole('link')).toHaveCount(0);
+  await map.getByRole('button', { name: /Đồi 5/ }).click();
+  await expect(map.getByRole('link')).toHaveText([/Đồi canh tác/]);
+
+  // Mở đồi 2 trong Đồi canh tác, rồi xem mọi đồi
+  await map.getByRole('button', { name: /Đồi 2/ }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  await map.getByRole('link', { name: 'Đồi canh tác' }).click();
+  await expect(page.locator('.hill h2')).toHaveText(['Đồi 2']);
+  await page.getByRole('link', { name: 'Xem mọi đồi' }).click();
+  await expect(page.locator('.hill h2')).toHaveText(['Đồi 1', 'Đồi 2']);
+
+  // Giao việc thì lô của đồi 2 đã chọn sẵn
+  await page.goto(SCREEN);
+  await map.getByRole('button', { name: /Đồi 2/ }).click();
+  await map.getByRole('link', { name: 'Giao việc' }).click();
+  await expect(page.getByRole('combobox', { name: 'Làm ở lô nào' })).toHaveValue('plot-2');
+});
+
 test('hiện thời tiết tại vườn, kèm nguồn', async ({ page }) => {
   await openDashboard(page);
   const weather = page.locator('app-weather-card');

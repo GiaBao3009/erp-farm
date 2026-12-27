@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
@@ -12,7 +13,7 @@ const CONTOURS: readonly number[] = [0.82, 0.64, 0.46, 0.28];
 
 // Bản đồ vườn. Bấm một đồi thì chỉ xem đồi đó, bấm lại thì xem cả vườn
 @Component({
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   selector: 'app-dashboard-farm-map',
   styleUrl: './farm-map.scss',
   templateUrl: './farm-map.html',
@@ -20,6 +21,9 @@ const CONTOURS: readonly number[] = [0.82, 0.64, 0.46, 0.28];
 export class FarmMap {
   readonly hills = input.required<HillView[]>();
   readonly selectedId = input.required<string | undefined>();
+  // Quyền xem màn hình Đồi canh tác, quyền thêm người vào Danh sách ngày
+  readonly canOpenHill = input.required<boolean>();
+  readonly canAssign = input.required<boolean>();
   // undefined là xem cả vườn
   readonly selected = output<string | undefined>();
 
@@ -47,6 +51,8 @@ export class FarmMap {
       };
     }),
   );
+
+  protected readonly selectedHill = computed(() => this.shapes().find((hill) => hill.isSelected));
 
   protected toggle(id: string): void {
     this.selected.emit(id === this.selectedId() ? undefined : id);

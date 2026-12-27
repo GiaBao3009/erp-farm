@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.name, h.name AS hill_name, p.is_active\n         FROM plots p\n         JOIN hills h ON h.id = p.hill_id\n         ORDER BY h.name, p.name, p.id\n         LIMIT 2000",
+  "query": "SELECT p.id, p.name, p.hill_id, h.name AS hill_name, p.is_active\n         FROM plots p\n         JOIN hills h ON h.id = p.hill_id\n         ORDER BY h.name, p.name, p.id\n         LIMIT 2000",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "hill_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "hill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "hill_name",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -55,8 +66,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "765f360c9ab0b48e129153d459e823abbfae9aafa9ee125762c51ed228f402e8"
+  "hash": "510eaae2401e64450a1677b3541b07e813db9f309ffc82ca0834a5e74e4360f7"
 }

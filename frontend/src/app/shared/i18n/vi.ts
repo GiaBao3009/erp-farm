@@ -34,6 +34,9 @@ export const VI = {
       north: 'B',
       northLabel: 'Hướng Bắc nằm phía dưới bản đồ',
       showAll: 'Xem cả vườn',
+      hint: 'Bấm vào một đồi để xem việc, mở đồi hoặc giao việc.',
+      openHill: 'Đồi canh tác',
+      assign: 'Giao việc',
       jobs: 'việc',
       status: {
         late: 'Trễ hạn',
@@ -78,6 +81,7 @@ export const VI = {
   farm: {
     title: 'Đồi canh tác',
     tab: 'Đồi và lô',
+    showAll: 'Xem mọi đồi',
     emptyTitle: 'Chưa có đồi, lô nào',
     emptyDescription: 'Bấm Thêm đồi, sau đó thêm các lô của đồi.',
     addHill: 'Thêm đồi',

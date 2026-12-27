@@ -37,6 +37,8 @@
       class="card map"
       [hills]="hills()"
       [selectedId]="selectedId()"
+      [canOpenHill]="canOpenHill()"
+      [canAssign]="canAddPeople()"
       (selected)="selectedId.set($event)"
     />
 

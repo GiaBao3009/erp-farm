@@ -24,7 +24,7 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 
 **Data flow:** `GET /api/overview/dashboard` trả đồi, danh sách ngày hôm nay, số việc khoán chờ xử lý, vật tư sắp hết (`lowSupplies`, chỉ hiện khối này khi có). `GET /api/weather/forecast` trả dự báo, hoặc `null` khi chưa có tọa độ.
 
-**UI flow:** bấm một đồi thì vòng tròn người và danh sách việc chỉ còn của đồi đó, bấm lại hoặc bấm "Xem cả vườn" để quay về. Thẻ số luôn tính cả vườn.
+**UI flow:** bấm một đồi thì vòng tròn người và danh sách việc chỉ còn của đồi đó, bấm lại hoặc bấm "Xem cả vườn" để quay về. Dưới bản đồ hiện hai nút: "Đồi canh tác" mở `/farm/plots/get-list?hillId=...` chỉ xem đồi đó, "Giao việc" mở `/labor/attendance/process?hillId=...` chọn sẵn lô nếu đồi chỉ có một lô đang dùng. Đồi chưa canh tác không có nút Giao việc. Thẻ số luôn tính cả vườn.
 
 **Cách đếm** (chỉ đếm, không có công thức tiền):
 
@@ -43,7 +43,7 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 - Hy đã cho bỏ biểu đồ số người mỗi ngày và khối Nhật ký canh tác khỏi Tổng quan (28/12/2026), đừng thêm lại.
 - **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
 - Bắt buộc ghi nguồn MET Norway (CC BY 4.0).
-- Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại. Muốn có ảnh thật thì chụp bằng drone.
+- Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại (Hy hỏi lại 28/12/2026, đồng ý giữ hình vẽ). Muốn có ảnh thật thì chụp bằng drone.
 - Đồi nối với bản đồ bằng `hills.map_number`, nên đổi tên đồi không sao. Thêm đồi mới thì phải vẽ ranh trong `farm-shapes.ts` và đặt `map_number`.
 - Đồi 5 còn là đất rừng nên lô tạm của nó bị ẩn. Khi trồng thì bật lại "Đang dùng" ở màn hình Đồi canh tác.
 - Chưa có gợi ý nên phun, nên tưới: chờ Hy cho ngưỡng gió và mưa.

@@ -89,7 +89,7 @@ pub async fn list_worker_options(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Wo
 pub async fn list_plot_options(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>> {
     sqlx::query_as!(
         PlotOption,
-        "SELECT p.id, p.name, h.name AS hill_name, p.is_active
+        "SELECT p.id, p.name, p.hill_id, h.name AS hill_name, p.is_active
          FROM plots p
          JOIN hills h ON h.id = p.hill_id
          ORDER BY h.name, p.name, p.id

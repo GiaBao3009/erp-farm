@@ -29,6 +29,8 @@ export class Process {
 
   // Lấy từ URL: có id là sửa việc của một người, không có là thêm người
   readonly id = input<string>();
+  // Giao việc từ bản đồ vườn thì có sẵn đồi: ?hillId=...
+  readonly hillId = input<string>();
 
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
@@ -50,10 +52,16 @@ export class Process {
     this.options.value().plots.filter((plot) => plot.isActive || plot.id === this.saved()?.plotId),
   );
 
+  // Đồi chỉ có một lô thì chọn luôn. Nhiều lô thì để người dùng chọn
+  private readonly plotOfHill = computed(() => {
+    const plots = this.plots().filter((plot) => plot.hillId === this.hillId());
+    return plots.length === 1 ? plots[0].id : '';
+  });
+
   protected readonly typedName = signal('');
   protected readonly serverError = signal<string | undefined>(undefined);
   protected readonly taskForm = form(
-    linkedSignal<CreateInput>(() => toForm(this.saved())),
+    linkedSignal<CreateInput>(() => toForm(this.saved(), this.plotOfHill())),
     (path) => {
       validate(path.workers, ({ value }) =>
         this.id() || value().length > 0 || this.typedName().trim()
@@ -107,12 +115,12 @@ export class Process {
   }
 }
 
-function toForm(saved: Assignment | undefined): CreateInput {
+function toForm(saved: Assignment | undefined, plotId: string): CreateInput {
   const today = vnToday();
   return {
     workers: [],
     taskName: saved?.taskName ?? '',
-    plotId: saved?.plotId ?? '',
+    plotId: saved?.plotId ?? plotId,
     startDate: saved?.startDate ?? today,
     endDate: saved?.endDate ?? today,
     note: saved?.note ?? '',

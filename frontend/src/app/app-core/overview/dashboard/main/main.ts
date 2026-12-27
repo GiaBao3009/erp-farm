@@ -42,6 +42,7 @@ export class Main {
   protected readonly weatherText = VI.weather;
   protected readonly common = VI.common;
   protected readonly canAddPeople = computed(() => this.auth.can('labor.attendance', 'create'));
+  protected readonly canOpenHill = computed(() => this.auth.can('farm.plots', 'view'));
 
   protected readonly dashboard = inject(DashboardService).getDashboard();
   protected readonly forecast = inject(WeatherService).getForecast();

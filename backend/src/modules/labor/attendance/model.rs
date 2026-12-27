@@ -81,6 +81,7 @@ pub struct WorkerOption {
 pub struct PlotOption {
     pub id: Uuid,
     pub name: String,
+    pub hill_id: Uuid,
     pub hill_name: String,
     pub is_active: bool,
 }

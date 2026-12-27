@@ -28,8 +28,14 @@
     {{ common.loading }}
   </p>
 } @else {
+  @if (shownHills().length < hills.value().length) {
+    <!-- Đang xem một đồi, bấm để xem hết -->
+    <a class="button show-all" routerLink=".">
+      {{ text.showAll }}
+    </a>
+  }
   <ul class="list hills">
-    @for (hill of hills.value(); track hill.id) {
+    @for (hill of shownHills(); track hill.id) {
       <!-- Một đồi: tên, diện tích. Bấm tên để sửa -->
       <li class="card hill">
         <header class="hill__header">

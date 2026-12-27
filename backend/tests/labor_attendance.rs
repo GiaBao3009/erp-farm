@@ -256,6 +256,8 @@ async fn hidden_worker_comes_back_when_typed_again(db: PgPool) {
     assert_eq!(options["workers"].as_array().unwrap().len(), 1);
     assert_eq!(options["workers"][0]["currentTask"], "Cắt cỏ");
     assert_eq!(options["tasks"], json!(["Cắt cỏ"]));
+    // Bản đồ vườn dựa vào mã đồi để mở sẵn đúng lô
+    assert!(options["plots"][0]["hillId"].is_string());
     assert_eq!(labor.names(DAY_14).await.len(), 2);
 
     labor.add(3, &["tuấn"], DAY_15, DAY_15).await;

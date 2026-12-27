@@ -73,6 +73,7 @@ export interface WorkerOption {
 export interface PlotOption {
   id: string;
   name: string;
+  hillId: string;
   hillName: string;
   isActive: boolean;
 }
