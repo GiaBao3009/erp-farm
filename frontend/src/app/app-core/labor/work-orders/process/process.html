@@ -1,0 +1,146 @@
+<!-- Tiêu đề màn hình -->
+<h1>{{ text.editTitle }} {{ saved()?.workerName }}</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!saved()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (saved(); as order) {
+  <!-- Người này làm gì, ở đâu, từ ngày tới ngày -->
+  <section class="card form">
+    <p>
+      <strong>{{ order.taskName }}</strong>, {{ order.hillName }}, {{ order.plotName }}
+    </p>
+    <p>
+      {{ order.startDate | date: 'dd/MM/yyyy' }}
+      {{ text.until }}
+      {{ order.endDate | date: 'dd/MM/yyyy' }}
+    </p>
+    @if (order.note; as note) {
+      <p class="hint">
+        {{ note }}
+      </p>
+    }
+    @if (canEditTask() && order.status !== 'paid') {
+      <a class="button" [routerLink]="['/labor/attendance/process', order.id]">
+        {{ text.editTask }}
+      </a>
+    }
+  </section>
+
+  @if (order.status === 'paid') {
+    <!-- Việc đã thanh toán thì khóa -->
+    <p class="notice">
+      {{ text.paidLocked }}
+    </p>
+    <a class="button" routerLink="/labor/work-orders/get-list">
+      {{ common.back }}
+    </a>
+  } @else {
+    <!-- Form tiền khoán -->
+    <form class="card form" [formRoot]="pricingForm">
+      <!-- Cách khoán -->
+      <fieldset class="pricing">
+        <legend>
+          {{ text.pricingMethod }}
+        </legend>
+        <div class="chips">
+          @for (method of pricingMethods; track method) {
+            <label class="chip">
+              <input type="radio" [value]="method" [formField]="pricingForm.pricingMethod" />
+              {{ text.pricing[method] }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Khối lượng, đơn vị, đơn giá: khi khoán theo số lượng hoặc diện tích -->
+      @if (!pricingForm.quantity().hidden()) {
+        <div class="field-row">
+          <label class="field">
+            {{ pricingForm.unit().hidden() ? text.areaHa : text.quantity }}
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [formField]="pricingForm.quantity"
+            />
+            <app-field-error [field]="pricingForm.quantity" />
+          </label>
+          @if (!pricingForm.unit().hidden()) {
+            <label class="field">
+              {{ text.unit }}
+              <input
+                type="text"
+                autocomplete="off"
+                [placeholder]="text.unitExample"
+                [formField]="pricingForm.unit"
+              />
+              <app-field-error [field]="pricingForm.unit" />
+            </label>
+          }
+          <label class="field">
+            {{ text.unitPrice }}
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [formField]="pricingForm.unitPrice"
+            />
+            <app-field-error [field]="pricingForm.unitPrice" />
+          </label>
+        </div>
+        <p class="hint">
+          {{ text.amountHint }}
+        </p>
+      }
+
+      <!-- Số tiền: khi khoán trọn gói -->
+      @if (!pricingForm.amount().hidden()) {
+        <label class="field">
+          {{ text.amount }}
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="text.amountExample"
+            [formField]="pricingForm.amount"
+          />
+          <app-field-error [field]="pricingForm.amount" />
+        </label>
+      }
+
+      <!-- Ghi cùng số tiền cho người làm giống việc này -->
+      @if (order.sameUnpricedWorkers.length > 0) {
+        <label class="check">
+          <input type="checkbox" [formField]="pricingForm.applyToSame" />
+          <span>{{ text.applyToSame }} {{ order.sameUnpricedWorkers.join(', ') }}</span>
+        </label>
+      }
+
+      <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+      @if (serverError(); as message) {
+        <p class="error" role="alert">
+          {{ message }}
+        </p>
+      }
+      <div class="actions">
+        <a class="button" routerLink="/labor/work-orders/get-list">
+          {{ common.back }}
+        </a>
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="pricingForm().submitting()"
+        >
+          {{ common.save }}
+        </button>
+      </div>
+    </form>
+  }
+}

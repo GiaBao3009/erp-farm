@@ -1,0 +1,693 @@
+:root {
+  // Nền và mặt thẻ. Thẻ trong mờ để thấy nền loang phía sau
+  --color-bg: #e9f3df;
+  --color-surface: rgb(255 255 255 / 62%);
+  --color-surface-strong: rgb(255 255 255 / 88%);
+  --color-neutral-soft: rgb(35 66 30 / 9%);
+  // Mặt trắng: ô nhập, mục đang chọn, ô chữ cái
+  --color-raised: #ffffff;
+  --color-nav: rgb(246 251 241 / 82%);
+  --color-edge: rgb(255 255 255 / 85%);
+  --color-border: rgb(33 56 28 / 12%);
+  --color-border-strong: #84947e;
+
+  // Chữ
+  --color-text: #15230f;
+  --color-text-muted: #4a5a44;
+
+  // Xanh lá đậm cho nút chính, xanh cỏ cho link và mục đang chọn
+  --color-primary: #17301b;
+  --color-primary-strong: #0c1f10;
+  --color-on-primary: #ffffff;
+  --color-link: #1c6329;
+  --color-primary-soft: #d9efcf;
+
+  --color-warning: #87400a;
+  --color-warning-soft: #fdedc8;
+  --color-danger: #a01c1c;
+  --color-danger-soft: #fbe0dc;
+
+  // Trạng thái trong ngày, luôn đi kèm chữ: xám, nắng, trời, cỏ
+  --color-waiting: #7c8876;
+  --color-working: #c47a00;
+  --color-left: #2b7fc4;
+  --color-done: #2a8f3c;
+  --color-left-soft: #dcebf8;
+  --color-left-text: #1b5587;
+
+  --radius: 1.125rem;
+  --radius-small: 0.75rem;
+  --shadow: 0 1px 2px rgb(33 56 28 / 5%), 0 8px 24px rgb(33 56 28 / 6%);
+  --shadow-raised: 0 1px 4px rgb(33 56 28 / 16%);
+  --shadow-nav: 0 8px 28px rgb(33 56 28 / 18%);
+  // Chiều cao nút và ô nhập: to để bấm bằng tay, gọn lại khi dùng chuột ở dưới
+  --control: 3rem;
+  // Nút nằm trong dòng của bảng
+  --control-small: 3rem;
+
+  color-scheme: light;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+// Máy tính dùng chuột
+@media (min-width: 64rem) and (pointer: fine) {
+  :root {
+    --control: 2.5rem;
+    --control-small: 2.125rem;
+  }
+
+  body {
+    font-size: 0.9375rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+
+  // Nền loang màu lá, nắng, trời. Đứng yên khi cuộn
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(48rem 36rem at 50% 0%, #fbeeb4 0%, transparent 70%),
+      radial-gradient(52rem 42rem at 100% 85%, #bfe6b0 0%, transparent 70%),
+      radial-gradient(46rem 40rem at 0% 100%, #cdeedd 0%, transparent 70%),
+      radial-gradient(44rem 36rem at 0% 0%, #d8eecb 0%, transparent 70%),
+      radial-gradient(40rem 32rem at 100% 0%, #dcf0ef 0%, transparent 70%);
+  }
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  margin-bottom: 1.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+button,
+input,
+select,
+textarea {
+  min-height: var(--control);
+  font: inherit;
+}
+
+// Dưới 16px thì iPhone tự phóng to trang khi bấm vào ô nhập
+input,
+select,
+textarea {
+  font-size: max(1rem, 1em);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--color-link);
+}
+
+// Thẻ: khối nền mờ, bo tròn
+.card {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+
+  legend {
+    float: left;
+    padding: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+}
+
+.card--warning,
+.notice {
+  border: 1px solid rgb(135 64 10 / 25%);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.notice {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-small);
+  font-weight: 600;
+}
+
+// Nút bo tròn hai đầu
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 0.375rem;
+  min-width: var(--control);
+  min-height: var(--control);
+  padding: 0 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: 99rem;
+  background: var(--color-surface-strong);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms;
+
+  &:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  app-icon {
+    --icon-size: 1.125rem;
+  }
+}
+
+.button--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-strong);
+  }
+}
+
+// Nút mở hộp xóa nằm bên trái, xa nút Lưu để không bấm nhầm
+.button--danger {
+  justify-self: start;
+  color: var(--color-danger);
+}
+
+// Nút chỉ có biểu tượng, phải có aria-label
+.button--icon {
+  flex: none;
+  padding: 0;
+}
+
+.actions,
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// Mắt đọc từ trái qua phải rồi xuống dưới: nút nằm góc phải, theo thứ tự hủy rồi tới nút chính
+.actions {
+  justify-content: flex-end;
+
+  // Xóa đứng đầu hàng thì sang hẳn bên trái. Đứng cuối là nút xác nhận xóa
+  .button--danger:first-child {
+    margin-right: auto;
+  }
+
+  .button--danger:last-child:not(:first-child) {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-primary);
+  }
+}
+
+.page-header {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+
+  .actions,
+  .button {
+    margin-left: auto;
+  }
+
+  .actions .button {
+    margin-left: 0;
+  }
+}
+
+.form {
+  max-width: 44rem;
+}
+
+// Form chia 2 cột
+.form--wide {
+  max-width: 88rem;
+}
+
+// Màn hình nhập liệu: máy tính chia 2 cột, nhỏ hơn thì xếp dọc
+.split {
+  display: grid;
+  align-items: start;
+  gap: 0 1rem;
+
+  .form {
+    max-width: none;
+  }
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  font-weight: 600;
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-small);
+    background: var(--color-raised);
+    color: var(--color-text);
+    font-weight: 400;
+  }
+}
+
+.field textarea {
+  padding-block: 0.5rem;
+  resize: vertical;
+}
+
+// Các ô ngắn nằm cạnh nhau, hẹp quá thì tự xuống dòng
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+  gap: 0.875rem;
+}
+
+// Nhóm nút chọn nhanh: bộ lọc, việc gần đây, chọn một trong vài cách
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 1rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--control);
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 99rem;
+  background: var(--color-surface-strong);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-pressed='true'],
+  &:has(input:checked) {
+    border-color: var(--color-link);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+  }
+}
+
+// Thanh chuyển: các nút dính liền, mục đang chọn nổi lên nền trắng
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0.25rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 99rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.segmented__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--control);
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 99rem;
+  background: none;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &.active,
+  &[aria-pressed='true'] {
+    background: var(--color-raised);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-text);
+  }
+
+  app-icon {
+    --icon-size: 1.125rem;
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.error {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+}
+
+// Bảng: một thẻ, hàng tiêu đề cột chữ nhỏ, các dòng mỏng. Màn hình khai báo `--columns`.
+// Bảng nhiều cột (.table) hẹp quá thì mỗi dòng thành một thẻ, xét theo bề rộng của chính nó
+.table {
+  container: table / inline-size;
+}
+
+.table__head {
+  display: none;
+}
+
+.table__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+}
+
+.table__row {
+  align-content: start;
+  margin: 0;
+  padding: 1rem;
+}
+
+.table__empty {
+  grid-column: 1 / -1;
+}
+
+@mixin table-head {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  gap: 0.875rem;
+  padding-block: 0.75rem 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+@container table (min-width: 70rem) {
+  .table__body {
+    padding: 0.25rem 1.25rem;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
+  }
+
+  .table__head {
+    @include table-head;
+  }
+
+  .table__rows {
+    display: block;
+  }
+
+  .table__row {
+    padding: 0.5rem 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    .button {
+      min-width: var(--control-small);
+      min-height: var(--control-small);
+      padding-inline: 0.875rem;
+      font-size: 0.875rem;
+    }
+
+    .button--icon {
+      padding: 0;
+    }
+  }
+}
+
+// Bảng ít cột (người dùng, nhóm quyền, tên thợ): điện thoại thì các ô xếp dưới tên
+.rows {
+  gap: 0;
+  padding: 0.25rem 1.25rem;
+}
+
+.rows__head {
+  display: none;
+}
+
+.rows__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.875rem;
+  padding-block: 0.625rem;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 48rem) {
+  .rows__head {
+    @include table-head;
+
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .rows__item {
+    grid-template-columns: var(--columns);
+    padding-block: 0.375rem;
+
+    > :nth-child(n + 3) {
+      grid-column: auto;
+    }
+  }
+}
+
+// Ô vuông chữ cái đầu của tên
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-raised);
+  color: var(--color-link);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// Màu nắng, trùng với nhãn mặc định
+.badge--working {
+  color: var(--color-warning);
+}
+
+.badge--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.badge--neutral {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-muted);
+}
+
+.badge--success {
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+}
+
+.badge--info {
+  background: var(--color-left-soft);
+  color: var(--color-left-text);
+}
+
+// Chấm màu tình trạng, luôn đứng cạnh chữ hoặc con số
+.dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--color-waiting);
+
+  .badge & {
+    width: 0.4375rem;
+    height: 0.4375rem;
+  }
+}
+
+.dot--total {
+  background: var(--color-primary);
+}
+
+.dot--working {
+  background: var(--color-working);
+}
+
+.dot--left {
+  background: var(--color-left);
+}
+
+.dot--done {
+  background: var(--color-done);
+}
+
+.dot--late {
+  background: var(--color-danger);
+}
+
+.dot--off {
+  background: rgb(35 66 30 / 14%);
+}
+
+// Trang không có menu: đăng nhập, đổi mật khẩu
+.auth-page {
+  display: grid;
+  align-content: center;
+  width: min(100%, 27rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+
+  h1 {
+    text-align: center;
+  }
+
+  .card {
+    padding: 1.75rem;
+  }
+
+  .button {
+    flex: 1;
+    justify-self: stretch;
+  }
+}
+
+// Biểu tượng app trên nền đậm
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.875rem;
+  background: var(--color-primary);
+  color: #b9e6a5;
+}
+
+.auth-page .logo {
+  justify-self: center;
+  margin-bottom: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-working);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

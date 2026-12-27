@@ -1,0 +1,78 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ id() ? text.editTitle : text.addTitle }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được người dùng -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (user.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Máy tính: thông tin bên trái, đặt lại mật khẩu bên phải -->
+  <div class="split">
+    <!-- Form thông tin người dùng -->
+    <form class="card form" [formRoot]="userForm">
+      <!-- Họ tên -->
+      <label class="field">
+        {{ text.fullName }}
+        <input type="text" autocomplete="off" [formField]="userForm.fullName" />
+        <app-field-error [field]="userForm.fullName" />
+      </label>
+
+      <!-- Số điện thoại -->
+      <label class="field">
+        {{ text.phone }}
+        <input type="tel" autocomplete="off" [formField]="userForm.phone" />
+        <app-field-error [field]="userForm.phone" />
+      </label>
+
+      @if (id()) {
+        <!-- Khóa hoặc mở tài khoản, không tự khóa mình -->
+        @if (!isSelf()) {
+          <label class="check">
+            <input type="checkbox" [formField]="userForm.isActive" />
+            {{ text.isActive }}
+          </label>
+        }
+      } @else {
+        <!-- Mật khẩu tạm khi thêm mới -->
+        <label class="field">
+          {{ text.password }}
+          <input type="text" autocomplete="off" [formField]="userForm.password" />
+          <app-field-error [field]="userForm.password" />
+        </label>
+        <p class="hint">
+          {{ text.passwordHint }}
+        </p>
+      }
+
+      <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+      @if (serverError(); as message) {
+        <p class="error" role="alert">
+          {{ message }}
+        </p>
+      }
+      <div class="actions">
+        <a class="button" routerLink="/settings/users/get-list">
+          {{ common.back }}
+        </a>
+        <button class="button button--primary" type="submit" [disabled]="userForm().submitting()">
+          {{ common.save }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Khối đặt lại mật khẩu cho người khác -->
+    @if (id() && !isSelf()) {
+      <app-users-reset-password
+        [message]="resetMessage()"
+        (resetPassword)="resetPassword($event)"
+      />
+    }
+  </div>
+}

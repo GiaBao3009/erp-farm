@@ -1,0 +1,47 @@
+<!-- Bảng quyền: mỗi dòng 1 màn hình, mỗi cột 1 quyền -->
+<section class="card">
+  <h2>
+    {{ text.permissions }}
+  </h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">
+          {{ text.screen }}
+        </th>
+        @for (action of actions; track action) {
+          <th scope="col">
+            {{ actionNames[action] }}
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (screen of screens(); track screen.code) {
+        <!-- Một màn hình -->
+        <tr>
+          <th scope="row">
+            {{ screenNames[screen.code] || screen.code }}
+          </th>
+          @for (action of actions; track action) {
+            <!-- Ô tick, để trống nếu màn hình không có quyền này -->
+            <td>
+              @if (screen.actions.includes(action)) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="screenNames[screen.code] + ': ' + actionNames[action]"
+                    [disabled]="disabled()"
+                    [checked]="isAllowed(screen.code, action)"
+                    (change)="toggleRight(screen.code, action, $any($event.target).checked)"
+                  />
+                </label>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,88 @@
+import { inject } from '@angular/core';
+import { RedirectFunction } from '@angular/router';
+
+import { AuthService } from '~/services/auth.service';
+import { VI } from '~/shared/i18n/vi';
+import { IconName } from '~/shared/icon/icon';
+import { ScreenCode } from '~/shared/screen-code';
+
+export interface MenuModule {
+  link: string;
+  // Chữ trên thanh chuyển màn hình, chỉ cần khi mảng có từ 2 module
+  title?: string;
+  screenCode: ScreenCode;
+}
+
+export interface MenuArea {
+  icon: IconName;
+  title: string;
+  link: string;
+  modules: readonly MenuModule[];
+}
+
+// Menu của app. Link trùng đường dẫn folder trong app-core: /farm/plots/get-list
+// là app-core/farm/plots/get-list. screenCode là mã phân quyền của module.
+// Mảng chỉ hiện khi người dùng được xem ít nhất 1 module trong đó.
+export const MENU: readonly MenuArea[] = [
+  {
+    icon: 'overview',
+    title: VI.nav.overview,
+    link: '/overview',
+    modules: [{ link: '/overview/dashboard', screenCode: 'overview.dashboard' }],
+  },
+  {
+    icon: 'farm',
+    title: VI.nav.farm,
+    link: '/farm',
+    modules: [{ link: '/farm/plots', screenCode: 'farm.plots' }],
+  },
+  {
+    icon: 'weather',
+    title: VI.nav.weather,
+    link: '/weather',
+    modules: [{ link: '/weather/forecast', screenCode: 'weather.forecast' }],
+  },
+  {
+    icon: 'labor',
+    title: VI.nav.labor,
+    link: '/labor',
+    modules: [
+      {
+        link: '/labor/attendance',
+        title: VI.attendance.title,
+        screenCode: 'labor.attendance',
+      },
+      {
+        link: '/labor/work-orders',
+        title: VI.workOrders.title,
+        screenCode: 'labor.work-orders',
+      },
+    ],
+  },
+  {
+    icon: 'finance',
+    title: VI.nav.finance,
+    link: '/finance',
+    modules: [{ link: '/finance/expenses', screenCode: 'finance.expenses' }],
+  },
+];
+
+// Nằm ở góc trên, tách khỏi menu chính để điện thoại chỉ còn 5 mục. Ai đăng nhập cũng vào được.
+export const SETTINGS_LINK = '/settings/menu/main';
+
+// Mở app: vào module đầu tiên được xem.
+export const redirectToHome: RedirectFunction = () => firstAllowedLink(MENU);
+
+// Mở /farm: vào module đầu tiên của mảng mà người dùng được xem.
+export function redirectToArea(link: string): RedirectFunction {
+  return () => firstAllowedLink(MENU.filter((area) => area.link === link));
+}
+
+async function firstAllowedLink(areas: readonly MenuArea[]): Promise<string> {
+  const auth = inject(AuthService);
+  await auth.load();
+  const allowed = areas
+    .flatMap((area) => area.modules)
+    .find((module) => auth.can(module.screenCode, 'view'));
+  return allowed?.link ?? SETTINGS_LINK;
+}

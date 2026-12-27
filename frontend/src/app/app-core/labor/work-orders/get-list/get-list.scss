@@ -1,0 +1,9 @@
+// Ô chữ cái, người, việc, ở đâu, ngày, tiền, tình trạng, nút
+.table {
+  --columns: 2.25rem minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 9rem minmax(0, 1.3fr)
+    minmax(0, 1.4fr) 21.5rem;
+}
+
+.paging {
+  margin-top: 1rem;
+}

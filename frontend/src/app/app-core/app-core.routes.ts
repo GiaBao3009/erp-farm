@@ -1,0 +1,40 @@
+import { Routes } from '@angular/router';
+
+import { VI } from '~/shared/i18n/vi';
+
+import { redirectToHome } from './router';
+
+export const appCoreRoutes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: redirectToHome },
+  {
+    path: 'overview',
+    title: `${VI.overview.title} | ${VI.appName}`,
+    loadChildren: () => import('./overview/overview.routes').then((m) => m.overviewRoutes),
+  },
+  {
+    path: 'farm',
+    title: `${VI.farm.title} | ${VI.appName}`,
+    loadChildren: () => import('./farm/farm.routes').then((m) => m.farmRoutes),
+  },
+  {
+    path: 'weather',
+    title: `${VI.weather.title} | ${VI.appName}`,
+    loadChildren: () => import('./weather/weather.routes').then((m) => m.weatherRoutes),
+  },
+  {
+    path: 'labor',
+    title: `${VI.nav.labor} | ${VI.appName}`,
+    loadChildren: () => import('./labor/labor.routes').then((m) => m.laborRoutes),
+  },
+  {
+    path: 'finance',
+    title: `${VI.finance.title} | ${VI.appName}`,
+    loadChildren: () => import('./finance/finance.routes').then((m) => m.financeRoutes),
+  },
+  {
+    path: 'settings',
+    title: `${VI.settings.title} | ${VI.appName}`,
+    loadChildren: () => import('./settings/settings.routes').then((m) => m.settingsRoutes),
+  },
+  { path: '**', redirectTo: redirectToHome },
+];

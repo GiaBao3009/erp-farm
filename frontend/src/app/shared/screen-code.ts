@@ -1,0 +1,17 @@
+// Mã màn hình, gửi lên BE trong header x-screen-code.
+// Phải trùng với backend/src/auth/screen.rs. Mã là <mảng>.<module>, trùng đường dẫn URL.
+export type ScreenCode =
+  | 'overview.dashboard'
+  | 'farm.plots'
+  | 'weather.forecast'
+  | 'labor.attendance'
+  | 'labor.work-orders'
+  | 'finance.expenses'
+  | 'settings.users'
+  | 'settings.permission-groups';
+
+export type Action = 'view' | 'create' | 'update' | 'delete';
+
+export type ActionSet = Record<Action, boolean>;
+
+export type ScreenPermissions = Partial<Record<ScreenCode, ActionSet>>;

@@ -1,0 +1,46 @@
+<!-- Trang đăng nhập -->
+<main class="auth-page">
+  <!-- Biểu tượng app -->
+  <span class="logo">
+    <app-icon name="farm" />
+  </span>
+
+  <h1>
+    {{ appName }}
+  </h1>
+
+  <!-- Form số điện thoại và mật khẩu -->
+  <form class="card form" [formRoot]="loginForm">
+    <h2>
+      {{ text.title }}
+    </h2>
+
+    <!-- Ô số điện thoại -->
+    <label class="field">
+      {{ text.phone }}
+      <input type="tel" autocomplete="username" [formField]="loginForm.phone" />
+      <app-field-error [field]="loginForm.phone" />
+    </label>
+
+    <!-- Ô mật khẩu -->
+    <label class="field">
+      {{ text.password }}
+      <input type="password" autocomplete="current-password" [formField]="loginForm.password" />
+      <app-field-error [field]="loginForm.password" />
+    </label>
+
+    <!-- Lỗi đăng nhập, nút gửi -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <button class="button button--primary" type="submit" [disabled]="loginForm().submitting()">
+      {{ text.submit }}
+    </button>
+
+    <p class="hint">
+      {{ text.forgot }}
+    </p>
+  </form>
+</main>

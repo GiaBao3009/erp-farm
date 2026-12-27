@@ -1,0 +1,48 @@
+<!-- Người đã chọn, bấm để bỏ -->
+@if (selected().length > 0) {
+  <p class="picker__title">{{ label.selected }} ({{ selected().length }})</p>
+  <div class="chips">
+    @for (worker of selected(); track worker.requestId) {
+      <button class="chip" type="button" aria-pressed="true" (click)="remove(worker)">
+        {{ worker.workerName }}
+        <span aria-hidden="true">✕</span>
+      </button>
+    }
+  </div>
+}
+
+<!-- Gõ tên để tìm hoặc thêm người mới. Enter là thêm, không gửi form -->
+<div class="picker__input">
+  <label class="field">
+    {{ label.workerName }}
+    <input
+      #nameInput
+      type="text"
+      autocomplete="off"
+      maxlength="100"
+      [value]="text()"
+      (input)="text.set(nameInput.value)"
+      (keydown.enter)="$event.preventDefault(); addTyped()"
+    />
+  </label>
+  <button class="button" type="button" [disabled]="!text().trim()" (click)="addTyped()">
+    {{ label.addWorker }}
+  </button>
+</div>
+<p class="hint">
+  {{ label.workerNameHint }}
+</p>
+
+<!-- Thợ đã có tên, bấm để chọn -->
+@if (suggestions().length > 0) {
+  <div class="chips">
+    @for (worker of suggestions(); track worker.id) {
+      <button class="chip" type="button" aria-pressed="false" (click)="addWorker(worker)">
+        {{ worker.name }}
+        @if (worker.currentTask; as task) {
+          <span class="hint">({{ label.currentTask }} {{ task }})</span>
+        }
+      </button>
+    }
+  </div>
+}

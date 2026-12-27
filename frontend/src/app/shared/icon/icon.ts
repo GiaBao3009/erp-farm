@@ -1,0 +1,47 @@
+import { Component, computed, input } from '@angular/core';
+
+export type IconName =
+  | 'overview'
+  | 'farm'
+  | 'weather'
+  | 'labor'
+  | 'finance'
+  | 'settings'
+  | 'add'
+  | 'previous'
+  | 'next'
+  | 'date'
+  | 'place'
+  | 'edit'
+  | 'board'
+  | 'list';
+
+const ICON_PATHS: Record<IconName, string> = {
+  overview: 'M3 11l9-7 9 7v9H3z M9 20v-6h6v6',
+  farm: 'M12 21v-10 M12 13c0-4-3-6-8-6 0 4 3 6 8 6z M12 11c0-4 3-6 8-6 0 4-3 6-8 6z',
+  weather: 'M7 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 19z',
+  labor: 'M6 5h12v16H6z M9 3h6v4H9z M9 14l2 2 4-4',
+  finance: 'M3 7h18v13H3z M3 7l12-4v4 M16 13.5h2',
+  settings:
+    'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  add: 'M12 5v14 M5 12h14',
+  previous: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  date: 'M4 6h16v14H4z M4 11h16 M8 3v4 M16 3v4',
+  place: 'M12 21c5-5 7-8 7-11a7 7 0 0 0-14 0c0 3 2 6 7 11z M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  edit: 'M4 20l1-5L16 4l4 4L9 19z M14 6l4 4',
+  board: 'M4 4h4v16H4z M10 4h4v11h-4z M16 4h4v7h-4z',
+  list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1',
+};
+
+// Biểu tượng chỉ để trang trí, luôn đi kèm chữ hoặc aria-label ở phần tử cha.
+@Component({
+  selector: 'app-icon',
+  styleUrl: './icon.scss',
+  templateUrl: './icon.html',
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+
+  protected readonly path = computed(() => ICON_PATHS[this.name()]);
+}

@@ -1,0 +1,110 @@
+<!-- Tiêu đề và nút thêm -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+
+  @if (canCreate()) {
+    <div class="actions">
+      <a class="button" routerLink="../hill">
+        <app-icon name="add" />
+        {{ text.addHill }}
+      </a>
+      <a class="button button--primary" routerLink="../process">
+        <app-icon name="add" />
+        {{ text.addPlot }}
+      </a>
+    </div>
+  }
+</header>
+
+<!-- Danh sách đồi -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (hills.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <ul class="list hills">
+    @for (hill of hills.value(); track hill.id) {
+      <!-- Một đồi: tên, diện tích. Bấm tên để sửa -->
+      <li class="card hill">
+        <header class="hill__header">
+          <span class="avatar" aria-hidden="true">
+            <app-icon name="farm" />
+          </span>
+          <h2>
+            @if (canUpdate()) {
+              <a class="list__link" [routerLink]="['../hill', hill.id]">
+                {{ hill.name }}
+              </a>
+            } @else {
+              {{ hill.name }}
+            }
+          </h2>
+          <p class="hint">
+            @if (hill.areaHa; as area) {
+              {{ area | quantity }} ha
+            } @else {
+              {{ text.areaUnknown }}
+            }
+          </p>
+        </header>
+
+        <!-- Các lô của đồi -->
+        <ul class="list">
+          @for (plot of hill.plots; track plot.id) {
+            <!-- Một lô -->
+            <li class="plot">
+              @if (canUpdate()) {
+                <a class="list__link" [routerLink]="['../process', plot.id]">
+                  {{ plot.name }}
+                </a>
+              } @else {
+                <strong>
+                  {{ plot.name }}
+                </strong>
+              }
+
+              <!-- Diện tích, số cây, năm trồng: có gì hiện nấy -->
+              <p class="plot__facts hint">
+                @if (plot.areaHa; as area) {
+                  <span> {{ area | quantity }} ha </span>
+                }
+                @if (plot.treeCount !== null) {
+                  <span> {{ plot.treeCount }} {{ text.trees }} </span>
+                }
+                @if (plot.plantingYear; as year) {
+                  <span> {{ text.planted }} {{ year }} </span>
+                }
+
+                <!-- Nhãn lô đã ẩn -->
+                @if (!plot.isActive) {
+                  <span class="badge badge--neutral">
+                    {{ text.hidden }}
+                  </span>
+                }
+              </p>
+            </li>
+          } @empty {
+            <li class="plot hint">
+              {{ text.noPlots }}
+            </li>
+          }
+        </ul>
+      </li>
+    } @empty {
+      <!-- Trạng thái chưa có dữ liệu -->
+      <li class="hills__empty">
+        <app-empty-state
+          icon="farm"
+          [title]="text.emptyTitle"
+          [description]="text.emptyDescription"
+        />
+      </li>
+    }
+  </ul>
+}

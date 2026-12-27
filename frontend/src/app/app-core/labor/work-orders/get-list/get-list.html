@@ -1,0 +1,110 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.title }}
+</h1>
+
+<!-- Lọc: chưa có tiền, theo trạng thái -->
+<div class="chips" role="group" [attr.aria-label]="text.filterLabel">
+  @for (filter of filters; track filter.label) {
+    <button
+      class="chip"
+      type="button"
+      [attr.aria-pressed]="query().filter === filter.filter"
+      (click)="filterBy(filter.filter)"
+    >
+      {{ filter.label }}
+    </button>
+  }
+</div>
+
+<!-- Lỗi khi đổi trạng thái -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+<!-- Danh sách việc khoán -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (orders.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <div class="table">
+    <div class="table__body">
+      @if (orders.value().items.length > 0) {
+        <!-- Tên các cột, chỉ hiện khi đủ rộng để thành bảng -->
+        <div class="table__head" aria-hidden="true">
+          <span></span>
+          <span>
+            {{ text.columns.worker }}
+          </span>
+          <span>
+            {{ text.columns.task }}
+          </span>
+          <span>
+            {{ text.columns.place }}
+          </span>
+          <span>
+            {{ text.columns.dates }}
+          </span>
+          <span>
+            {{ text.columns.amount }}
+          </span>
+          <span>
+            {{ text.columns.status }}
+          </span>
+        </div>
+      }
+
+      <ul class="list table__rows">
+        @for (order of orders.value().items; track order.id) {
+          <!-- Một việc khoán -->
+          <li class="card table__row">
+            <app-work-orders-work-order-card
+              [order]="order"
+              [canUpdate]="canUpdate()"
+              [isBusy]="isBusy()"
+              (changeStatus)="changeStatus(order.id, $event)"
+            />
+          </li>
+        } @empty {
+          <!-- Trạng thái chưa có dữ liệu -->
+          <li class="table__empty">
+            <app-empty-state
+              icon="labor"
+              [title]="text.emptyTitle"
+              [description]="text.emptyDescription"
+            />
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (query().page > 1 || orders.value().hasMore) {
+    <nav class="actions paging" [attr.aria-label]="common.paging">
+      <button
+        class="button"
+        type="button"
+        [disabled]="query().page === 1"
+        (click)="goToPage(query().page - 1)"
+      >
+        {{ common.previousPage }}
+      </button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!orders.value().hasMore"
+        (click)="goToPage(query().page + 1)"
+      >
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

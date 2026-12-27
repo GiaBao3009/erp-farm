@@ -1,0 +1,60 @@
+<form class="card" [formRoot]="timeForm">
+  <!-- Giờ vào, giờ về -->
+  <div class="field-row">
+    <label class="field">
+      {{ text.checkInTime }}
+      <input type="time" [formField]="timeForm.checkIn" />
+      <app-field-error [field]="timeForm.checkIn" />
+    </label>
+    <label class="field">
+      {{ text.checkOutTime }}
+      <input type="time" [formField]="timeForm.checkOut" />
+      <app-field-error [field]="timeForm.checkOut" />
+    </label>
+  </div>
+  <p class="hint">
+    {{ text.checkOutHint }}
+  </p>
+
+  <!-- Lỗi từ máy chủ -->
+  @if (error(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  }
+
+  @if (isConfirmingDelete()) {
+    <!-- Hỏi lại trước khi xóa -->
+    <p>
+      {{ text.deleteTimeConfirm }}
+    </p>
+    <div class="actions">
+      <button class="button" type="button" (click)="isConfirmingDelete.set(false)">
+        {{ common.deleteNo }}
+      </button>
+      <button
+        class="button button--danger"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="deleted.emit()"
+      >
+        {{ common.deleteYes }}
+      </button>
+    </div>
+  } @else {
+    <!-- Nút lưu, hủy, xóa -->
+    <div class="actions">
+      @if (entry() && canDelete()) {
+        <button class="button button--danger" type="button" (click)="isConfirmingDelete.set(true)">
+          {{ text.deleteTime }}
+        </button>
+      }
+      <button class="button" type="button" (click)="closed.emit()">
+        {{ text.cancel }}
+      </button>
+      <button class="button button--primary" type="submit" [disabled]="isBusy()">
+        {{ common.save }}
+      </button>
+    </div>
+  }
+</form>

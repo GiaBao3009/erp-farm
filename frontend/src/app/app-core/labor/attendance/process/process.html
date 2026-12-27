@@ -1,0 +1,136 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  @if (id()) {
+    {{ text.editTitle }} {{ saved()?.workerName }}
+  } @else {
+    {{ text.addTitle }}
+  }
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (isPaid()) {
+  <!-- Việc đã thanh toán thì khóa -->
+  <p class="notice">
+    {{ text.paidLocked }}
+  </p>
+  <a class="button" routerLink="/labor/attendance/get-list">
+    {{ common.back }}
+  </a>
+} @else {
+  <form class="form" [class.form--wide]="!id()" [formRoot]="taskForm">
+    <!-- Máy tính: người làm bên trái, việc bên phải. Sửa một người thì chỉ có khối việc -->
+    <div [class.split]="!id()">
+      <!-- Khối chọn người, chỉ khi thêm mới -->
+      @if (!id()) {
+        <section class="card">
+          <h2>
+            {{ text.workers }}
+          </h2>
+          <app-attendance-worker-picker
+            [workers]="options.value().workers"
+            [selected]="taskForm.workers().value()"
+            [(text)]="typedName"
+            (selectedChange)="taskForm.workers().value.set($event)"
+          />
+          <app-field-error [field]="taskForm.workers" />
+        </section>
+      }
+
+      <!-- Khối việc: làm gì, ở đâu, từ ngày tới ngày -->
+      <section class="card">
+        <!-- Tên việc -->
+        <label class="field">
+          {{ text.task }}
+          <input
+            type="text"
+            autocomplete="off"
+            [placeholder]="text.taskExample"
+            [formField]="taskForm.taskName"
+          />
+          <app-field-error [field]="taskForm.taskName" />
+        </label>
+
+        <!-- Việc gần đây, bấm để điền tên việc -->
+        @if (options.value().tasks.length > 0) {
+          <div class="chips" role="group" [attr.aria-label]="text.recentTasks">
+            @for (task of options.value().tasks; track task) {
+              <button class="chip" type="button" (click)="taskForm.taskName().value.set(task)">
+                {{ task }}
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Lô -->
+        <label class="field">
+          {{ text.plot }}
+          <select [formField]="taskForm.plotId">
+            <option value="">
+              {{ text.choosePlot }}
+            </option>
+            @for (plot of plots(); track plot.id) {
+              <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+            }
+          </select>
+          <app-field-error [field]="taskForm.plotId" />
+        </label>
+
+        <!-- Từ ngày, đến ngày -->
+        <div class="field-row">
+          <label class="field">
+            {{ text.startDate }}
+            <input type="date" [formField]="taskForm.startDate" />
+            <app-field-error [field]="taskForm.startDate" />
+          </label>
+          <label class="field">
+            {{ text.endDate }}
+            <input type="date" [formField]="taskForm.endDate" />
+            <app-field-error [field]="taskForm.endDate" />
+          </label>
+        </div>
+        <p class="hint">
+          {{ text.endDateHint }}
+        </p>
+
+        <!-- Ghi chú -->
+        <label class="field">
+          {{ text.note }}
+          <textarea rows="2" [formField]="taskForm.note"></textarea>
+        </label>
+      </section>
+    </div>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/labor/attendance/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="taskForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Khối xóa việc của người này -->
+  @if (canDelete()) {
+    <app-delete-box
+      [label]="text.delete"
+      [question]="text.deleteConfirm"
+      [error]="deleteError()"
+      (confirmed)="deleteAssignment()"
+    />
+  }
+}

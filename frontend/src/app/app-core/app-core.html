@@ -1,0 +1,55 @@
+<!-- Thanh điều hướng. Máy tính, máy tính bảng: cột trái. Điện thoại: tên app ở trên, menu ở dưới -->
+<header class="rail">
+  <!-- Biểu tượng và tên app -->
+  <div class="brand">
+    <span class="logo">
+      <app-icon name="farm" />
+    </span>
+    <span class="brand__name">
+      {{ text.appName }}
+    </span>
+  </div>
+
+  <!-- Menu chính -->
+  <nav class="menu" [attr.aria-label]="text.nav.label">
+    @for (item of menu(); track item.link) {
+      <!-- Một mục menu: biểu tượng + chữ -->
+      <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <app-icon [name]="item.icon" />
+        {{ item.title }}
+      </a>
+    }
+  </nav>
+
+  <!-- Lối vào Cài đặt và tài khoản -->
+  <a
+    class="settings-link"
+    routerLink="/settings"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <app-icon name="settings" />
+    {{ text.nav.settings }}
+  </a>
+</header>
+
+<!-- Nội dung màn hình -->
+<main>
+  <!-- Chuyển giữa các màn hình trong cùng mảng -->
+  @if (tabs().length > 0) {
+    <nav class="segmented tabs" [attr.aria-label]="text.nav.tabs">
+      @for (tab of tabs(); track tab.link) {
+        <a
+          class="segmented__item"
+          [routerLink]="tab.link"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ tab.title }}
+        </a>
+      }
+    </nav>
+  }
+
+  <router-outlet />
+</main>

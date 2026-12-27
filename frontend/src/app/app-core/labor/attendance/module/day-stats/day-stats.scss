@@ -1,0 +1,50 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+
+  @media (min-width: 48rem) {
+    gap: 1rem;
+  }
+}
+
+.stat {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.125rem 1rem;
+  margin: 0;
+  padding: 0.625rem;
+
+  @media (min-width: 48rem) {
+    padding: 0.875rem 1.125rem;
+  }
+}
+
+dt {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+// Điện thoại hẹp, chỉ hiện số
+.stat__dots {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.25rem;
+  // Nhiều người quá thì chỉ hiện 2 hàng chấm, số vẫn đủ
+  max-height: 1.5rem;
+  overflow: hidden;
+
+  @media (min-width: 64rem) {
+    display: flex;
+  }
+}

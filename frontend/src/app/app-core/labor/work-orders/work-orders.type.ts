@@ -1,0 +1,63 @@
+export type PricingMethod = 'lump_sum' | 'quantity' | 'area';
+
+export type WorkOrderStatus = 'in_progress' | 'done' | 'paid';
+
+// Việc khoán của một người. Tiền và khối lượng là chuỗi để không sai số
+export interface WorkOrder {
+  id: string;
+  workerId: string;
+  workerName: string;
+  taskName: string;
+  plotId: string;
+  plotName: string;
+  hillName: string;
+  startDate: string;
+  endDate: string;
+  // null là chưa điền tiền
+  pricingMethod: PricingMethod | null;
+  quantity: string | null;
+  unit: string | null;
+  unitPrice: string | null;
+  amount: string | null;
+  status: WorkOrderStatus;
+  doneAt: string | null;
+  paidAt: string | null;
+  note: string;
+  // Qua ngày kết thúc mà chưa xong, hoặc xong sau ngày kết thúc
+  isLate: boolean;
+  deduction: string;
+  deductionReason: string;
+  paidAmount: string | null;
+}
+
+export interface WorkOrderDetail extends WorkOrder {
+  // Tên những người khác cùng việc, cùng lô, cùng ngày mà chưa có tiền
+  sameUnpricedWorkers: string[];
+}
+
+export interface PricingInput {
+  pricingMethod: PricingMethod;
+  quantity: string | null;
+  unit: string | null;
+  unitPrice: string | null;
+  // Chỉ gửi khi khoán trọn gói, cách khác thì BE tự tính
+  amount: string | null;
+  applyToSame: boolean;
+}
+
+export interface StatusInput {
+  status: WorkOrderStatus;
+  // Chỉ gửi khi thanh toán, null là không trừ
+  deduction?: string | null;
+  deductionReason?: string;
+}
+
+export interface WorkOrderFilter {
+  status?: WorkOrderStatus;
+  unpriced?: boolean;
+}
+
+export interface WorkOrderPage {
+  items: WorkOrder[];
+  hasMore: boolean;
+}

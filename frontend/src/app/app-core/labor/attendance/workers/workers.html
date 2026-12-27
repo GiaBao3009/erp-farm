@@ -1,0 +1,104 @@
+<!-- Tiêu đề và nút quay lại -->
+<header class="page-header">
+  <h1>
+    {{ text.workersTitle }}
+  </h1>
+  <a class="button" routerLink="../get-list">
+    {{ common.back }}
+  </a>
+</header>
+
+<!-- Lỗi khi lưu -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+<!-- Danh sách tên thợ -->
+@if (loadError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (workers.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <ul class="list workers" [class.card]="workers.value()?.length">
+    @for (worker of workers.value(); track worker.id) {
+      <!-- Một thợ -->
+      <li class="worker">
+        @if (editing(); as edit) {
+          @if (edit.id === worker.id) {
+            <!-- Ô sửa tên -->
+            <label class="field">
+              {{ text.workerName }}
+              <input
+                #nameInput
+                type="text"
+                autocomplete="off"
+                maxlength="100"
+                [value]="edit.name"
+                (input)="editing.set({ id: worker.id, name: nameInput.value })"
+              />
+            </label>
+            <div class="actions">
+              <button class="button" type="button" (click)="editing.set(undefined)">
+                {{ text.cancel }}
+              </button>
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="isBusy() || !edit.name.trim()"
+                (click)="save({ id: worker.id, name: edit.name, isActive: worker.isActive })"
+              >
+                {{ common.save }}
+              </button>
+            </div>
+          }
+        }
+        @if (editing()?.id !== worker.id) {
+          <!-- Tên và nút sửa, ẩn -->
+          <span class="avatar" aria-hidden="true">
+            {{ worker.name | initial }}
+          </span>
+          <strong>
+            {{ worker.name }}
+          </strong>
+          @if (!worker.isActive) {
+            <span class="badge badge--neutral">
+              {{ text.hidden }}
+            </span>
+          }
+          <div class="actions">
+            <button
+              class="button"
+              type="button"
+              (click)="editing.set({ id: worker.id, name: worker.name })"
+            >
+              {{ text.rename }}
+            </button>
+            <button
+              class="button"
+              type="button"
+              [disabled]="isBusy()"
+              (click)="save({ id: worker.id, name: worker.name, isActive: !worker.isActive })"
+            >
+              {{ worker.isActive ? text.hide : text.show }}
+            </button>
+          </div>
+        }
+      </li>
+    } @empty {
+      <!-- Trạng thái chưa có thợ -->
+      <li>
+        <app-empty-state
+          icon="labor"
+          [title]="text.workersEmpty"
+          [description]="text.workersEmptyDescription"
+        />
+      </li>
+    }
+  </ul>
+}

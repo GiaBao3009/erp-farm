@@ -1,0 +1,60 @@
+<!-- Tiêu đề và nút thêm -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Danh sách -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (groups.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <div class="card rows">
+    <!-- Tên các cột -->
+    <div class="rows__head" aria-hidden="true">
+      <span></span>
+      <span>
+        {{ text.columns.name }}
+      </span>
+      <span>
+        {{ text.columns.users }}
+      </span>
+    </div>
+
+    <ul class="list">
+      @for (group of groups.value(); track group.id) {
+        <!-- Một dòng: bấm tên để sửa nếu có quyền Sửa -->
+        <li class="rows__item">
+          <span class="avatar" aria-hidden="true">
+            {{ group.name | initial }}
+          </span>
+          @if (canUpdate()) {
+            <a class="list__link" [routerLink]="['../process', group.id]">
+              {{ group.name }}
+            </a>
+          } @else {
+            <strong>
+              {{ group.name }}
+            </strong>
+          }
+
+          <!-- Số người trong nhóm -->
+          <p class="hint">{{ group.userCount }} {{ text.userCount }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+}

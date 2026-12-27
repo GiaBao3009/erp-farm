@@ -1,0 +1,147 @@
+<!-- Ô chữ cái, tên người, việc đang làm. Bấm vào để sửa việc -->
+<header class="who">
+  <span class="avatar" aria-hidden="true">
+    {{ item().workerName | initial }}
+  </span>
+  <div class="who__text">
+    @if (isEditable()) {
+      <a class="who__name" [routerLink]="['../process', item().id]">
+        {{ item().workerName }}
+      </a>
+    } @else {
+      <strong class="who__name">
+        {{ item().workerName }}
+      </strong>
+    }
+    <p class="who__task">
+      {{ item().taskName }}
+    </p>
+  </div>
+
+  <!-- Sang màn hình tiền khoán, chỉ người có quyền mới thấy -->
+  @if (canSeeMoney()) {
+    <a
+      class="button button--icon who__money"
+      [attr.aria-label]="text.money"
+      [title]="text.money"
+      [routerLink]="['/labor/work-orders/process', item().id]"
+    >
+      <app-icon name="finance" />
+    </a>
+  }
+</header>
+
+<!-- Ở đâu, từ ngày tới ngày, ghi chú -->
+<div class="where">
+  <p class="where__place">
+    <app-icon name="place" />
+    {{ item().hillName }}, {{ item().plotName }}
+  </p>
+  <p class="where__dates">
+    <app-icon name="date" />
+    <span>
+      @if (item().endDate !== item().startDate) {
+        {{ item().startDate | date: 'dd/MM' }} –
+      }
+      {{ item().endDate | date: 'dd/MM/yyyy' }}
+    </span>
+  </p>
+  @if (item().note; as note) {
+    <p class="where__note">
+      {{ note }}
+    </p>
+  }
+</div>
+
+<!-- Nhãn tình trạng và các lần vào làm, về trong ngày -->
+<div class="times">
+  <p class="times__badges">
+    @if (showState()) {
+      <span class="badge" [class]="stateBadge()">
+        <span class="dot" [class]="'dot--' + state()"></span>
+        {{ text.state[state()] }}
+      </span>
+    }
+    @if (item().isLate) {
+      <span class="badge badge--danger">
+        {{ text.late }}
+      </span>
+    }
+    @if (item().status === 'paid') {
+      <span class="badge badge--success">
+        {{ text.paid }}
+      </span>
+    }
+  </p>
+
+  @if (item().entries.length > 0) {
+    <ul class="list times__list">
+      @for (entry of item().entries; track entry.id) {
+        <!-- Một lần: giờ vào, giờ về, nút sửa giờ -->
+        <li class="times__entry">
+          <span>
+            <strong>
+              {{ entry.checkInAt | date: 'HH:mm' : timezone }}
+              –
+              @if (entry.checkOutAt; as checkOutAt) {
+                {{ checkOutAt | date: 'HH:mm' : timezone }}
+              } @else {
+                {{ text.working }}
+              }
+            </strong>
+            @if (entry.isTimeEdited) {
+              <span class="hint"> ({{ text.edited }}) </span>
+            }
+            @if (entry.isWaiting) {
+              <span class="times__waiting"> ({{ text.waiting }}) </span>
+            }
+          </span>
+          @if (canUpdate() && !entry.isWaiting) {
+            <button
+              class="button button--icon times__edit"
+              type="button"
+              [attr.aria-label]="text.editTime"
+              [title]="text.editTime"
+              (click)="timeOpened.emit(entry)"
+            >
+              <app-icon name="edit" />
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<!-- Nút xong việc, rồi vào làm hoặc về ngoài cùng bên phải -->
+<div class="actions">
+  @if (isEditable()) {
+    @if (item().status === 'in_progress') {
+      <button class="button" type="button" [disabled]="isBusy()" (click)="doneChanged.emit(true)">
+        {{ text.finish }}
+      </button>
+    } @else {
+      <button class="button" type="button" [disabled]="isBusy()" (click)="doneChanged.emit(false)">
+        {{ text.reopen }}
+      </button>
+    }
+  }
+
+  @if (isToday()) {
+    @if (state() === 'working') {
+      @if (canUpdate()) {
+        <button class="button button--primary" type="button" (click)="checkedOut.emit()">
+          {{ text.checkOut }}
+        </button>
+      }
+    } @else if (canCreate() && item().status === 'in_progress') {
+      <button class="button button--primary" type="button" (click)="checkedIn.emit()">
+        {{ item().entries.length > 0 ? text.checkInAgain : text.checkIn }}
+      </button>
+    }
+  } @else if (isPast() && canCreate()) {
+    <button class="button" type="button" (click)="timeOpened.emit(undefined)">
+      {{ text.addTime }}
+    </button>
+  }
+</div>

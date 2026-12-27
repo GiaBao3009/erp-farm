@@ -1,0 +1,323 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, Page, test } from '@playwright/test';
+
+import { ADMIN, horizontalOverflow, mockSession } from './session';
+
+const API = '**/api/labor/attendance';
+// 6 giờ 40 sáng ngày 15/12/2026 giờ Việt Nam
+const NOW = new Date('2026-12-14T23:40:00Z');
+
+interface Entry {
+  id: string;
+  checkOutAt: string | null;
+}
+
+const ITEM = {
+  id: 'work-1',
+  workerName: 'Tuấn',
+  taskName: 'Cắt cỏ',
+  plotId: 'plot-1',
+  plotName: 'Lô 1',
+  hillName: 'Đồi 1',
+  startDate: '2026-12-14',
+  endDate: '2026-12-16',
+  status: 'in_progress',
+  isLate: false,
+  note: '',
+  entries: [] as Entry[],
+};
+const LATE = {
+  ...ITEM,
+  id: 'work-2',
+  workerName: 'An',
+  taskName: 'Bón phân',
+  startDate: '2026-12-10',
+  endDate: '2026-12-12',
+  isLate: true,
+};
+
+const OPTIONS = {
+  workers: [
+    { id: 'worker-1', name: 'Tuấn', currentTask: 'Cắt cỏ' },
+    { id: 'worker-2', name: 'An', currentTask: null },
+  ],
+  plots: [
+    { id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1', isActive: true },
+    { id: 'plot-2', name: 'Lô cũ', hillName: 'Đồi 2', isActive: false },
+  ],
+  tasks: ['Cắt cỏ'],
+};
+
+// BE giả giữ giờ vào, giờ về để thử cả luồng trong ngày
+async function mockDay(page: Page) {
+  const items = [ITEM, LATE].map((item) => ({ ...item, entries: [] as Entry[] }));
+  await page.route(`${API}?*`, (route) => route.fulfill({ json: items }));
+  await page.route(`${API}/options`, (route) => route.fulfill({ json: OPTIONS }));
+  await page.route(`${API}/entries`, (route) => {
+    const body = route.request().postDataJSON() as { workOrderId: string; checkOutAt?: string };
+    const entry = {
+      workDate: '2026-12-15',
+      checkOutAt: null,
+      isTimeEdited: false,
+      ...(body as object),
+    } as unknown as Entry;
+    items.find((item) => item.id === body.workOrderId)?.entries.push(entry);
+    return route.fulfill({ status: 201, json: entry });
+  });
+  await page.route(`${API}/entries/check-out`, (route) => {
+    const { ids, checkOutAt } = route.request().postDataJSON() as {
+      ids: string[];
+      checkOutAt: string;
+    };
+    const entries = items.flatMap((item) => item.entries).filter(({ id }) => ids.includes(id));
+    entries.forEach((entry) => (entry.checkOutAt ??= checkOutAt));
+    return route.fulfill({ json: entries });
+  });
+  return items;
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockSession(page);
+  await page.clock.install({ time: NOW });
+});
+
+test('thêm nhiều người cùng một việc, mỗi người một dòng', async ({ page }) => {
+  await mockDay(page);
+  await page.route(API, (route) => route.fulfill({ status: 201 }));
+  await page.goto('/labor/attendance/get-list');
+  await page.getByRole('link', { name: 'Thêm người' }).click();
+
+  // Chưa chọn ai thì báo lỗi. Lô đã ẩn không chọn được
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Chọn ít nhất một người')).toBeVisible();
+  await expect(page.getByRole('combobox').locator('option')).toHaveCount(2);
+
+  // Gõ không dấu vẫn tìm được người cũ, Enter thêm người mới, tên gõ dở được thêm khi Lưu
+  await page.getByLabel('Tên thợ').fill('tuan');
+  await page.getByRole('button', { name: 'Tuấn' }).click();
+  await page.getByLabel('Tên thợ').fill('Cường');
+  await page.getByLabel('Tên thợ').press('Enter');
+  await expect(page.getByText('Đã chọn (2)')).toBeVisible();
+  await page.getByLabel('Tên thợ').fill('Dũng');
+
+  await page.getByRole('button', { name: 'Cắt cỏ', exact: true }).click();
+  await page.getByRole('combobox').selectOption('plot-1');
+  await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-15');
+  await page.getByLabel('Đến ngày').fill('2026-12-17');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  // Nút Lưu nằm bên phải nút Quay lại
+  const save = await page.getByRole('button', { name: 'Lưu' }).boundingBox();
+  const back = await page.getByRole('link', { name: 'Quay lại' }).boundingBox();
+  expect(save?.x).toBeGreaterThan(back?.x ?? Infinity);
+
+  const saving = page.waitForRequest((request) => request.method() === 'POST');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  const request = await saving;
+  expect(request.headers()['x-screen-code']).toBe('labor.attendance');
+  const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as string;
+  expect(request.postDataJSON()).toEqual({
+    workers: [
+      { requestId, workerId: 'worker-1', workerName: 'Tuấn' },
+      { requestId, workerId: null, workerName: 'Cường' },
+      { requestId, workerId: null, workerName: 'Dũng' },
+    ],
+    taskName: 'Cắt cỏ',
+    plotId: 'plot-1',
+    startDate: '2026-12-15',
+    endDate: '2026-12-17',
+    note: '',
+  });
+  await expect(page).toHaveURL('/labor/attendance/get-list');
+});
+
+test('vào làm, về, quay lại làm, rồi tất cả về', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+  await expect(page.getByLabel('Ngày', { exact: true })).toHaveValue('2026-12-15');
+
+  // Mỗi dòng đủ: làm gì, ở đâu, từ ngày tới ngày. Người trễ hạn đứng đầu
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  const an = page.getByRole('listitem').filter({ hasText: /\bAn\b/ });
+  await expect(tuan).toContainText('Cắt cỏ');
+  await expect(tuan).toContainText('Đồi 1, Lô 1');
+  await expect(tuan).toContainText('14/12 – 16/12/2026');
+  await expect(an).toContainText('Trễ hạn');
+  await expect(page.getByRole('listitem').first()).toContainText('Bón phân');
+
+  // Giờ gửi đi là giờ lúc bấm
+  const sending = page.waitForRequest(`${API}/entries`);
+  await tuan.getByRole('button', { name: 'Vào làm' }).click();
+  const sent = (await sending).postDataJSON() as { checkInAt: string };
+  expect(sent.checkInAt).toMatch(/^2026-12-14T23:4\d:/);
+  await expect(tuan).toContainText('06:40 – đang làm');
+
+  await page.clock.fastForward('04:50:00');
+  await tuan.getByRole('button', { name: 'Về', exact: true }).click();
+  await expect(tuan).toContainText('06:40 – 11:30');
+
+  await page.clock.fastForward('01:30:00');
+  await tuan.getByRole('button', { name: 'Quay lại làm' }).click();
+  await expect(tuan).toContainText('13:00 – đang làm');
+  await an.getByRole('button', { name: 'Vào làm' }).click();
+  await expect(an).toContainText('13:00 – đang làm');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  await page.clock.fastForward('04:00:00');
+  await page.getByRole('button', { name: 'Tất cả về (2)' }).click();
+  await page.getByRole('button', { name: 'Đúng, tất cả về' }).click();
+  await expect(tuan).toContainText('13:00 – 17:00');
+  await expect(an).toContainText('13:00 – 17:00');
+});
+
+test('mất sóng vẫn chấm được, có sóng thì tự gửi đúng giờ cũ', async ({ page }) => {
+  await mockDay(page);
+  let isOffline = true;
+  const times: string[] = [];
+  await page.route(`${API}/entries`, (route) => {
+    if (isOffline) return route.abort();
+    times.push((route.request().postDataJSON() as { checkInAt: string }).checkInAt);
+    return route.fallback();
+  });
+  await page.goto('/labor/attendance/get-list');
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  await tuan.getByRole('button', { name: 'Vào làm' }).click();
+
+  await expect(page.getByRole('status')).toContainText('1 lượt chấm chưa gửi được');
+  await expect(tuan).toContainText('chờ gửi');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  isOffline = false;
+  await page.clock.fastForward('00:30:00');
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(tuan).toContainText('06:40 – đang làm');
+  expect(times).toHaveLength(1);
+  expect(times[0]).toMatch(/^2026-12-14T23:4\d:/);
+});
+
+test('đổi giữa cột và danh sách, bấm vào làm thì người đó sang cột Đang làm', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+
+  // Máy tính mở ra là chia cột, điện thoại mở ra là danh sách
+  const board = page.getByRole('button', { name: 'Theo cột', exact: true });
+  const isWide = (page.viewportSize()?.width ?? 0) >= 768;
+  await expect(board).toHaveAttribute('aria-pressed', String(isWide));
+
+  await board.click();
+  const working = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Đang làm' }),
+  });
+  await expect(working.getByText('Tuấn')).toHaveCount(0);
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  await tuan.getByRole('button', { name: 'Vào làm' }).click();
+  await expect(working.getByText('Tuấn')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  // Mở lại vẫn giữ cách xem đã chọn
+  await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Đang làm' })).toHaveCount(0);
+  await page.reload();
+  await expect(board).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('danh sách trên máy tính là bảng thẳng cột, điện thoại là thẻ', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+  await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+
+  const header = page.getByText('Từ ngày, đến ngày');
+  const dates = page.getByText('14/12 – 16/12/2026');
+  await expect(dates).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 1280) {
+    await expect(header).toBeHidden();
+    return;
+  }
+  await expect(header).toBeVisible();
+  const [headerBox, datesBox] = [await header.boundingBox(), await dates.boundingBox()];
+  expect(Math.abs((headerBox?.x ?? 0) - (datesBox?.x ?? 99))).toBeLessThan(2);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('bấm mũi tên để sang ngày trước, ngày sau', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+  const date = page.getByLabel('Ngày', { exact: true });
+
+  await page.getByRole('button', { name: 'Ngày trước' }).click();
+  await expect(date).toHaveValue('2026-12-14');
+  await page.getByRole('button', { name: 'Hôm nay' }).click();
+  await page.getByRole('button', { name: 'Ngày sau' }).click();
+  await expect(date).toHaveValue('2026-12-16');
+});
+
+test('app mở qua đêm thì sáng ra tự sang ngày mới', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+  await expect(page.getByLabel('Ngày', { exact: true })).toHaveValue('2026-12-15');
+
+  await page.clock.fastForward('24:00:00');
+
+  await expect(page.getByLabel('Ngày', { exact: true })).toHaveValue('2026-12-16');
+});
+
+test('xem ngày cũ và ghi bù giờ cho người quên chấm', async ({ page }) => {
+  await mockDay(page);
+  await page.goto('/labor/attendance/get-list');
+  await page.getByLabel('Ngày', { exact: true }).fill('2026-12-14');
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  await expect(tuan.getByRole('button', { name: 'Vào làm' })).toHaveCount(0);
+
+  await tuan.getByRole('button', { name: 'Ghi bù giờ' }).click();
+  await tuan.getByLabel('Giờ vào').fill('07:00');
+  await tuan.getByLabel('Giờ về').fill('06:00');
+  await tuan.getByRole('button', { name: 'Lưu' }).click();
+  await expect(tuan.getByText('Phải sau giờ vào')).toBeVisible();
+  await tuan.getByLabel('Giờ về').fill('16:30');
+
+  const saving = page.waitForRequest(`${API}/entries`);
+  await tuan.getByRole('button', { name: 'Lưu' }).click();
+  expect((await saving).postDataJSON()).toMatchObject({
+    workOrderId: 'work-1',
+    checkInAt: '2026-12-14T00:00:00.000Z',
+    checkOutAt: '2026-12-14T09:30:00.000Z',
+    isManual: true,
+  });
+  await expect(tuan.getByLabel('Giờ vào')).toHaveCount(0);
+});
+
+test('tổ trưởng không thấy lối vào tiền khoán', async ({ page }) => {
+  const all = { view: true, create: true, update: true, delete: true };
+  await mockSession(page, { ...ADMIN, permissions: { 'labor.attendance': all } });
+  await mockDay(page);
+  await page.goto('/');
+
+  await expect(page).toHaveURL('/labor/attendance/get-list');
+  await expect(page.getByText('Tuấn')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tiền khoán' })).toHaveCount(0);
+
+  // Gõ thẳng đường dẫn cũng không vào được
+  await page.goto('/labor/work-orders/get-list');
+  await expect(page).toHaveURL('/settings/menu/main');
+});
+
+test('sửa tên thợ gõ sai', async ({ page }) => {
+  await mockDay(page);
+  await page.route(`${API}/workers`, (route) =>
+    route.fulfill({ json: [{ id: 'worker-1', name: 'Tuan', isActive: true }] }),
+  );
+  await page.route(`${API}/workers/worker-1`, (route) => route.fulfill({ json: {} }));
+  await page.goto('/labor/attendance/get-list');
+  await page.getByRole('link', { name: 'Tên thợ' }).click();
+
+  await page.getByRole('button', { name: 'Sửa tên' }).click();
+  await page.getByLabel('Tên thợ').fill('Tuấn');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  const saving = page.waitForRequest(`${API}/workers/worker-1`);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  expect((await saving).postDataJSON()).toEqual({ name: 'Tuấn', isActive: true });
+});

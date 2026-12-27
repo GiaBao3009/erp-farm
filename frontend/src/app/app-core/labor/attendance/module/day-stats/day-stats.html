@@ -1,0 +1,19 @@
+<!-- Hàng thẻ số người -->
+<dl class="stats">
+  @for (stat of stats(); track stat.label) {
+    <!-- Một thẻ: tên, số người, mỗi chấm là một người -->
+    <div class="card stat">
+      <dt>
+        {{ stat.label }}
+      </dt>
+      <dd>
+        {{ stat.count }}
+      </dd>
+      <dd class="stat__dots" aria-hidden="true">
+        @for (isOn of stat.dots; track $index) {
+          <span class="dot" [class]="isOn ? 'dot--' + stat.color : 'dot--off'"></span>
+        }
+      </dd>
+    </div>
+  }
+</dl>

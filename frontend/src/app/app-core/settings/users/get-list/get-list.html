@@ -1,0 +1,76 @@
+<!-- Tiêu đề và nút thêm -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Danh sách -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (users.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <div class="card rows">
+    <!-- Tên các cột -->
+    <div class="rows__head" aria-hidden="true">
+      <span></span>
+      <span>
+        {{ text.columns.name }}
+      </span>
+      <span>
+        {{ text.columns.phone }}
+      </span>
+      <span>
+        {{ text.columns.groups }}
+      </span>
+      <span>
+        {{ text.columns.status }}
+      </span>
+    </div>
+
+    <ul class="list">
+      @for (user of users.value(); track user.id) {
+        <!-- Một dòng: bấm tên để sửa nếu có quyền Sửa -->
+        <li class="rows__item">
+          <span class="avatar" aria-hidden="true">
+            {{ user.fullName | initial }}
+          </span>
+          @if (canUpdate()) {
+            <a class="list__link" [routerLink]="['../process', user.id]">
+              {{ user.fullName }}
+            </a>
+          } @else {
+            <strong>
+              {{ user.fullName }}
+            </strong>
+          }
+
+          <!-- Số điện thoại, nhóm quyền -->
+          <p>
+            {{ user.phone }}
+          </p>
+          <p class="hint">
+            {{ user.groups.join(', ') || text.noGroup }}
+          </p>
+
+          <!-- Nhãn tình trạng tài khoản -->
+          <p class="badge" [class]="user.isActive ? 'badge--success' : 'badge--danger'">
+            {{ user.isActive ? text.active : text.locked }}
+          </p>
+        </li>
+      }
+    </ul>
+  </div>
+}

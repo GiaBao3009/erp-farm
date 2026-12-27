@@ -1,0 +1,23 @@
+<!-- Danh sách người, tick để đưa vào nhóm -->
+<fieldset class="card">
+  <legend>
+    {{ text.users }}
+  </legend>
+
+  @for (user of users(); track user.id) {
+    <!-- Một người -->
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="selectedIds().includes(user.id)"
+        (change)="toggleUser(user.id, $any($event.target).checked)"
+      />
+      <span>
+        {{ user.fullName }} · {{ user.phone }}
+        @if (!user.isActive) {
+          ({{ lockedText }})
+        }
+      </span>
+    </label>
+  }
+</fieldset>

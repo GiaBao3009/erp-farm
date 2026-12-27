@@ -1,0 +1,77 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ text.title }}
+</h1>
+
+<div class="settings">
+  <!-- Khối tài khoản đang đăng nhập -->
+  <section class="card">
+    <h2>
+      {{ text.account }}
+    </h2>
+
+    <!-- Tên, số điện thoại -->
+    <div class="account">
+      <span class="avatar" aria-hidden="true">
+        {{ user()?.fullName | initial }}
+      </span>
+      <div>
+        <p>
+          <strong>
+            {{ user()?.fullName }}
+          </strong>
+        </p>
+        <p class="hint">
+          {{ user()?.phone }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Nút đổi mật khẩu, đăng xuất -->
+    <div class="actions">
+      <a class="button" routerLink="/change-password">
+        {{ text.changePassword }}
+      </a>
+      <button class="button" type="button" (click)="logout()">
+        {{ text.logout }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Khối quản lý: chỉ hiện mục được xem -->
+  @if (managementLinks().length > 0) {
+    <section class="card">
+      <h2>
+        {{ text.management }}
+      </h2>
+
+      <!-- Danh sách lối vào -->
+      <nav class="links" [attr.aria-label]="text.management">
+        @for (item of managementLinks(); track item.link) {
+          <a [routerLink]="item.link">
+            <app-icon [name]="item.icon" />
+            {{ item.title }}
+            <app-icon name="next" />
+          </a>
+        }
+      </nav>
+    </section>
+  }
+
+  <!-- Khối trạng thái kết nối máy chủ -->
+  <section class="card" [class.card--warning]="health.error()">
+    <h2>
+      {{ text.server.title }}
+    </h2>
+
+    <!-- Kết quả kiểm tra -->
+    <p role="status">
+      {{ serverStatus() }}
+    </p>
+
+    <!-- Nút kiểm tra lại -->
+    <button class="button" type="button" [disabled]="health.isLoading()" (click)="health.reload()">
+      {{ text.server.retry }}
+    </button>
+  </section>
+</div>

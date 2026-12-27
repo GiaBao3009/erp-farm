@@ -1,0 +1,95 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ id() ? text.editTitle : text.addTitle }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <form class="form form--wide" [formRoot]="groupForm">
+    <!-- Máy tính: tên nhóm và người bên trái, bảng quyền bên phải -->
+    <div class="split">
+      <div>
+        <!-- Tên nhóm. Nhóm Quản trị không đổi tên được -->
+        <section class="card">
+          @if (isSystem()) {
+            <h2>
+              {{ groupForm().value().name }}
+            </h2>
+            <p>
+              {{ text.systemNote }}
+            </p>
+          } @else {
+            <label class="field">
+              {{ text.name }}
+              <input type="text" autocomplete="off" [formField]="groupForm.name" />
+              <app-field-error [field]="groupForm.name" />
+            </label>
+          }
+        </section>
+
+        <!-- Chọn người vào nhóm -->
+        <app-permission-groups-user-picker [users]="users.value()" [(selectedIds)]="userIds" />
+      </div>
+
+      <!-- Bảng tick quyền -->
+      <app-permission-groups-permission-table
+        [screens]="screens.value()"
+        [disabled]="isSystem()"
+        [(permissions)]="permissions"
+      />
+    </div>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/settings/permission-groups/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="groupForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Khối xóa nhóm, hỏi lại trước khi xóa -->
+  @if (canDelete()) {
+    <section class="card form delete">
+      @if (isConfirmingDelete()) {
+        <p>
+          {{ text.deleteConfirm }}
+        </p>
+        <div class="actions">
+          <button class="button" type="button" (click)="isConfirmingDelete.set(false)">
+            {{ common.deleteNo }}
+          </button>
+          <button class="button button--danger" type="button" (click)="deleteGroup()">
+            {{ common.deleteYes }}
+          </button>
+        </div>
+      } @else {
+        <button class="button button--danger" type="button" (click)="isConfirmingDelete.set(true)">
+          {{ text.delete }}
+        </button>
+      }
+
+      <!-- Lỗi khi xóa -->
+      @if (deleteError(); as message) {
+        <p role="alert">
+          {{ message }}
+        </p>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,109 @@
+:host {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.work-order__header,
+.work-order__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.work-order__header h2 {
+  flex: 1;
+}
+
+.work-order__amount {
+  margin-block: 0.25rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.actions {
+  margin-top: 0.5rem;
+}
+
+// Một dòng của bảng. Cột khai báo ở get-list.scss
+@container table (min-width: 70rem) {
+  :host {
+    grid-template-columns: var(--columns);
+    align-items: center;
+    gap: 0 0.875rem;
+  }
+
+  .work-order__header {
+    display: contents;
+
+    h2 {
+      font-size: inherit;
+    }
+  }
+
+  .avatar,
+  h2,
+  .work-order__task,
+  .work-order__place,
+  .work-order__dates,
+  .work-order__money,
+  .work-order__badges,
+  .actions {
+    grid-row: 1;
+  }
+
+  h2 {
+    grid-column: 2;
+  }
+
+  .work-order__task {
+    grid-column: 3;
+  }
+
+  .work-order__place {
+    grid-column: 4;
+  }
+
+  .work-order__dates {
+    grid-column: 5;
+    white-space: nowrap;
+  }
+
+  .work-order__money {
+    grid-column: 6;
+    font-size: 0.8125rem;
+  }
+
+  .work-order__amount {
+    margin: 0;
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+
+  .work-order__badges {
+    grid-column: 7;
+  }
+
+  .actions {
+    grid-column: 8;
+    flex-wrap: nowrap;
+    justify-content: end;
+    margin: 0;
+  }
+
+  .work-order__note {
+    grid-row: 2;
+    grid-column: 2 / 7;
+    font-size: 0.875rem;
+  }
+
+  // Khối trả tiền mở ra bên dưới dòng
+  app-work-orders-pay-box {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    max-width: 44rem;
+    padding-block: 0.5rem;
+  }
+}

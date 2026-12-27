@@ -1,0 +1,89 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+import { horizontalOverflow, mockSession } from './session';
+
+const SCREENS = [
+  { path: '/overview/dashboard/main', link: 'Tổng quan', heading: 'Tổng quan' },
+  { path: '/farm/plots/get-list', link: 'Vườn', heading: 'Vườn và canh tác' },
+  { path: '/weather/forecast/main', link: 'Thời tiết', heading: 'Thời tiết' },
+  { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
+  { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí và vật tư' },
+  { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
+];
+
+test.beforeEach(({ page }) => mockSession(page));
+
+for (const screen of SCREENS) {
+  test(`mở "${screen.link}" từ menu`, async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    await page.goto('/');
+
+    // Bấm menu thì sang đúng màn hình
+    const link = page.getByRole('link', { name: screen.link, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(screen.path);
+    await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+
+    // Nút đủ to để bấm ngoài vườn
+    const box = await link.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(48);
+    expect(box?.width).toBeGreaterThanOrEqual(48);
+
+    // Không tràn ngang, không lỗi console, đạt chuẩn tương phản và trợ năng
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+    expect(consoleErrors).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+test('đường dẫn không tồn tại thì về Tổng quan', async ({ page }) => {
+  await page.goto('/khong-co-trang-nay');
+
+  await expect(page).toHaveURL('/overview/dashboard/main');
+});
+
+test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+
+  const links = page.getByRole('navigation').getByRole('link');
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    const fits = await link.evaluate((element) => element.scrollWidth <= element.clientWidth);
+    expect(fits, await link.innerText()).toBe(true);
+    expect((await link.boundingBox())?.width).toBeGreaterThanOrEqual(48);
+  }
+});
+
+// Mỗi màn hình phải vừa khít ở mọi cỡ, kể cả máy tính bảng và màn hình rất rộng
+test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ page }) => {
+  const paths = [
+    ...SCREENS.map(({ path }) => path),
+    '/farm/plots/process',
+    '/farm/plots/hill',
+    '/labor/attendance/process',
+    '/labor/attendance/workers',
+    '/labor/work-orders/get-list',
+    '/settings/users/get-list',
+    '/settings/users/process',
+    '/settings/permission-groups/get-list',
+    '/settings/permission-groups/process',
+    '/change-password',
+  ];
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    for (const width of [360, 600, 768, 820, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await horizontalOverflow(page), `${path} ở ${width}px`).toBe(0);
+    }
+  }
+});

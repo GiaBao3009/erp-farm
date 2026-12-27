@@ -1,0 +1,28 @@
+:host {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  min-height: min(26rem, 55dvh);
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+app-icon {
+  --icon-size: 1.75rem;
+
+  margin-bottom: 0.5rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+}
+
+p {
+  max-width: 45ch;
+  color: var(--color-text-muted);
+}

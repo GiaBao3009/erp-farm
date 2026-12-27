@@ -1,0 +1,38 @@
+<form class="pay-box" [formRoot]="payForm">
+  <!-- Báo việc trễ hạn -->
+  @if (order().isLate) {
+    <p class="notice">
+      {{ text.payLate }}
+    </p>
+  }
+
+  <!-- Số trừ và lý do -->
+  <div class="field-row">
+    <label class="field">
+      {{ text.deduction }}
+      <input type="text" inputmode="numeric" autocomplete="off" [formField]="payForm.deduction" />
+      <app-field-error [field]="payForm.deduction" />
+    </label>
+    <label class="field">
+      {{ text.deductionReason }}
+      <input type="text" autocomplete="off" [formField]="payForm.reason" />
+      <app-field-error [field]="payForm.reason" />
+    </label>
+  </div>
+  <p class="hint">
+    {{ text.deductionHint }}
+  </p>
+
+  <!-- Hỏi lại vì trả rồi không quay lại được -->
+  <p>
+    {{ text.payConfirm }}
+  </p>
+  <div class="actions">
+    <button class="button" type="button" (click)="closed.emit()">
+      {{ text.payNo }}
+    </button>
+    <button class="button button--primary" type="submit" [disabled]="isBusy()">
+      {{ text.payYes }}
+    </button>
+  </div>
+</form>

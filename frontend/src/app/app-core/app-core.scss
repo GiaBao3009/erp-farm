@@ -1,0 +1,169 @@
+// Điện thoại: tên app và Cài đặt ở trên, menu nổi ở dưới
+:host {
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr) auto;
+  grid-template-areas: 'brand settings' 'main main' 'menu menu';
+  min-height: 100dvh;
+}
+
+.rail {
+  display: contents;
+}
+
+.brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) 0 0.25rem 1rem;
+  font-weight: 700;
+
+  .logo {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+  }
+}
+
+.menu a,
+.settings-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &.active {
+    background: var(--color-raised);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-link);
+  }
+}
+
+.settings-link {
+  grid-area: settings;
+  align-self: end;
+  gap: 0.375rem;
+  min-height: 3rem;
+  margin-right: 0.5rem;
+  padding: 0 0.75rem;
+}
+
+.menu {
+  grid-area: menu;
+  position: sticky;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  // Cột rộng theo chữ để nhãn dài không đè nhãn bên cạnh
+  grid-auto-flow: column;
+  margin: 0 0.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 1.25rem;
+  background: var(--color-nav);
+  box-shadow: var(--shadow-nav);
+  backdrop-filter: blur(14px);
+
+  a {
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 3rem;
+    min-height: 3.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+main {
+  grid-area: main;
+  min-width: 0;
+  padding: 0.75rem 1rem 1.5rem;
+}
+
+.tabs {
+  margin-bottom: 1rem;
+}
+
+// Máy tính bảng và máy tính: thanh điều hướng thành cột trái, đứng yên khi cuộn
+@media (min-width: 48rem) {
+  :host {
+    grid-template: 1fr / auto minmax(0, 1fr);
+    grid-template-areas: 'rail main';
+  }
+
+  .rail {
+    grid-area: rail;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100dvh;
+    padding: 1.25rem 0.75rem 1.25rem 1rem;
+    overflow-y: auto;
+  }
+
+  .brand {
+    padding: 0;
+
+    .logo {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+
+  // Cột trái chỉ đủ chỗ cho biểu tượng, trình đọc màn hình vẫn đọc tên app
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .menu {
+    position: static;
+    grid-auto-flow: row;
+    gap: 0.25rem;
+    margin: 0;
+    border-radius: 1.5rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
+    backdrop-filter: none;
+  }
+
+  .menu a,
+  .settings-link {
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 4.75rem;
+    min-height: 3.75rem;
+    border-radius: 1.25rem;
+    font-size: 0.75rem;
+  }
+
+  .settings-link {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  main {
+    padding: 1.5rem 1.25rem 2rem 0.75rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  main {
+    padding: 1.5rem 2rem 2.5rem 1.25rem;
+  }
+}
