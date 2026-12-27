@@ -3,5 +3,25 @@
   {{ text.title }}
 </h1>
 
-<!-- Trạng thái chưa có dữ liệu -->
-<app-empty-state icon="weather" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+@if (errorMessage(); as message) {
+  <!-- Không lấy được dự báo -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (forecast.isLoading()) {
+  <!-- Đang tải -->
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (forecast.value(); as value) {
+  <!-- Dự báo tại vườn -->
+  <section class="card form">
+    <h2>
+      {{ text.atFarm }}
+    </h2>
+    <app-weather-card [forecast]="value" />
+  </section>
+} @else {
+  <!-- Trạng thái chưa có vị trí vườn -->
+  <app-empty-state icon="weather" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+}

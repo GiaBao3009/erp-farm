@@ -1,0 +1,54 @@
+<!-- Bây giờ: nhiệt độ, trời, mưa, gió, độ ẩm -->
+<div class="now">
+  <div>
+    <p class="temperature">{{ forecast().now.temperature | number: '1.0-0' }}°C</p>
+    <p class="hint">
+      {{ sky() }}
+    </p>
+  </div>
+  <dl class="details">
+    <!-- Mưa -->
+    <div class="detail">
+      <dt>
+        {{ text.rain }}
+      </dt>
+      <dd>{{ forecast().now.rainNext24h | quantity }} mm</dd>
+    </div>
+    <!-- Gió -->
+    <div class="detail">
+      <dt>
+        {{ text.wind }}
+      </dt>
+      <dd>{{ forecast().now.windSpeed | number: '1.0-0' }} km/h</dd>
+    </div>
+    <!-- Độ ẩm -->
+    <div class="detail">
+      <dt>
+        {{ text.humidity }}
+      </dt>
+      <dd>{{ forecast().now.humidity | number: '1.0-0' }}%</dd>
+    </div>
+  </dl>
+</div>
+
+<!-- Các ngày tới -->
+<ul class="list days">
+  @for (day of forecast().days; track day.date) {
+    <!-- Một ngày: nhiệt độ thấp nhất đến cao nhất, lượng mưa -->
+    <li class="day">
+      <span class="hint">
+        {{ shortDay(day.date) }}
+      </span>
+      <strong>
+        {{ day.minTemperature | number: '1.0-0' }} {{ text.to }}
+        {{ day.maxTemperature | number: '1.0-0' }}°
+      </strong>
+      <span class="hint">{{ day.rain | quantity }} mm</span>
+    </li>
+  }
+</ul>
+
+<!-- Nguồn dữ liệu, MET Norway bắt buộc ghi -->
+<p class="hint source">
+  {{ text.source }} {{ forecast().updatedAt | date: 'HH:mm dd/MM' : timezone }}
+</p>

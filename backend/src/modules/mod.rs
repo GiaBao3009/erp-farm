@@ -1,6 +1,8 @@
 pub mod farm;
 pub mod labor;
+pub mod overview;
 pub mod settings;
+pub mod weather;
 
 use axum::Router;
 
@@ -11,5 +13,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .merge(farm::router())
         .merge(labor::router())
+        .merge(overview::router())
         .merge(settings::router())
+        .merge(weather::router())
 }

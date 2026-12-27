@@ -1,26 +1,26 @@
 :root {
-  // Nền và mặt thẻ. Thẻ trong mờ để thấy nền loang phía sau
-  --color-bg: #e9f3df;
-  --color-surface: rgb(255 255 255 / 62%);
-  --color-surface-strong: rgb(255 255 255 / 88%);
-  --color-neutral-soft: rgb(35 66 30 / 9%);
+  // Nền xám nhạt, thẻ trắng
+  --color-bg: #f4f6f5;
+  --color-surface: #ffffff;
+  --color-surface-strong: #ffffff;
+  --color-neutral-soft: #e9edea;
   // Mặt trắng: ô nhập, mục đang chọn, ô chữ cái
   --color-raised: #ffffff;
-  --color-nav: rgb(246 251 241 / 82%);
-  --color-edge: rgb(255 255 255 / 85%);
-  --color-border: rgb(33 56 28 / 12%);
+  --color-nav: #ffffff;
+  --color-edge: #e2e7e3;
+  --color-border: #e2e7e3;
   --color-border-strong: #84947e;
 
   // Chữ
-  --color-text: #15230f;
-  --color-text-muted: #4a5a44;
+  --color-text: #17211a;
+  --color-text-muted: #525e55;
 
-  // Xanh lá đậm cho nút chính, xanh cỏ cho link và mục đang chọn
-  --color-primary: #17301b;
-  --color-primary-strong: #0c1f10;
+  // Xanh lá cho nút chính, link và mục đang chọn
+  --color-primary: #1f7a37;
+  --color-primary-strong: #17652c;
   --color-on-primary: #ffffff;
-  --color-link: #1c6329;
-  --color-primary-soft: #d9efcf;
+  --color-link: #17652c;
+  --color-primary-soft: #e3f3e6;
 
   --color-warning: #87400a;
   --color-warning-soft: #fdedc8;
@@ -35,9 +35,25 @@
   --color-left-soft: #dcebf8;
   --color-left-text: #1b5587;
 
-  --radius: 1.125rem;
-  --radius-small: 0.75rem;
-  --shadow: 0 1px 2px rgb(33 56 28 / 5%), 0 8px 24px rgb(33 56 28 / 6%);
+  // Tình trạng của đồi trên bản đồ, luôn đi kèm chữ
+  --color-map-late: #e2483d;
+  --color-map-today: #f2a531;
+  --color-map-on-time: #3fbf62;
+  --color-map-idle: #c9b98f;
+  --color-map-forest: #dfe6e0;
+  // Hình vẽ nền bản đồ
+  --color-map-ground: #a9c79a;
+  --color-map-tree: #8fb47f;
+  --color-map-tree-light: #9cbf8c;
+  --color-map-soil: #efe6cf;
+  --color-map-crop: rgb(58 104 52 / 45%);
+  --color-map-road: #e8dcbf;
+  --color-map-field: #cfd9a8;
+  --color-map-pond: #7fb9d6;
+
+  --radius: 0.5rem;
+  --radius-small: 0.5rem;
+  --shadow: 0 1px 2px rgb(23 33 26 / 4%);
   --shadow-raised: 0 1px 4px rgb(33 56 28 / 16%);
   --shadow-nav: 0 8px 28px rgb(33 56 28 / 18%);
   // Chiều cao nút và ô nhập: to để bấm bằng tay, gọn lại khi dùng chuột ở dưới
@@ -72,20 +88,6 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
-
-  // Nền loang màu lá, nắng, trời. Đứng yên khi cuộn
-  &::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(48rem 36rem at 50% 0%, #fbeeb4 0%, transparent 70%),
-      radial-gradient(52rem 42rem at 100% 85%, #bfe6b0 0%, transparent 70%),
-      radial-gradient(46rem 40rem at 0% 100%, #cdeedd 0%, transparent 70%),
-      radial-gradient(44rem 36rem at 0% 0%, #d8eecb 0%, transparent 70%),
-      radial-gradient(40rem 32rem at 100% 0%, #dcf0ef 0%, transparent 70%);
-  }
 }
 
 h1,
@@ -133,7 +135,7 @@ input[type='radio'] {
   accent-color: var(--color-link);
 }
 
-// Thẻ: khối nền mờ, bo tròn
+// Thẻ: khối trắng viền mảnh
 .card {
   display: grid;
   gap: 0.875rem;
@@ -167,7 +169,7 @@ input[type='radio'] {
   font-weight: 600;
 }
 
-// Nút bo tròn hai đầu
+// Nút
 .button {
   display: inline-flex;
   align-items: center;
@@ -178,7 +180,7 @@ input[type='radio'] {
   min-height: var(--control);
   padding: 0 1.125rem;
   border: 1px solid var(--color-border);
-  border-radius: 99rem;
+  border-radius: var(--radius-small);
   background: var(--color-surface-strong);
   color: var(--color-text);
   font-weight: 600;
@@ -188,7 +190,7 @@ input[type='radio'] {
   transition: background-color 120ms;
 
   &:hover:not(:disabled) {
-    background: var(--color-raised);
+    background: var(--color-bg);
   }
 
   &:disabled {
@@ -358,7 +360,7 @@ input[type='radio'] {
   max-width: 100%;
   padding: 0.25rem;
   border: 1px solid var(--color-edge);
-  border-radius: 99rem;
+  border-radius: var(--radius-small);
   background: var(--color-surface);
   box-shadow: var(--shadow);
 }
@@ -371,7 +373,7 @@ input[type='radio'] {
   min-height: var(--control);
   padding: 0 1rem;
   border: 0;
-  border-radius: 99rem;
+  border-radius: var(--radius-small);
   background: none;
   color: var(--color-text-muted);
   font-weight: 600;
@@ -673,7 +675,7 @@ input[type='radio'] {
   height: 3rem;
   border-radius: 0.875rem;
   background: var(--color-primary);
-  color: #b9e6a5;
+  color: var(--color-on-primary);
 }
 
 .auth-page .logo {

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
+import { DAY_STATES, dayState } from '~/shared/day-state';
 import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
@@ -10,13 +11,11 @@ import { createRequestId } from '~/shared/request-id';
 import { addDays, longDate } from '~/shared/vn-time';
 
 import { AttendanceService } from '../attendance.service';
-import { AttendanceStore, dayState, openEntry } from '../attendance.store';
-import { AttendanceEntry, DayItem, DayState, TimeInput } from '../attendance.type';
+import { AttendanceStore, openEntry } from '../attendance.store';
+import { AttendanceEntry, DayItem, TimeInput } from '../attendance.type';
 import { DayRow } from '../module/day-row/day-row';
 import { DayStats } from '../module/day-stats/day-stats';
 import { TimeForm } from '../module/time-form/time-form';
-
-const STATES: readonly DayState[] = ['waiting', 'working', 'left', 'done'];
 
 type View = 'board' | 'list';
 const VIEW_KEY = 'attendance-view';
@@ -60,7 +59,7 @@ export class GetList {
   protected readonly groups = computed(() => {
     const items = this.sortedItems();
     if (this.view() === 'list') return [{ state: undefined, items }];
-    return STATES.map((state) => ({
+    return DAY_STATES.map((state) => ({
       state,
       items: items.filter((item) => dayState(item) === state),
     }));

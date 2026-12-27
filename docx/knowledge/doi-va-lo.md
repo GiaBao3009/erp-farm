@@ -25,4 +25,5 @@ Khai báo đồi và lô để việc khoán, chi phí, nhật ký gắn vào.
 - Migration tạo sẵn 5 đồi, mỗi đồi một lô, theo kế hoạch. Tên "Đồi 1", "Lô 1" là **tên tạm**, diện tích để trống, chờ Hy cung cấp.
 - Lô đã có dữ liệu thì không xóa được, chỉ ẩn. Khóa ngoại ở DB là nơi chặn, nên bảng mới nối tới `plots` không được dùng `ON DELETE CASCADE`.
 - Lô đã ẩn không chọn được khi ghi việc mới, việc cũ vẫn hiện.
+- Đồi 5 còn là đất rừng (Hy cho biết 27/12/2026), lô tạm của đồi này đã ẩn. `hills.map_number` là vị trí của đồi trên bản đồ Tổng quan.
 - Tổng diện tích các lô chưa so với diện tích đồi.

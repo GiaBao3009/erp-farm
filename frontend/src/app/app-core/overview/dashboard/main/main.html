@@ -1,7 +1,83 @@
-<!-- Tiêu đề màn hình -->
-<h1>
-  {{ text.title }}
-</h1>
+<!-- Tiêu đề, ngày hôm nay, nút thêm người -->
+<header class="page-header">
+  <div>
+    <h1>
+      {{ text.title }}
+    </h1>
+    <p class="hint">
+      {{ dateText() }}
+    </p>
+  </div>
+  @if (canAddPeople()) {
+    <a class="button button--primary" routerLink="/labor/attendance/process">
+      <app-icon name="add" />
+      {{ text.addPeople }}
+    </a>
+  }
+</header>
 
-<!-- Trạng thái chưa có dữ liệu -->
-<app-empty-state icon="overview" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+<!-- Không tải được số liệu -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (dashboard.isLoading() && !data()) {
+  <p>
+    {{ common.loading }}
+  </p>
+}
+
+@if (data(); as data) {
+  <div class="layout">
+    <!-- Hàng thẻ số -->
+    <app-dashboard-stat-cards class="stats" [cards]="cards()" />
+
+    <!-- Bản đồ vườn -->
+    <app-dashboard-farm-map
+      class="card map"
+      [hills]="hills()"
+      [selectedId]="selectedId()"
+      (selected)="selectedId.set($event)"
+    />
+
+    <!-- Cột phải: người, việc, thời tiết -->
+    <div class="side">
+      @if (data.labor) {
+        <app-dashboard-people-donut class="card" [items]="items()" [place]="place()" />
+        <app-dashboard-job-list class="card jobs" [jobs]="jobs()" [place]="place()" />
+      }
+
+      <!-- Thời tiết tại vườn -->
+      <section class="card">
+        <h2>
+          {{ weatherText.atFarm }}
+        </h2>
+        @if (weather(); as value) {
+          <app-weather-card [forecast]="value" />
+        } @else if (weatherError(); as message) {
+          <p class="hint">
+            {{ message }}
+          </p>
+        } @else if (forecast.isLoading()) {
+          <p class="hint">
+            {{ common.loading }}
+          </p>
+        } @else {
+          <p class="hint">
+            {{ weatherText.noLocation }}
+          </p>
+        }
+      </section>
+    </div>
+
+    <!-- Hàng dưới: biểu đồ số người, tiền khoán chờ xử lý -->
+    <div class="bottom">
+      @if (data.labor; as labor) {
+        <app-dashboard-people-chart class="card chart" [days]="labor.dailyCounts" />
+      }
+      @if (data.payroll; as payroll) {
+        <app-dashboard-payroll-links class="card" [payroll]="payroll" />
+      }
+    </div>
+  </div>
+}

@@ -21,7 +21,7 @@
   .logo {
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius);
   }
 }
 
@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 1rem;
+  border-radius: var(--radius);
   color: var(--color-text-muted);
   font-weight: 600;
   text-decoration: none;
@@ -41,8 +41,7 @@
   }
 
   &.active {
-    background: var(--color-raised);
-    box-shadow: var(--shadow-raised);
+    background: var(--color-primary-soft);
     color: var(--color-link);
   }
 }
@@ -67,10 +66,9 @@
   margin: 0 0.5rem;
   padding: 0.25rem;
   border: 1px solid var(--color-edge);
-  border-radius: 1.25rem;
+  border-radius: var(--radius);
   background: var(--color-nav);
   box-shadow: var(--shadow-nav);
-  backdrop-filter: blur(14px);
 
   a {
     flex-direction: column;
@@ -108,7 +106,9 @@ main {
     justify-content: space-between;
     gap: 1rem;
     height: 100dvh;
-    padding: 1.25rem 0.75rem 1.25rem 1rem;
+    padding: 1.25rem 0.75rem;
+    border-right: 1px solid var(--color-border);
+    background: var(--color-nav);
     overflow-y: auto;
   }
 
@@ -135,10 +135,10 @@ main {
     grid-auto-flow: row;
     gap: 0.25rem;
     margin: 0;
-    border-radius: 1.5rem;
-    background: var(--color-surface);
-    box-shadow: var(--shadow);
-    backdrop-filter: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 
   .menu a,
@@ -147,7 +147,6 @@ main {
     gap: 0.25rem;
     width: 4.75rem;
     min-height: 3.75rem;
-    border-radius: 1.25rem;
     font-size: 0.75rem;
   }
 
@@ -158,12 +157,51 @@ main {
   }
 
   main {
-    padding: 1.5rem 1.25rem 2rem 0.75rem;
+    padding: 1.25rem 1.25rem 2rem;
   }
 }
 
+// Máy tính: đủ chỗ cho biểu tượng và chữ nằm ngang
 @media (min-width: 64rem) {
+  .rail {
+    align-items: stretch;
+    width: 13rem;
+    padding: 1.25rem 0.75rem;
+  }
+
+  .brand {
+    padding: 0 0.5rem 0.75rem;
+
+    .logo {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+
+  .brand__name {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .menu {
+    align-content: start;
+    flex: 1;
+  }
+
+  .menu a,
+  .settings-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 0.875rem;
+    font-size: 0.9375rem;
+  }
+
   main {
-    padding: 1.5rem 2rem 2.5rem 1.25rem;
+    padding: 1.25rem 1.5rem 2rem;
   }
 }

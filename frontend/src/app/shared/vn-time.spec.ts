@@ -1,9 +1,15 @@
-import { addDays, vnDate, vnTimeText, vnTimeToIso } from './vn-time';
+import { addDays, daysBetween, shortDay, vnDate, vnTimeText, vnTimeToIso } from './vn-time';
 
 describe('vn-time', () => {
   it('lùi, tới một ngày qua đầu tháng, đầu năm', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+
+  it('ghi thứ ngắn, đếm số ngày qua đầu năm', () => {
+    expect(shortDay('2026-12-27')).toBe('CN 27/12');
+    expect(shortDay('2026-12-28')).toBe('T2 28/12');
+    expect(daysBetween('2026-12-31', '2027-01-02')).toBe(2);
   });
 
   it('đổi ngày lúc 0 giờ Việt Nam, không theo giờ UTC', () => {

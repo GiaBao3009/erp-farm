@@ -1,0 +1,48 @@
+<!-- Tên khối, số của ngày đang chỉ vào -->
+<header class="head">
+  <div>
+    <h2>
+      {{ text.title }}
+    </h2>
+    <p class="hint note">
+      {{ text.note }}
+    </p>
+  </div>
+  @if (shown(); as point) {
+    <strong class="shown">
+      {{ point.label }}
+    </strong>
+  }
+</header>
+
+<!-- Biểu đồ -->
+<div class="chart" role="img" [attr.aria-label]="summary()" (mouseleave)="hovered.set(undefined)">
+  @for (line of lines(); track line.value) {
+    <!-- Vạch ngang và số người -->
+    <span class="grid-line" [style.bottom.%]="line.bottom">
+      <span class="grid-value">
+        {{ line.value }}
+      </span>
+    </span>
+  }
+
+  <!-- Đường nối các ngày -->
+  <svg viewBox="0 0 100 150" preserveAspectRatio="none">
+    <polyline class="line" [attr.points]="line()" />
+  </svg>
+
+  @for (point of points(); track point.date; let index = $index) {
+    <!-- Một ngày: cột để rê chuột, chấm, ngày tháng -->
+    <span
+      class="column"
+      [class.column--shown]="point === shown()"
+      (mouseenter)="hovered.set(index)"
+      (click)="hovered.set(index)"
+    >
+      <span class="point" [style.bottom.%]="point.y"></span>
+      <span class="date">
+        {{ point.dateText }}
+      </span>
+    </span>
+  }
+</div>

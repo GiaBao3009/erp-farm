@@ -1,0 +1,51 @@
+# Tổng quan và thời tiết
+
+**Liên quan:** `frontend/src/app/app-core/overview/dashboard/`, `frontend/src/app/app-core/weather/forecast/`, `frontend/src/app/shared/weather/`, `backend/src/modules/overview/dashboard/`, `backend/src/modules/weather/forecast/`, `frontend/e2e/overview-dashboard.spec.ts`, `backend/tests/overview_dashboard.rs`, `backend/tests/weather_forecast.rs`
+**Cập nhật:** 2026-12-27
+
+## 1. Mục đích
+
+Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào sắp hết hạn, thời tiết tại vườn. Mọi con số lấy từ dữ liệu thật, không có số mẫu.
+
+## 2. Cấu trúc file
+
+| File | Vai trò |
+|---|---|
+| `dashboard/main/` | Màn hình. Giữ đồi đang chọn |
+| `dashboard/dashboard.view.ts` | Gom việc, xét tình trạng của đồi |
+| `dashboard/module/farm-map/` | Bản đồ. `farm-shapes.ts` là ranh 5 đồi |
+| `dashboard/module/*` | Thẻ số, vòng tròn người, danh sách việc, biểu đồ, tiền khoán |
+| `shared/weather/` | Lấy và hiện thời tiết, dùng chung cho Tổng quan và Thời tiết |
+| `shared/day-state.ts` | Tình trạng của một người trong ngày, dùng chung với Chấm công |
+| BE `weather/forecast/client.rs` | Gọi MET Norway, giữ lại 30 phút |
+| BE `weather/forecast/parse.rs` | Đọc dữ liệu MET Norway |
+
+## 3. Luồng hoạt động
+
+**Data flow:** `GET /api/overview/dashboard` trả đồi, danh sách ngày hôm nay, số người 14 ngày, số việc khoán chờ xử lý. `GET /api/weather/forecast` trả dự báo, hoặc `null` khi chưa có tọa độ.
+
+**UI flow:** bấm một đồi thì vòng tròn người và danh sách việc chỉ còn của đồi đó, bấm lại hoặc bấm "Xem cả vườn" để quay về. Thẻ số luôn tính cả vườn.
+
+**Cách đếm** (chỉ đếm, không có công thức tiền):
+
+| Số | Cách đếm |
+|---|---|
+| Đồi đang trồng | Đồi có ít nhất 1 lô đang dùng. Đồi không có thì là "Chưa canh tác" |
+| Người hôm nay | Số dòng trong Danh sách ngày, giống màn hình Chấm công |
+| Việc | Những người cùng việc, cùng lô, cùng ngày là một việc. Chỉ tính việc chưa xong |
+| Tình trạng đồi | Tình trạng gấp nhất: trễ hạn, hết hạn hôm nay, còn hạn, chưa có việc |
+| Số người mỗi ngày | Số thợ khác nhau có giờ vào trong ngày |
+| Mưa 24 giờ tới, mưa cả ngày | Cộng lượng mưa dự báo của các mốc giờ |
+
+**Quyền:** không có quyền Danh sách ngày thì BE không trả người và việc. Không có quyền Tiền khoán thì không trả số việc khoán. API này không bao giờ trả số tiền.
+
+## 4. Lưu ý cho người sau
+
+- **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
+- Bắt buộc ghi nguồn MET Norway (CC BY 4.0).
+- Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại. Muốn có ảnh thật thì chụp bằng drone.
+- Đồi nối với bản đồ bằng `hills.map_number`, nên đổi tên đồi không sao. Thêm đồi mới thì phải vẽ ranh trong `farm-shapes.ts` và đặt `map_number`.
+- Đồi 5 còn là đất rừng nên lô tạm của nó bị ẩn. Khi trồng thì bật lại "Đang dùng" ở màn hình Vườn.
+- Chưa có gợi ý nên phun, nên tưới: chờ Hy cho ngưỡng gió và mưa.
+- Chưa có lịch việc theo lô. "Việc" ở đây lấy từ Danh sách ngày.
+- `reqwest` dùng `ring`, không dùng `aws-lc-rs` vì thư viện đó cần cài thêm công cụ mới build được trên Windows.

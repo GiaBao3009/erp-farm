@@ -26,6 +26,22 @@ export function longDate(date: string): string {
   return LONG_DATE.format(new Date(`${date}T00:00:00Z`));
 }
 
+// "T3 15/12", Chủ Nhật là "CN 20/12"
+export function shortDay(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return `${day === 0 ? 'CN' : `T${day + 1}`} ${shortDate(date)}`;
+}
+
+// "15/12"
+export function shortDate(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+// Số ngày từ ngày này tới ngày kia: ("2026-12-31", "2027-01-02") là 2
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
 // Giờ từ BE sang ô nhập giờ: "06:42"
 export function vnTimeText(time: string): string {
   return formatDate(time, 'HH:mm', 'en-US', VN_TIMEZONE);

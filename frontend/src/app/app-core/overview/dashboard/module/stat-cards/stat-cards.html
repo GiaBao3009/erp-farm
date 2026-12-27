@@ -1,0 +1,23 @@
+<!-- Hàng thẻ số -->
+<dl class="stats">
+  @for (card of cards(); track card.label) {
+    <!-- Một thẻ: tên, số, ghi chú, biểu tượng -->
+    <div class="card stat">
+      <dt>
+        {{ card.label }}
+      </dt>
+      <dd class="value">
+        {{ card.value }}
+        @if (card.total !== undefined) {
+          <span class="total">/ {{ card.total }}</span>
+        }
+      </dd>
+      <dd class="hint note">
+        {{ card.note }}
+      </dd>
+      <dd class="icon" [class]="'icon--' + card.tone" aria-hidden="true">
+        <app-icon [name]="card.icon" />
+      </dd>
+    </div>
+  }
+</dl>

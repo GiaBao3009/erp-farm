@@ -1,0 +1,19 @@
+<!-- Tên khối -->
+<h2>
+  {{ text.title }}
+</h2>
+
+<!-- Mỗi dòng mở màn hình Tiền khoán -->
+<ul class="list">
+  @for (link of links(); track link.label) {
+    <li>
+      <a class="link" routerLink="/labor/work-orders">
+        <strong class="count">
+          {{ link.count }}
+        </strong>
+        {{ link.label }}
+        <app-icon name="next" />
+      </a>
+    </li>
+  }
+</ul>

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) FILTER (WHERE amount IS NULL) AS \"unpriced_count!\",\n                  COUNT(*) FILTER (WHERE status = 'done') AS \"unpaid_count!\"\n           FROM work_orders",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unpriced_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "unpaid_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "f36a36d0d86f5063a529d53782cc2ffb30fadcdfa90b65763fd133d340ae6d6b"
+}

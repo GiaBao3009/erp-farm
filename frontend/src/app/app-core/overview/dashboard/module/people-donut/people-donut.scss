@@ -1,0 +1,76 @@
+.content {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.donut {
+  position: relative;
+  flex: none;
+  width: 8.5rem;
+  height: 8.5rem;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+circle {
+  fill: none;
+  stroke-width: 10;
+}
+
+.track {
+  stroke: var(--color-neutral-soft);
+}
+
+.part--waiting {
+  stroke: var(--color-waiting);
+}
+
+.part--working {
+  stroke: var(--color-working);
+}
+
+.part--left {
+  stroke: var(--color-left);
+}
+
+.part--done {
+  stroke: var(--color-done);
+}
+
+.total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+
+  strong {
+    color: var(--color-text);
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+}
+
+.parts {
+  display: grid;
+  flex: 1;
+  gap: 0.375rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  strong {
+    margin-left: auto;
+  }
+}

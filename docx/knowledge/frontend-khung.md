@@ -5,7 +5,7 @@
 
 ## 1. Mục đích
 
-Khung chung cho 6 phần của app: menu, màu, font, PWA. Tổng quan, Thời tiết, Chi phí hiện chỉ có tiêu đề và trạng thái rỗng.
+Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ có tiêu đề và trạng thái rỗng.
 
 ## 2. Cấu trúc file
 
@@ -28,7 +28,7 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Tổng quan, Thời t
 
 ## 3. Luồng hoạt động
 
-**UI flow:** mở app vào Tổng quan. Điện thoại có menu 5 mục nổi ở dưới, Cài đặt ở góc trên. Từ 768px (48rem) trở lên, tất cả nằm trong thanh bên trái.
+**UI flow:** mở app vào Tổng quan. Điện thoại có menu 5 mục nổi ở dưới, Cài đặt ở góc trên. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
 
 ## 4. Lưu ý cho người sau
 
@@ -36,15 +36,15 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Tổng quan, Thời t
 - Cách chia theo project `webapp-chips-erp` của Hy, nhưng viết bằng standalone component của Angular 22, không dùng `NgModule`.
 - Service worker chỉ chạy ở bản build, không chạy với `npm start`. Nó chỉ giúp **mở được app** khi mất mạng, chưa lưu tạm dữ liệu nhập.
 - Đổi biểu tượng app: sửa `public/icons/icon.svg` rồi xuất lại PNG 180, 192, 512.
-- Test Playwright kiểm tra tràn ngang ở 7 bề rộng từ 360px tới 1920px, cỡ nút và trợ năng (axe). Axe không đo được tương phản của chữ trên nền loang, nên đổi màu chữ hoặc màu nền thì phải tự đo.
+- Test Playwright kiểm tra tràn ngang ở 7 bề rộng từ 360px tới 1920px, cỡ nút và trợ năng (axe). Axe không đo được chữ nằm trên hình vẽ bản đồ, nên nhãn trên bản đồ luôn có nền đặc.
 
 ## 5. Giao diện
 
-Web trước, theo mẫu Hy gửi. Ba mốc: dưới 48rem là điện thoại, từ 48rem là máy tính bảng, từ 64rem là máy tính.
+Web trước, theo mẫu dashboard nông trại Hy gửi: nền xám nhạt, thẻ trắng viền mảnh, góc bo nhỏ, xanh lá đậm. Ba mốc: dưới 48rem là điện thoại, từ 48rem là máy tính bảng, từ 64rem là máy tính.
 
 | Khối trong `styles.scss` | Dùng cho | Khi màn hình nhỏ |
 |---|---|---|
-| `.card` | Thẻ kính mờ | Giữ nguyên |
+| `.card` | Thẻ trắng | Giữ nguyên |
 | `.table`, `.table__head`, `.table__row` | Bảng nhiều cột (Danh sách ngày, Tiền khoán). Màn hình khai báo `--columns` | Bảng hẹp dưới 70rem thì mỗi dòng thành một thẻ |
 | `.rows`, `.rows__head`, `.rows__item` | Bảng ít cột (Người dùng, Nhóm quyền) | Các ô xếp dưới tên |
 | `.actions` | Hàng nút, dồn về bên phải, nút chính đứng cuối | Giữ nguyên |
@@ -53,5 +53,5 @@ Web trước, theo mẫu Hy gửi. Ba mốc: dưới 48rem là điện thoại, 
 | `.button`, `.button--primary`, `.button--icon` | Nút. Mỗi khối chỉ 1 nút chính nền đậm | Cao 48px |
 | `.avatar`, `.badge`, `.dot` | Chữ cái tên, nhãn, chấm tình trạng | Giữ nguyên |
 
-- Thẻ không dùng `backdrop-filter` vì nhiều thẻ sẽ làm máy yếu bị giật. Chỉ menu dưới của điện thoại dùng.
+- Màu của bản đồ nằm trong các biến `--color-map-...`.
 - Màu tình trạng (`--color-waiting`, `--color-working`, `--color-left`, `--color-done`) đã kiểm tra cho người mù màu. Luôn đi kèm chữ.

@@ -1,6 +1,8 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
-use farm_erp_api::{app, auth, config::Config, state::AppState};
+use farm_erp_api::{
+    app, auth, config::Config, modules::weather::forecast::client::WeatherClient, state::AppState,
+};
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -34,9 +36,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Bước 4: Mở cổng nhận request
     let listener = TcpListener::bind(config.address).await?;
     tracing::info!("BE chạy tại http://{}", config.address);
+    let weather = WeatherClient::new(config.farm_location, config.weather_contact.as_deref())?;
     let state = AppState {
         db,
         cookie_secure: config.cookie_secure,
+        weather: Arc::new(weather),
     };
     axum::serve(listener, app(state)).await?;
 

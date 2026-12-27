@@ -1,0 +1,62 @@
+<!-- Tên khối và lối sang Danh sách ngày -->
+<header class="head">
+  <h2>{{ text.title }} {{ place() }}</h2>
+  <a class="button" routerLink="/labor/attendance">
+    {{ text.open }}
+    <app-icon name="next" />
+  </a>
+</header>
+
+<!-- Lọc theo hạn -->
+<div class="tabs" role="group" [attr.aria-label]="text.title">
+  @for (item of tabs(); track item.tab) {
+    <button
+      class="tab"
+      type="button"
+      [attr.aria-pressed]="tab() === item.tab"
+      (click)="tab.set(item.tab)"
+    >
+      {{ item.label }}
+      <span class="tab__count">
+        {{ item.count }}
+      </span>
+    </button>
+  }
+</div>
+
+<!-- Danh sách việc -->
+<ul class="list">
+  @for (job of rows(); track job.key) {
+    <!-- Một việc: tên, hạn, chỗ làm, những ai làm -->
+    <li class="job">
+      <strong>
+        {{ job.taskName }}
+      </strong>
+      <span class="badge" [class]="job.badge">
+        {{ job.dueText }}
+      </span>
+      <span class="hint job__detail">
+        {{ job.hillName }} · {{ job.plotName }} · {{ job.dateText }}
+      </span>
+      <span class="hint job__detail">
+        {{ job.workerNames.length }} {{ text.people }}: {{ job.workers }}
+      </span>
+    </li>
+  } @empty {
+    <!-- Mục không có việc -->
+    <li class="hint job__empty">
+      {{ text.empty }}
+    </li>
+  }
+</ul>
+
+@if (hasMore()) {
+  <!-- Xem hết hoặc thu gọn -->
+  <button class="button more" type="button" (click)="isExpanded.set(!isExpanded())">
+    @if (isExpanded()) {
+      {{ text.showLess }}
+    } @else {
+      {{ text.showAll }} {{ filtered().length }} {{ text.unit }}
+    }
+  </button>
+}

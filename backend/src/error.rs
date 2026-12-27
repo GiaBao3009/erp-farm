@@ -21,6 +21,9 @@ pub enum AppError {
     Validation(String),
     #[error("{0}")]
     Conflict(String),
+    /// Dịch vụ bên ngoài (thời tiết) đang không gọi được
+    #[error("{0}")]
+    Unavailable(&'static str),
     #[error("Dữ liệu gửi lên không đúng định dạng")]
     InvalidJson(#[from] JsonRejection),
     #[error("Lỗi hệ thống")]
@@ -61,6 +64,7 @@ impl IntoResponse for AppError {
             Self::NotFound => (StatusCode::NOT_FOUND, "NOT_FOUND"),
             Self::Validation(_) => (StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION"),
             Self::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT"),
+            Self::Unavailable(_) => (StatusCode::SERVICE_UNAVAILABLE, "UNAVAILABLE"),
             Self::InvalidJson(source) => (source.status(), "INVALID_JSON"),
             // Chi tiết lỗi hệ thống chỉ ghi log, không trả ra ngoài
             Self::Database(source) => {

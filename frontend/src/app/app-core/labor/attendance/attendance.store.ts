@@ -16,7 +16,7 @@ import { createRequestId } from '~/shared/request-id';
 import { vnDate, vnToday } from '~/shared/vn-time';
 
 import { AttendanceService } from './attendance.service';
-import { AttendanceEntry, DayItem, DayState, QueuedTick } from './attendance.type';
+import { AttendanceEntry, DayItem, QueuedTick } from './attendance.type';
 
 const RETRY_EVERY = 20_000;
 
@@ -160,12 +160,6 @@ export class AttendanceStore {
 
 export function openEntry(item: DayItem): AttendanceEntry | undefined {
   return item.entries.find((entry) => entry.checkOutAt === null);
-}
-
-export function dayState(item: DayItem): DayState {
-  if (openEntry(item)) return 'working';
-  if (item.status !== 'in_progress') return 'done';
-  return item.entries.length > 0 ? 'left' : 'waiting';
 }
 
 // Hiện ngay lượt vừa bấm, không chờ BE trả lời

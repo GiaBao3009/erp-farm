@@ -1,11 +1,13 @@
 #![allow(dead_code)] // Mỗi file test là một crate riêng, không file nào dùng hết các hàm ở đây
 
+use std::sync::Arc;
+
 use axum::{
     Router,
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header},
 };
-use farm_erp_api::{app, auth, state::AppState};
+use farm_erp_api::{app, auth, modules::weather::forecast::client::WeatherClient, state::AppState};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -45,6 +47,8 @@ impl TestApp {
         let router = app(AppState {
             db: db.clone(),
             cookie_secure: true,
+            // Test không gọi ra ngoài: chưa có tọa độ thì không có thời tiết
+            weather: Arc::new(WeatherClient::new(None, None).unwrap()),
         });
         Self { router, db }
     }

@@ -34,9 +34,6 @@ export interface DayItem extends Assignment {
   entries: AttendanceEntry[];
 }
 
-// Tình trạng của một người trong ngày đang xem
-export type DayState = 'waiting' | 'working' | 'left' | 'done';
-
 export interface TaskInput {
   taskName: string;
   plotId: string;

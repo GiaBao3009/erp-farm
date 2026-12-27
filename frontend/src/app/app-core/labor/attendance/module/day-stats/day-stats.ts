@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 
+import { dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
 
-import { dayState } from '../../attendance.store';
 import { DayItem } from '../../attendance.type';
 
 const text = VI.attendance;

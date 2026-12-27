@@ -6,7 +6,7 @@
 
 ## Đang làm
 
-- Vừa làm lại giao diện mọi màn hình theo mẫu Hy gửi: web trước, có bố cục riêng cho máy tính, máy tính bảng, điện thoại, màu cây cỏ (`knowledge/frontend-khung.md` mục 5). **Chờ Hy xem.**
+- Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
 - **Không làm thêm phần tính tiền.** Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
 - Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
 
@@ -14,7 +14,7 @@
 
 - AI workflow chuyển sang Angular 22 + Rust (Axum + SQLx) + PostgreSQL: rule, skill, script tạo module FE/BE.
 - Ghi kế hoạch sản phẩm vào `knowledge/ke-hoach-san-pham.md`, xóa skill `zalo-mini-app`.
-- Khung `frontend/`: 6 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Tổng quan, Thời tiết, Chi phí mới có trạng thái rỗng.
+- Khung `frontend/`: 6 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Chi phí mới có trạng thái rỗng.
 - Khung `backend/` + PostgreSQL 18 trong Docker (cổng 5433), API `/api/health`, khối "Kết nối máy chủ" ở màn Cài đặt. `sqlx-cli` đã cài.
 - Đăng nhập SĐT, đổi/đặt lại mật khẩu, module `settings/users`, `settings/permission-groups`, `x-screen-code`, nhật ký `audit_logs`. Xem `knowledge/dang-nhap-phan-quyen.md`.
 - `farm/plots`, `labor/attendance`, `labor/work-orders`, cả FE lẫn BE. Xem `knowledge/doi-va-lo.md`, `knowledge/danh-sach-ngay.md`, `knowledge/viec-khoan.md`.
@@ -34,6 +34,7 @@
 - Cấp quyền cho tổ trưởng thì chỉ tick "Chấm công: danh sách ngày". Tick "Chấm công: tiền khoán" là thấy tiền và trả tiền được.
 - Hỏi Hy cho xóa 2 cột cũ không dùng nữa trong `work_orders`: `leader_id`, `worker_count`.
 - Hy cần nhập tên thật và diện tích của 5 đồi.
+- Cần Hy cho ngưỡng gió, mưa để làm gợi ý phun, tưới.
 - Sơ đồ `archify/ai-workflow` vẽ từ trước khi có rule/skill BE, chưa vẽ lại.
 
 ## Git

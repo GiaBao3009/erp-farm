@@ -2,13 +2,13 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { DayState, dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { InitialPipe } from '~/shared/initial-pipe';
 import { VN_TIMEZONE } from '~/shared/vn-time';
 
-import { dayState } from '../../attendance.store';
-import { AttendanceEntry, DayItem, DayState } from '../../attendance.type';
+import { AttendanceEntry, DayItem } from '../../attendance.type';
 
 const STATE_BADGES: Record<DayState, string> = {
   waiting: 'badge--neutral',

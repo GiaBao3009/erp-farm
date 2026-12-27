@@ -127,7 +127,8 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [ ] Ghi chi phí
 - [ ] Nhật ký canh tác và lịch việc
 - [ ] Vốn, hạn mức, bảng cân đối
-- [ ] Thời tiết
+- [x] Tổng quan: bản đồ vườn, người và việc hôm nay, giao diện theo Mẫu 3 (chờ Hy xem)
+- [ ] Thời tiết: đã có hiện tại và 3 ngày tới. Còn gợi ý phun, tưới (chờ Hy cho ngưỡng gió, mưa)
 - [ ] Nhật ký chỉnh sửa trên giao diện, xuất Excel (việc ghi lại chỉnh sửa làm cùng từng bảng, ngay từ đầu)
 - [ ] Lưu tạm khi mất mạng (đã có cho giờ vào và về, còn các form khác)
 - [ ] Phân quyền chi tiết: các chức danh, ai được bấm trả tiền. Tổ trưởng thì đã tách được: chỉ cấp "Danh sách ngày", màn hình này không có tiền
@@ -144,7 +145,8 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 ## 9. Còn chờ Hy
 
 **Số liệu**
-- Tọa độ GPS của vườn, diện tích từng đồi.
+- Diện tích từng đồi. (Tọa độ GPS Hy đã gửi 27/12/2026, chỉ để trong cấu hình máy chủ.)
+- Gió và mưa tới mức nào thì không phun, không tưới.
 - Hạn mức chăm sóc mỗi tháng.
 - File Excel bảng cân đối vốn.
 

@@ -14,7 +14,7 @@ Khung chung cho BE Rust: cấu hình, kết nối PostgreSQL, tự chạy migrat
 | `.cargo/config.toml` | Bật `SQLX_OFFLINE` để build không cần database có sẵn bảng |
 | `src/main.rs` | Đọc `.env`, nối DB, chạy migration còn thiếu, mở cổng |
 | `src/lib.rs` | `app(state)`: ghép router. Test gọi thẳng hàm này |
-| `src/config.rs` | `DATABASE_URL`, `HOST`, `PORT`, `COOKIE_SECURE`, `ADMIN_PHONE`, `ADMIN_PASSWORD` |
+| `src/config.rs` | `DATABASE_URL`, `HOST`, `PORT`, `COOKIE_SECURE`, `ADMIN_PHONE`, `ADMIN_PASSWORD`, `FARM_LATITUDE`, `FARM_LONGITUDE`, `WEATHER_CONTACT` |
 | `src/error.rs` | `AppError`, mọi lỗi trả JSON `{ code, message }` |
 | `src/health.rs` | `GET /api/health`: server chạy và truy vấn được DB |
 | `src/shared/pagination.rs` | `PageQuery` và `Page<T>` (`items`, `hasMore`) cho API danh sách |

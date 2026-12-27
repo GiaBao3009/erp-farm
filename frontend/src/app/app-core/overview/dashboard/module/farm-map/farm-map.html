@@ -1,0 +1,109 @@
+<!-- Tên khối, chú thích màu, nút quay lại cả vườn -->
+<header class="head">
+  <h2>
+    {{ text.title }}
+  </h2>
+  <ul class="list legend">
+    @for (status of legend; track status) {
+      <!-- Một màu trong chú thích -->
+      <li [class]="'status--' + status">
+        <span class="swatch"></span>
+        {{ text.status[status] }}
+      </li>
+    }
+  </ul>
+  @if (selectedId()) {
+    <button class="button" type="button" (click)="selected.emit(undefined)">
+      {{ text.showAll }}
+    </button>
+  }
+</header>
+
+<!-- Bản đồ -->
+<div class="map">
+  <div class="canvas">
+    <!-- Hình vẽ: rừng, đường, ao, ruộng, các đồi -->
+    <svg viewBox="0 0 946 640" role="img" [attr.aria-label]="text.description">
+      <defs>
+        <!-- Tán rừng -->
+        <pattern id="map-trees" width="34" height="30" patternUnits="userSpaceOnUse">
+          <circle class="tree" cx="8" cy="8" r="6" />
+          <circle class="tree tree--light" cx="24" cy="21" r="7" />
+        </pattern>
+        <!-- Hàng sầu riêng -->
+        <pattern id="map-rows" width="15" height="15" patternUnits="userSpaceOnUse">
+          <circle class="crop" cx="5" cy="5" r="2.6" />
+        </pattern>
+      </defs>
+
+      <!-- Nền rừng quanh vườn -->
+      <rect class="ground" width="946" height="640" />
+      <rect fill="url(#map-trees)" width="946" height="640" />
+
+      <!-- Đường đất -->
+      <g class="road">
+        <path d="M505 0 C520 14 552 26 580 70 C592 130 578 210 584 290 C588 312 560 322 535 340" />
+        <path d="M290 318 C300 285 350 285 390 268" />
+        <path d="M584 300 C650 326 760 300 946 306" />
+        <path d="M505 395 C508 450 520 490 548 530 C550 570 520 600 498 640" />
+      </g>
+
+      <!-- Ruộng bậc và ao nước -->
+      <path class="field" d="M428 438 L494 438 L506 592 L478 606 L424 594 Z" />
+      <path class="field-line" d="M426 482 L499 482 M425 522 L502 520 M425 560 L504 556" />
+      <rect class="pond" x="420" y="374" width="64" height="54" rx="5" />
+
+      @for (hill of shapes(); track hill.id) {
+        <!-- Một đồi: màu theo tình trạng, hàng cây, đường đồng mức -->
+        <g
+          class="hill"
+          [class]="'status--' + hill.status"
+          [class.hill--selected]="hill.isSelected"
+          (click)="toggle(hill.id)"
+        >
+          <polygon class="hill__base" [attr.points]="hill.points" />
+          <polygon
+            [attr.fill]="hill.status === 'forest' ? 'url(#map-trees)' : 'url(#map-rows)'"
+            [attr.points]="hill.points"
+          />
+          @if (hill.status !== 'forest') {
+            @for (contour of hill.contours; track contour) {
+              <polygon class="contour" [attr.points]="hill.points" [attr.transform]="contour" />
+            }
+          }
+          <polygon class="hill__line" [attr.points]="hill.points" />
+        </g>
+      }
+    </svg>
+
+    @for (hill of shapes(); track hill.id) {
+      <!-- Nhãn của đồi, cũng là nút bấm -->
+      <button
+        class="label"
+        type="button"
+        [style]="hill.position"
+        [attr.aria-pressed]="hill.isSelected"
+        (click)="toggle(hill.id)"
+      >
+        <span class="label__name" [class]="'status--' + hill.status">
+          <span class="swatch"></span>
+          {{ hill.name }}
+        </span>
+        <span class="label__note">
+          {{ hill.note }}
+        </span>
+      </button>
+    }
+
+    <!-- Nhà kho -->
+    <span class="warehouse">
+      <app-icon name="warehouse" />
+      {{ text.warehouse }}
+    </span>
+  </div>
+
+  <!-- La bàn -->
+  <span class="compass" role="img" [attr.aria-label]="text.northLabel">
+    {{ text.north }}
+  </span>
+</div>
