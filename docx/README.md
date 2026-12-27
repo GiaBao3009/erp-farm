@@ -28,6 +28,7 @@
 |---|---|---|
 | [debug/_TEMPLATE.md](debug/_TEMPLATE.md) | Mẫu ghi bug | — |
 | [debug/2026-12-27-loi-may-chu-chan-gui-lai-form.md](debug/2026-12-27-loi-may-chu-chan-gui-lai-form.md) | Mất sóng một lần thì bấm Lưu lại không gửi | 2026-12-27 |
+| [debug/2026-12-27-database-trong-khong-build-duoc-be.md](debug/2026-12-27-database-trong-khong-build-duoc-be.md) | Máy mới, database trống thì `cargo run` không build được | 2026-12-27 |
 
 ## `archify/`: sơ đồ
 

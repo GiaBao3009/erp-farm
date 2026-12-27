@@ -12,7 +12,7 @@ description: >-
 
 ## Các bước
 
-1. Tạo bảng trước bằng skill `db-migration`. Macro của SQLx cần bảng có thật mới compile được.
+1. Tạo bảng trước bằng skill `db-migration`. `cargo sqlx prepare` cần bảng có thật mới chạy được.
 2. Từ gốc repo, chạy script với tên snake_case: mảng và module trùng tên bên FE (đổi `-` thành `_`), đối tượng số ít.
 
    ```powershell
@@ -24,7 +24,7 @@ description: >-
 4. Thêm mã màn hình vào `src/auth/screen.rs` và `frontend/src/app/shared/screen-code.ts` nếu chưa có. Mọi route phải bọc `guard(...)`.
 5. Thêm cột vào `model.rs` và `repo.rs`, rồi viết nghiệp vụ trong `service.rs`. Công thức chưa rõ thì hỏi user.
 6. Viết test trong `tests/<mang>_<module>.rs`: thành công, dữ liệu sai, không tìm thấy, không có quyền (403), và rollback nếu có transaction.
-7. Chạy `cargo sqlx prepare -- --all-targets` và commit `.sqlx/`.
+7. Chạy `cargo sqlx prepare -- --all-targets` trước khi build hay test, và commit `.sqlx/`.
 8. Cập nhật model FE tương ứng và `docx/knowledge/<module>.md`.
 
 ## Kiểm tra

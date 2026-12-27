@@ -16,6 +16,7 @@ backend/
 ├── Cargo.toml / Cargo.lock      # Commit cả hai
 ├── build.rs                     # Biên dịch lại khi migrations/ đổi
 ├── .env                         # DATABASE_URL, không commit (có .env.example)
+├── .cargo/config.toml          # Bật SQLX_OFFLINE: build đọc .sqlx/, không hỏi DB
 ├── .sqlx/                       # Cache kiểm tra SQL, sinh bằng cargo sqlx prepare, phải commit
 ├── migrations/                  # Nơi duy nhất tạo/sửa bảng
 ├── seeds/                       # Dữ liệu mẫu cho dev
@@ -121,3 +122,5 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 cargo sqlx prepare --check -- --all-targets
 ```
+
+Build, clippy và test kiểm tra câu SQL theo `.sqlx/`. Thêm hoặc sửa câu SQL thì chạy `cargo sqlx prepare -- --all-targets` trước, nếu không sẽ báo `no cached data for this query`.

@@ -20,6 +20,7 @@
 - `farm/plots`, `labor/attendance`, `labor/work-orders`, cả FE lẫn BE. Xem `knowledge/doi-va-lo.md`, `knowledge/danh-sach-ngay.md`, `knowledge/viec-khoan.md`.
 - Bỏ đăng nhập Google/Facebook theo ý Hy.
 - Sửa lỗi form không gửi lại được sau khi mất sóng, xem `debug/`.
+- Sửa lỗi `cargo run` không build được khi database trống (`backend/.cargo/config.toml`), xem `debug/`. Từ nay sửa câu SQL phải chạy `cargo sqlx prepare -- --all-targets` rồi mới build.
 
 ## Việc tiếp theo
 

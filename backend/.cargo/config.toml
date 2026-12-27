@@ -1,0 +1,4 @@
+# Kiểm tra câu SQL lúc build bằng `.sqlx/` thay vì hỏi database.
+# Máy mới có database trống, bảng chỉ được tạo khi app chạy, nên hỏi database thì không build được.
+[env]
+SQLX_OFFLINE = "true"

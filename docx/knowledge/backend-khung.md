@@ -11,6 +11,7 @@ Khung chung cho BE Rust: cấu hình, kết nối PostgreSQL, tự chạy migrat
 
 | File | Vai trò |
 |---|---|
+| `.cargo/config.toml` | Bật `SQLX_OFFLINE` để build không cần database có sẵn bảng |
 | `src/main.rs` | Đọc `.env`, nối DB, chạy migration còn thiếu, mở cổng |
 | `src/lib.rs` | `app(state)`: ghép router. Test gọi thẳng hàm này |
 | `src/config.rs` | `DATABASE_URL`, `HOST`, `PORT`, `COOKIE_SECURE`, `ADMIN_PHONE`, `ADMIN_PASSWORD` |
@@ -33,6 +34,6 @@ Khung chung cho BE Rust: cấu hình, kết nối PostgreSQL, tự chạy migrat
 - BE tự chạy migration lúc khởi động. Trước khi deploy lên production phải quyết định có giữ cách này không, vì `AGENTS.md` cấm tự chạy migration trên production.
 - Deploy thì đặt `HOST=0.0.0.0`, và dùng mật khẩu DB khác.
 - DB tắt thì API chờ tối đa 5 giây rồi trả lỗi 500. DB bật lại thì tự kết nối lại, không cần khởi động lại BE.
-- `.sqlx/` có một file cho mỗi câu SQL viết trong code, để kiểm tra lúc build. Chạy app bao nhiêu lần cũng không thêm file.
+- `.sqlx/` có một file cho mỗi câu SQL viết trong code, để kiểm tra lúc build mà không cần hỏi database. Sửa câu SQL thì phải chạy lại `cargo sqlx prepare -- --all-targets`. Chạy app bao nhiêu lần cũng không thêm file.
 - `cargo test` tạo database tạm cho từng test, không đụng dữ liệu dev.
 - `docker compose down` giữ dữ liệu. `docker compose down -v` **xóa sạch** dữ liệu dev.

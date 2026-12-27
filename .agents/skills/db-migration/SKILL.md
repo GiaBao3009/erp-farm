@@ -25,8 +25,8 @@ cargo install sqlx-cli --no-default-features --features rustls,postgres
 3. Tạo file: `sqlx migrate add create_stock_receipts`
 4. Viết SQL. Có xóa cột/bảng hoặc đổi kiểu dữ liệu thì dừng lại hỏi user.
 5. Chạy: `sqlx migrate run`, rồi xem lại bằng `sqlx migrate info`.
-6. Sửa `repo.rs`/`model.rs` bị ảnh hưởng, chạy `cargo test`.
-7. Chạy `cargo sqlx prepare -- --all-targets` và commit `.sqlx/` cùng file migration.
+6. Sửa `repo.rs`/`model.rs` bị ảnh hưởng, rồi chạy `cargo sqlx prepare -- --all-targets`. Commit `.sqlx/` cùng file migration.
+7. Chạy `cargo test`.
 
 ## Viết sai migration thì sao
 
