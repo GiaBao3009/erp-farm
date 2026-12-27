@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.farm_log_id AS \"farm_log_id!\", s.name, s.unit, m.quantity\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           WHERE m.farm_log_id = ANY($1)\n           ORDER BY lower(s.name), m.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "farm_log_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "farm_log_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "quantity",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "quantity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bb4dd26280449aaaa37d0d7d69595bbbf449e1a79feb90522c31db3384caa0c7"
+}

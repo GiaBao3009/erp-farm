@@ -31,6 +31,8 @@ pub struct Supply {
     pub category: SupplyCategory,
     pub unit: String,
     pub min_quantity: Option<Decimal>,
+    /// Số ngày cách ly ghi trên nhãn, chỉ có ở thuốc
+    pub quarantine_days: Option<i32>,
     pub is_active: bool,
     pub quantity: Decimal,
 }
@@ -102,6 +104,16 @@ pub struct Movement {
     pub note: String,
     pub created_by_name: String,
     pub is_reversed: bool,
+    /// Do nhật ký canh tác tự tạo, chỉ hủy được ở nhật ký
+    pub is_from_farm_log: bool,
+}
+
+/// Một vật tư đã dùng cho một dòng nhật ký canh tác.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupplyUse {
+    pub supply_id: Uuid,
+    pub quantity: Decimal,
 }
 
 /// Dữ liệu để ghi một dòng vào `stock_movements`.
@@ -123,6 +135,8 @@ pub struct SupplyInput {
     pub category: SupplyCategory,
     pub unit: String,
     pub min_quantity: Option<Decimal>,
+    /// Số ngày cách ly ghi trên nhãn, chỉ có ở thuốc
+    pub quarantine_days: Option<i32>,
     pub is_active: bool,
 }
 

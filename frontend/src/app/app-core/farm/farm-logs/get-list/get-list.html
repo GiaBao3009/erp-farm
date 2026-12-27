@@ -1,0 +1,156 @@
+<!-- Tiêu đề, nút ghi nhật ký -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Lỗi khi hủy -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+<!-- Xem riêng một đồi -->
+<label class="field plot-filter">
+  {{ text.plot }}
+  <select [formField]="plotField">
+    <option value="">
+      {{ text.allPlots }}
+    </option>
+    @for (plot of plots(); track plot.id) {
+      <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+    }
+  </select>
+</label>
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (logs.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (logs.value().items.length === 0 && page() === 1) {
+  @if (plotId()) {
+    <!-- Đồi đang chọn chưa có nhật ký -->
+    <p class="hint">
+      {{ text.noMatch }}
+    </p>
+  } @else {
+    <!-- Trạng thái chưa có dữ liệu -->
+    <app-empty-state icon="farm" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+  }
+} @else {
+  <!-- Danh sách nhật ký -->
+  <ul class="card list">
+    @for (log of logs.value().items; track log.id) {
+      <!-- Một dòng nhật ký, bấm vào để xem chi tiết -->
+      <li [class.cancelled]="log.isCancelled">
+        <details>
+          <!-- Việc đã làm, loại việc và đồi, ngày -->
+          <summary>
+            <span class="summary__main">
+              <strong>
+                {{ log.note || text.kinds[log.kind] }}
+              </strong>
+              <span class="hint">
+                {{ text.kinds[log.kind] }} · {{ log.hillName }}, {{ log.plotName }}
+              </span>
+            </span>
+            <span class="summary__date">
+              {{ log.doneOn | date: 'dd/MM/yyyy' }}
+            </span>
+            <app-icon name="next" />
+            <!-- Đã hủy hoặc đang cách ly -->
+            @if (log.isCancelled || log.isQuarantined) {
+              <span class="summary__state">
+                @if (log.isCancelled) {
+                  <span class="badge badge--neutral">
+                    {{ text.cancelled }}
+                  </span>
+                }
+                @if (log.isQuarantined) {
+                  <span class="badge badge--danger">
+                    {{ text.quarantinedUntil }} {{ log.quarantineUntil | date: 'dd/MM/yyyy' }}
+                  </span>
+                }
+              </span>
+            }
+          </summary>
+
+          <!-- Chi tiết: vật tư đã trừ kho, người ghi, nút hủy -->
+          <div class="detail">
+            @if (log.supplies.length > 0) {
+              <p>
+                {{ text.suppliesUsed }}
+              </p>
+              <ul class="detail__supplies">
+                @for (supply of log.supplies; track $index) {
+                  <li>{{ supply.name }}: {{ supply.quantity | quantity }} {{ supply.unit }}</li>
+                }
+              </ul>
+            } @else {
+              <p>
+                {{ text.noSuppliesUsed }}
+              </p>
+            }
+            <p class="hint">{{ text.by }}: {{ log.createdByName }}</p>
+
+            <!-- Hủy dòng ghi sai, có hỏi lại -->
+            @if (canCancel() && !log.isCancelled) {
+              @if (confirmingId() === log.id) {
+                <p>
+                  {{ text.cancelConfirm }}
+                </p>
+                <div class="actions">
+                  <button class="button" type="button" (click)="confirmingId.set(undefined)">
+                    {{ text.keep }}
+                  </button>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="isBusy()"
+                    (click)="cancel(log.id)"
+                  >
+                    {{ text.confirmCancel }}
+                  </button>
+                </div>
+              } @else {
+                <button class="button" type="button" (click)="confirmingId.set(log.id)">
+                  {{ text.cancel }}
+                </button>
+              }
+            }
+          </div>
+        </details>
+      </li>
+    }
+  </ul>
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (page() > 1 || logs.value().hasMore) {
+    <nav class="actions" [attr.aria-label]="common.paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        {{ common.previousPage }}
+      </button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!logs.value().hasMore"
+        (click)="page.set(page() + 1)"
+      >
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

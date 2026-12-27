@@ -47,7 +47,7 @@ App có 7 phần: Tổng quan, Đồi canh tác, Thời tiết, Kho, Chấm côn
    - Tiền còn lại đủ chăm sóc thêm bao nhiêu tháng, theo mức chi gần đây.
    - Bảng cân đối sử dụng vốn và nguồn vốn, giữ bố cục file Excel của Hy.
 4. **Thời tiết tại vườn:** hiện tại, 24 giờ tới, những ngày tới, gợi ý có nên phun hay tưới.
-5. **Nhật ký canh tác** theo lô: tưới, bón, phun (tên thuốc, liều lượng, thời gian cách ly).
+5. **Nhật ký canh tác** theo lô: việc đã làm, vật tư đã dùng, thời gian cách ly. Tự trừ kho (Hy chốt 28/12/2026).
 6. **Lịch việc theo lô:** phun, tưới, làm cỏ, bón, lặp theo số ngày. Màn hình chính hiện việc hôm nay và việc trễ. Tick xong thì tự ghi nhật ký và tính ngày kế tiếp.
 7. **Đồi và lô:** bắt đầu với 5 đồi, mỗi đồi một lô, chia nhỏ thêm được. Lô đã có dữ liệu thì ẩn, không xóa hẳn.
 8. **Nhật ký chỉnh sửa và xuất Excel.**
@@ -56,7 +56,6 @@ App có 7 phần: Tổng quan, Đồi canh tác, Thời tiết, Kho, Chấm côn
 ### Giai đoạn 2
 
 - Sơ đồ lô tương tác.
-- Kho tự trừ khi ghi nhật ký canh tác.
 - Theo dõi số cây chết, số cây trồng dặm theo lô.
 - Thu hoạch, doanh thu, lãi lỗ theo vụ: chỉ làm khi vườn sắp có trái.
 - Cảnh báo thời tiết và lịch việc qua Zalo Bot, nếu hạn mức miễn phí còn đúng khi làm.
@@ -68,7 +67,7 @@ Việc hằng ngày tối đa 2 đến 3 lần chạm, không tính lúc gõ s�
 - Người mới: Chấm công → Thêm người → chọn người, việc, lô → Lưu
 - Người đã có trong danh sách: Chấm công → Vào làm, chiều bấm Về
 - Ghi chi phí: Ghi chi phí → chọn nhóm, nhập số tiền → Lưu
-- Ghi nhật ký: Nhật ký → chọn việc và lô → Lưu
+- Ghi nhật ký: Đồi canh tác → Nhật ký canh tác → Ghi nhật ký → chọn đồi và việc → Lưu
 
 ## 4. Dữ liệu
 
@@ -129,7 +128,8 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Kho vật tư: nhập, xuất, sổ kho, tiền hàng (chờ Hy xem)
 - [ ] Chụp ảnh khi xong việc (chờ chốt nơi lưu ảnh)
 - [ ] Ghi chi phí
-- [ ] Nhật ký canh tác và lịch việc
+- [x] Nhật ký canh tác, tự trừ kho (chờ Hy xem)
+- [ ] Lịch việc theo lô
 - [ ] Vốn, hạn mức, bảng cân đối
 - [x] Tổng quan: bản đồ vườn, người và việc hôm nay, giao diện theo Mẫu 3 (chờ Hy xem)
 - [ ] Thời tiết: đã có hiện tại và 3 ngày tới. Còn gợi ý phun, tưới (chờ Hy cho ngưỡng gió, mưa)

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT m.id, m.kind AS \"kind: MovementKind\", s.name AS supply_name, s.unit, m.quantity,\n                  m.unit_price, m.moved_on, p.name AS \"plot_name?\", h.name AS \"hill_name?\",\n                  m.note, u.full_name AS created_by_name,\n                  EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n                      AS \"is_reversed!\"\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           JOIN users u ON u.id = m.created_by\n           LEFT JOIN plots p ON p.id = m.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE m.kind <> 'reversal'\n           ORDER BY m.moved_on DESC, m.id DESC\n           LIMIT $1 OFFSET $2",
+  "query": "SELECT m.id, m.kind AS \"kind: MovementKind\", s.name AS supply_name, s.unit, m.quantity,\n                  m.unit_price, m.moved_on, p.name AS \"plot_name?\", h.name AS \"hill_name?\",\n                  m.note, u.full_name AS created_by_name,\n                  EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n                      AS \"is_reversed!\",\n                  m.farm_log_id IS NOT NULL AS \"is_from_farm_log!\"\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           JOIN users u ON u.id = m.created_by\n           LEFT JOIN plots p ON p.id = m.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE m.kind <> 'reversal'\n           ORDER BY m.moved_on DESC, m.id DESC\n           LIMIT $1 OFFSET $2",
   "describe": {
     "columns": [
       {
@@ -129,6 +129,12 @@
         "name": "is_reversed!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "is_from_farm_log!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -149,8 +155,9 @@
       false,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "943f888228d590d2b8169ec2c0e5aa9e015488b3763bcb388c9f04b9bdee304e"
+  "hash": "0b28d99341da17403ed5b56c44f47a7199659518ed0fb407eb5f28ab14853e95"
 }

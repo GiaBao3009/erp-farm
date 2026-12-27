@@ -65,6 +65,18 @@
       {{ text.minHint }}
     </p>
 
+    <!-- Số ngày cách ly, chỉ có ở thuốc -->
+    @if (!supplyForm.quarantineDays().hidden()) {
+      <label class="field">
+        {{ text.quarantineDays }}
+        <input type="number" inputmode="numeric" [formField]="supplyForm.quarantineDays" />
+        <app-field-error [field]="supplyForm.quarantineDays" />
+      </label>
+      <p class="hint">
+        {{ text.quarantineHint }}
+      </p>
+    }
+
     <!-- Chỉ khi sửa: lưu ý về đơn vị, đang dùng hay ẩn -->
     @if (id()) {
       <p class="hint">

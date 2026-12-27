@@ -17,8 +17,8 @@ pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
 pub async fn list_supplies(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Supply>> {
     sqlx::query_as!(
         Supply,
-        r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity, is_active,
-                  quantity
+        r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity,
+                  quarantine_days, is_active, quantity
            FROM supplies
            ORDER BY is_active DESC, lower(name), id
            LIMIT 2000"#
@@ -76,15 +76,16 @@ pub async fn count_on(db: impl PgExecutor<'_>, date: NaiveDate) -> sqlx::Result<
 pub async fn insert_supply(db: impl PgExecutor<'_>, input: &SupplyInput) -> sqlx::Result<Supply> {
     sqlx::query_as!(
         Supply,
-        r#"INSERT INTO supplies (name, category, unit, min_quantity, is_active)
-           VALUES ($1, $2, $3, $4, $5)
+        r#"INSERT INTO supplies (name, category, unit, min_quantity, is_active, quarantine_days)
+           VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                     is_active, quantity"#,
+                     quarantine_days, is_active, quantity"#,
         input.name,
         input.category as SupplyCategory,
         input.unit,
         input.min_quantity,
-        input.is_active
+        input.is_active,
+        input.quarantine_days
     )
     .fetch_one(db)
     .await
@@ -93,8 +94,8 @@ pub async fn insert_supply(db: impl PgExecutor<'_>, input: &SupplyInput) -> sqlx
 pub async fn lock_supply(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Supply>> {
     sqlx::query_as!(
         Supply,
-        r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity, is_active,
-                  quantity
+        r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity,
+                  quarantine_days, is_active, quantity
            FROM supplies WHERE id = $1 FOR UPDATE"#,
         id
     )
@@ -120,16 +121,17 @@ pub async fn update_supply(
         Supply,
         r#"UPDATE supplies
            SET name = $2, category = $3, unit = $4, min_quantity = $5, is_active = $6,
-               updated_at = now()
+               quarantine_days = $7, updated_at = now()
            WHERE id = $1
            RETURNING id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                     is_active, quantity"#,
+                     quarantine_days, is_active, quantity"#,
         id,
         input.name,
         input.category as SupplyCategory,
         input.unit,
         input.min_quantity,
-        input.is_active
+        input.is_active,
+        input.quarantine_days
     )
     .fetch_one(db)
     .await
@@ -231,6 +233,53 @@ pub async fn find_movement(
     .await
 }
 
+/// Phiếu xuất do nhật ký canh tác tự tạo.
+pub async fn insert_farm_log_issue(
+    db: impl PgExecutor<'_>,
+    farm_log_id: Uuid,
+    created_by: Uuid,
+    movement: &MovementRecord,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "INSERT INTO stock_movements
+             (farm_log_id, supply_id, kind, quantity, moved_on, plot_id, note, created_by)
+         VALUES ($1, $2, 'issue', $3, $4, $5, $6, $7)",
+        farm_log_id,
+        movement.supply_id,
+        movement.quantity,
+        movement.moved_on,
+        movement.plot_id,
+        movement.note,
+        created_by
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn is_from_farm_log(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT farm_log_id IS NOT NULL AS "is_from_farm_log!"
+           FROM stock_movements WHERE id = $1"#,
+        id
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Xếp theo vật tư để hai người hủy cùng lúc khóa theo cùng thứ tự.
+pub async fn list_farm_log_issues(
+    db: impl PgExecutor<'_>,
+    farm_log_id: Uuid,
+) -> sqlx::Result<Vec<Uuid>> {
+    sqlx::query_scalar!(
+        "SELECT id FROM stock_movements WHERE farm_log_id = $1 ORDER BY supply_id",
+        farm_log_id
+    )
+    .fetch_all(db)
+    .await
+}
+
 /// Dòng đảo ghi vào ngày bấm hủy.
 pub async fn insert_reversal(
     db: impl PgExecutor<'_>,
@@ -266,7 +315,8 @@ pub async fn list_movements(
                   m.unit_price, m.moved_on, p.name AS "plot_name?", h.name AS "hill_name?",
                   m.note, u.full_name AS created_by_name,
                   EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)
-                      AS "is_reversed!"
+                      AS "is_reversed!",
+                  m.farm_log_id IS NOT NULL AS "is_from_farm_log!"
            FROM stock_movements m
            JOIN supplies s ON s.id = m.supply_id
            JOIN users u ON u.id = m.created_by

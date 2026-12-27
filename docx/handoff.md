@@ -8,6 +8,7 @@
 
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
 - Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
+- Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
 - **Không làm thêm phần tính tiền**, trừ tiền hàng trong kho Hy đã chốt cách tính ngày 28/12/2026. Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
 - Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
 
@@ -26,7 +27,7 @@
 ## Việc tiếp theo
 
 1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
-2. Hỏi Hy làm gì tiếp: Ghi chi phí có tính tiền nên đang vướng ý "tính tiền để người khác làm". Nhật ký canh tác và lịch việc thì không vướng.
+2. Hỏi Hy làm gì tiếp: Ghi chi phí có tính tiền nên đang vướng ý "tính tiền để người khác làm". Lịch việc theo lô thì không vướng.
 3. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết

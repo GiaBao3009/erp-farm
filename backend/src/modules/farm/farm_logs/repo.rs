@@ -1,0 +1,177 @@
+use chrono::NaiveDate;
+use sqlx::PgExecutor;
+use uuid::Uuid;
+
+use super::model::{
+    FarmLogFilter, FarmLogKind, FarmLogRow, PlotOption, Quarantine, SavedLog, UsedSupplyRow,
+};
+use crate::modules::warehouse::stock::model::SupplyUse;
+
+pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
+    sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS "today!""#)
+        .fetch_one(db)
+        .await
+}
+
+pub async fn list(
+    db: impl PgExecutor<'_>,
+    today: NaiveDate,
+    filter: &FarmLogFilter,
+    limit: i64,
+    offset: i64,
+) -> sqlx::Result<Vec<FarmLogRow>> {
+    sqlx::query_as!(
+        FarmLogRow,
+        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", p.name AS plot_name, h.name AS hill_name,
+                  l.done_on, l.done_on + l.quarantine_days AS quarantine_until,
+                  COALESCE(l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1, FALSE)
+                      AS "is_quarantined!",
+                  l.note, u.full_name AS created_by_name,
+                  l.cancelled_at IS NOT NULL AS "is_cancelled!"
+           FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id
+           JOIN hills h ON h.id = p.hill_id
+           JOIN users u ON u.id = l.created_by
+           WHERE $2::uuid IS NULL OR l.plot_id = $2
+           ORDER BY l.done_on DESC, l.id DESC
+           LIMIT $3 OFFSET $4"#,
+        today,
+        filter.plot_id,
+        limit,
+        offset
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Vật tư đã dùng của các dòng nhật ký, đọc từ sổ kho.
+pub async fn list_used_supplies(
+    db: impl PgExecutor<'_>,
+    farm_log_ids: &[Uuid],
+) -> sqlx::Result<Vec<UsedSupplyRow>> {
+    sqlx::query_as!(
+        UsedSupplyRow,
+        r#"SELECT m.farm_log_id AS "farm_log_id!", s.name, s.unit, m.quantity
+           FROM stock_movements m
+           JOIN supplies s ON s.id = m.supply_id
+           WHERE m.farm_log_id = ANY($1)
+           ORDER BY lower(s.name), m.id"#,
+        farm_log_ids
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Mỗi lô một dòng, lấy ngày hết cách ly muộn nhất.
+pub async fn list_quarantines(
+    db: impl PgExecutor<'_>,
+    today: NaiveDate,
+) -> sqlx::Result<Vec<Quarantine>> {
+    sqlx::query_as!(
+        Quarantine,
+        r#"SELECT p.id AS plot_id, p.name AS plot_name, h.name AS hill_name,
+                  MAX(l.done_on + l.quarantine_days) AS "until!"
+           FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id
+           JOIN hills h ON h.id = p.hill_id
+           WHERE l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1
+           GROUP BY p.id, h.id
+           ORDER BY "until!", h.name, p.name"#,
+        today
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>> {
+    sqlx::query_as!(
+        PlotOption,
+        "SELECT p.id, p.name, h.name AS hill_name
+         FROM plots p
+         JOIN hills h ON h.id = p.hill_id
+         WHERE p.is_active
+         ORDER BY h.name, p.name, p.id
+         LIMIT 2000"
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Trả về `None` khi `request_id` đã được ghi trước đó.
+pub async fn insert(
+    db: impl PgExecutor<'_>,
+    request_id: Uuid,
+    created_by: Uuid,
+    log: &SavedLog,
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar!(
+        "INSERT INTO farm_logs
+             (request_id, created_by, kind, plot_id, done_on, quarantine_days, note)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (request_id) DO NOTHING
+         RETURNING id",
+        request_id,
+        created_by,
+        log.kind as FarmLogKind,
+        log.plot_id,
+        log.done_on,
+        log.quarantine_days,
+        log.note
+    )
+    .fetch_optional(db)
+    .await
+}
+
+pub async fn find_by_request(
+    db: impl PgExecutor<'_>,
+    request_id: Uuid,
+    created_by: Uuid,
+) -> sqlx::Result<Option<SavedLog>> {
+    sqlx::query_as!(
+        SavedLog,
+        r#"SELECT kind AS "kind: FarmLogKind", plot_id, done_on, quarantine_days, note
+           FROM farm_logs WHERE request_id = $1 AND created_by = $2"#,
+        request_id,
+        created_by
+    )
+    .fetch_optional(db)
+    .await
+}
+
+pub async fn list_uses_by_request(
+    db: impl PgExecutor<'_>,
+    request_id: Uuid,
+) -> sqlx::Result<Vec<SupplyUse>> {
+    sqlx::query_as!(
+        SupplyUse,
+        "SELECT m.supply_id, m.quantity
+         FROM stock_movements m
+         JOIN farm_logs l ON l.id = m.farm_log_id
+         WHERE l.request_id = $1
+         ORDER BY m.supply_id",
+        request_id
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Trả về `None` khi không có dòng này, `Some(false)` khi đã hủy từ trước.
+pub async fn cancel(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+    cancelled_by: Uuid,
+) -> sqlx::Result<Option<bool>> {
+    sqlx::query_scalar!(
+        r#"WITH cancelled AS (
+               UPDATE farm_logs SET cancelled_by = $2, cancelled_at = now()
+               WHERE id = $1 AND cancelled_at IS NULL
+               RETURNING id
+           )
+           SELECT EXISTS (SELECT 1 FROM cancelled) AS "is_cancelled_now!"
+           FROM farm_logs WHERE id = $1"#,
+        id,
+        cancelled_by
+    )
+    .fetch_optional(db)
+    .await
+}

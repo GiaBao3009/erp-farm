@@ -140,7 +140,7 @@ async fn cannot_issue_more_than_the_stock(db: PgPool) {
         .await;
 
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(response.body["message"], "Trong kho chỉ còn 1,5 kg");
+    assert_eq!(response.body["message"], "NPK: trong kho chỉ còn 1,5 kg");
     assert_eq!(
         warehouse.overview().await["supplies"][0]["quantity"],
         "1.500"

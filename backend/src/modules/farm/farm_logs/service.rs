@@ -1,0 +1,183 @@
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::{
+    model::{
+        FarmLog, FarmLogFilter, FarmLogInput, FarmLogOptions, FarmLogRow, Quarantine, SavedLog,
+        UsedSupply,
+    },
+    repo,
+};
+use crate::{
+    auth::model::CurrentUser,
+    error::AppError,
+    modules::warehouse::stock::{self, model::SupplyUse},
+    shared::{
+        number::validate_positive,
+        pagination::{Page, PageQuery},
+    },
+};
+
+const MAX_SUPPLIES: usize = 20;
+
+pub async fn list(
+    db: &PgPool,
+    filter: &FarmLogFilter,
+    page: &PageQuery,
+) -> Result<Page<FarmLog>, AppError> {
+    let limit = page.limit();
+    let today = repo::today(db).await?;
+    let rows = repo::list(db, today, filter, limit + 1, page.offset()).await?;
+    let page = Page::from_rows(rows, limit);
+    Ok(Page {
+        items: with_supplies(db, page.items).await?,
+        has_more: page.has_more,
+    })
+}
+
+/// Vài dòng mới nhất cho màn hình Tổng quan, bỏ qua dòng đã hủy.
+pub async fn recent(db: &PgPool, count: usize) -> Result<Vec<FarmLog>, AppError> {
+    let today = repo::today(db).await?;
+    let mut rows = repo::list(db, today, &FarmLogFilter::default(), 50, 0).await?;
+    rows.retain(|row| !row.is_cancelled);
+    rows.truncate(count);
+    with_supplies(db, rows).await
+}
+
+pub async fn quarantines(db: &PgPool) -> Result<Vec<Quarantine>, AppError> {
+    let today = repo::today(db).await?;
+    Ok(repo::list_quarantines(db, today).await?)
+}
+
+async fn with_supplies(db: &PgPool, rows: Vec<FarmLogRow>) -> Result<Vec<FarmLog>, AppError> {
+    let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
+    let mut supplies = repo::list_used_supplies(db, &ids).await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| FarmLog {
+            supplies: supplies
+                .extract_if(.., |supply| supply.farm_log_id == row.id)
+                .map(|supply| UsedSupply {
+                    name: supply.name,
+                    unit: supply.unit,
+                    quantity: supply.quantity,
+                })
+                .collect(),
+            id: row.id,
+            kind: row.kind,
+            plot_name: row.plot_name,
+            hill_name: row.hill_name,
+            done_on: row.done_on,
+            quarantine_until: row.quarantine_until,
+            is_quarantined: row.is_quarantined,
+            note: row.note,
+            created_by_name: row.created_by_name,
+            is_cancelled: row.is_cancelled,
+        })
+        .collect())
+}
+
+pub async fn options(db: &PgPool) -> Result<FarmLogOptions, AppError> {
+    Ok(FarmLogOptions {
+        plots: repo::list_plots(db).await?,
+        supplies: stock::service::list_active(db).await?,
+    })
+}
+
+/// Ghi nhật ký và xuất kho trong cùng một transaction: thiếu hàng thì không ghi gì cả.
+pub async fn create(db: &PgPool, actor: &CurrentUser, input: FarmLogInput) -> Result<(), AppError> {
+    // Bước 1: Validate
+    let request_id = input.request_id;
+    let (log, uses) = validate(input)?;
+    let mut tx = db.begin().await?;
+    if log.done_on > repo::today(&mut *tx).await? {
+        return Err(AppError::validation("Ngày không được sau hôm nay"));
+    }
+
+    // Bước 2: Ghi nhật ký. Trùng request_id thì đối chiếu với dòng đã ghi
+    let inserted = repo::insert(&mut *tx, request_id, actor.id, &log)
+        .await
+        .map_err(|error| {
+            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+        })?;
+    let Some(id) = inserted else {
+        let saved = repo::find_by_request(&mut *tx, request_id, actor.id).await?;
+        let saved_uses = repo::list_uses_by_request(&mut *tx, request_id).await?;
+        return if saved.as_ref() == Some(&log) && saved_uses == uses {
+            Ok(())
+        } else {
+            Err(AppError::Conflict(
+                "Nhật ký này đã được lưu ở lần bấm trước. Quay lại danh sách để xem".into(),
+            ))
+        };
+    };
+
+    // Bước 3: Xuất kho
+    stock::service::issue_for_farm_log(&mut tx, actor, id, (log.plot_id, log.done_on), &uses)
+        .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Hủy dòng ghi sai: giữ lại trên nhật ký, trả hàng về kho.
+pub async fn cancel(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    let is_cancelled_now = repo::cancel(&mut *tx, id, actor.id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if !is_cancelled_now {
+        return Err(AppError::Conflict("Nhật ký này đã hủy rồi".into()));
+    }
+    stock::service::reverse_for_farm_log(&mut tx, actor, id).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+fn validate(input: FarmLogInput) -> Result<(SavedLog, Vec<SupplyUse>), AppError> {
+    let note = input.note.trim();
+    if note.chars().count() > 500 {
+        return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
+    }
+    if let Some(days) = input.quarantine_days {
+        if !input.kind.has_quarantine() {
+            return Err(AppError::validation(
+                "Chỉ phun thuốc và xử lý ra hoa mới có ngày cách ly",
+            ));
+        }
+        stock::service::validate_quarantine_days(days)?;
+    }
+    Ok((
+        SavedLog {
+            kind: input.kind,
+            plot_id: input.plot_id,
+            done_on: input.done_on,
+            quarantine_days: input.quarantine_days,
+            note: note.into(),
+        },
+        validate_uses(input.supplies)?,
+    ))
+}
+
+/// Xếp theo vật tư để hai người ghi cùng lúc khóa kho theo cùng thứ tự.
+fn validate_uses(uses: Vec<SupplyUse>) -> Result<Vec<SupplyUse>, AppError> {
+    if uses.len() > MAX_SUPPLIES {
+        return Err(AppError::validation("Mỗi lần ghi tối đa 20 vật tư"));
+    }
+    let mut uses = uses
+        .into_iter()
+        .map(|supply_use| {
+            Ok(SupplyUse {
+                quantity: validate_positive(supply_use.quantity, 3, "Số lượng")?,
+                ..supply_use
+            })
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    uses.sort_by_key(|supply_use| supply_use.supply_id);
+    if uses
+        .windows(2)
+        .any(|pair| pair[0].supply_id == pair[1].supply_id)
+    {
+        return Err(AppError::validation("Mỗi vật tư chỉ chọn một lần"));
+    }
+    Ok(uses)
+}

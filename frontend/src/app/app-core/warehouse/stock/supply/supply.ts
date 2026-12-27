@@ -1,5 +1,14 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  FormRoot,
+  hidden,
+  max,
+  min,
+  pattern,
+  required,
+} from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
@@ -20,6 +29,7 @@ interface SupplyForm {
   category: SupplyCategory;
   unit: string;
   minQuantity: string;
+  quarantineDays: number | null;
   isActive: boolean;
 }
 
@@ -62,12 +72,18 @@ export class SupplyProcess {
         category: supply?.category ?? 'fertilizer',
         unit: supply?.unit ?? '',
         minQuantity: decimalInputText(supply?.minQuantity ?? null),
+        quarantineDays: supply?.quarantineDays ?? null,
         isActive: supply?.isActive ?? true,
       };
     }),
     (path) => {
       required(path.name, { message: VI.common.required });
       required(path.unit, { message: VI.common.required });
+      hidden(path.quarantineDays, {
+        when: ({ valueOf }) => valueOf(path.category) !== 'pesticide',
+      });
+      min(path.quarantineDays, 1, { message: VI.warehouse.supply.quarantineInvalid });
+      max(path.quarantineDays, 365, { message: VI.warehouse.supply.quarantineInvalid });
       pattern(path.minQuantity, DECIMAL_PATTERN, { message: VI.common.quantityInvalid });
     },
     submission(this.serverError, () => this.save()),
@@ -93,7 +109,11 @@ export class SupplyProcess {
     const value = this.supplyForm().value();
     // Bước 1: Lưu. Mức tối thiểu để trống nghĩa là không báo
     const minQuantity = value.minQuantity.trim() ? parseDecimal(value.minQuantity) : null;
-    await this.stockService.saveSupply(this.id(), { ...value, minQuantity });
+    await this.stockService.saveSupply(this.id(), {
+      ...value,
+      minQuantity,
+      quarantineDays: value.category === 'pesticide' ? value.quarantineDays : null,
+    });
     // Bước 2: Về danh sách
     await this.router.navigateByUrl(LIST_URL);
   }

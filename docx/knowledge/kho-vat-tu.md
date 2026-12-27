@@ -49,6 +49,8 @@ Mỗi phiếu có `request_id`: mất sóng rồi bấm Lưu lại thì không g
 - **Tiền tách thành quyền riêng `warehouse.prices`** ("Kho: giá mua và tổng tiền"), không có màn hình riêng. Không có quyền này thì API trả `null` ở mọi ô tiền và không nhận giá mua. Tổ trưởng chỉ nên có `warehouse.stock`.
 - Quyền Xóa của `warehouse.stock` gồm cả hủy phiếu.
 - Chưa có cách điền giá bù cho phiếu nhập đã ghi. Muốn sửa giá thì hủy phiếu rồi nhập lại.
+- Thuốc có thêm số ngày cách ly (`supplies.quarantine_days`) để nhật ký phun tự điền.
+- Phiếu do Nhật ký canh tác tự tạo thì hủy ở nhật ký, xem `nhat-ky-canh-tac.md`.
 - Vật tư đã nhập kho thì không đổi đơn vị và không xóa được, chỉ ẩn.
 - Tiền trong kho chưa nối với Chi phí.
 - Chưa có kiểm kê. Kho thực tế lệch với app thì ghi phiếu nhập hoặc xuất kèm ghi chú.

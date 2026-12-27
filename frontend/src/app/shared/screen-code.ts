@@ -3,6 +3,7 @@
 export type ScreenCode =
   | 'overview.dashboard'
   | 'farm.plots'
+  | 'farm.farm-logs'
   | 'weather.forecast'
   | 'warehouse.stock'
   // Không có màn hình riêng: thấy và ghi được giá mua trong kho

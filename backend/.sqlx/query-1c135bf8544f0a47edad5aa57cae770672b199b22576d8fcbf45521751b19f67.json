@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind AS \"kind: FarmLogKind\", plot_id, done_on, quarantine_days, note\n           FROM farm_logs WHERE request_id = $1 AND created_by = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "plot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "plot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "done_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "done_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "quarantine_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "quarantine_days"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "1c135bf8544f0a47edad5aa57cae770672b199b22576d8fcbf45521751b19f67"
+}

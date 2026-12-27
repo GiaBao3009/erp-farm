@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH cancelled AS (\n               UPDATE farm_logs SET cancelled_by = $2, cancelled_at = now()\n               WHERE id = $1 AND cancelled_at IS NULL\n               RETURNING id\n           )\n           SELECT EXISTS (SELECT 1 FROM cancelled) AS \"is_cancelled_now!\"\n           FROM farm_logs WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_cancelled_now!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d0be0451865b7a624f2dfd7d79971b86ba1e88e8d676314b6ea2c643494179d4"
+}

@@ -1,0 +1,51 @@
+// Nhóm ô nhập có tên chung
+.group {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    float: none;
+    margin-bottom: 0.375rem;
+    font-size: inherit;
+    font-weight: 600;
+  }
+}
+
+.group__add {
+  justify-self: start;
+}
+
+// Điện thoại: tên một hàng, số lượng và nút Bỏ hàng dưới
+.supply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-bg);
+}
+
+.supply__name {
+  grid-column: 1 / -1;
+}
+
+.supply__remove {
+  // Thẳng hàng với ô nhập, chừa chỗ cho nhãn ở trên
+  margin-top: 1.875rem;
+}
+
+@media (min-width: 48rem) {
+  .supply {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  }
+
+  .supply__name {
+    grid-column: auto;
+  }
+}

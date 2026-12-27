@@ -34,7 +34,10 @@ export const MENU: readonly MenuArea[] = [
     icon: 'farm',
     title: VI.nav.farm,
     link: '/farm',
-    modules: [{ link: '/farm/plots', screenCode: 'farm.plots' }],
+    modules: [
+      { link: '/farm/plots', title: VI.farm.tab, screenCode: 'farm.plots' },
+      { link: '/farm/farm-logs', title: VI.farmLogs.title, screenCode: 'farm.farm-logs' },
+    ],
   },
   {
     icon: 'weather',

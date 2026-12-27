@@ -10,6 +10,7 @@ export const ADMIN = {
   permissions: {
     'overview.dashboard': ALL,
     'farm.plots': ALL,
+    'farm.farm-logs': ALL,
     'weather.forecast': ALL,
     'warehouse.stock': ALL,
     'warehouse.prices': ALL,
@@ -38,6 +39,7 @@ export const EMPTY_DASHBOARD = {
     })),
   },
   payroll: { unpricedCount: 0, unpaidCount: 0 },
+  farming: { recentLogs: [] as object[], quarantines: [] as object[] },
   lowSupplies: [] as object[],
 };
 
@@ -51,6 +53,12 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   );
   // Danh sách rỗng mặc định, test nào cần dữ liệu thì khai báo lại sau hàm này
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/farm/farm-logs?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
+  await page.route('**/api/farm/farm-logs/options', (route) =>
+    route.fulfill({ json: { plots: [], supplies: [] } }),
+  );
   await page.route('**/api/warehouse/stock', (route) =>
     route.fulfill({
       json: {

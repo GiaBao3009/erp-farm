@@ -13,6 +13,8 @@ export interface SupplyInput {
   unit: string;
   // null là không báo sắp hết
   minQuantity: string | null;
+  // Theo nhãn, chỉ có ở thuốc
+  quarantineDays: number | null;
   isActive: boolean;
 }
 
@@ -71,6 +73,8 @@ export interface Movement {
   note: string;
   createdByName: string;
   isReversed: boolean;
+  // Do nhật ký canh tác tự tạo, chỉ hủy được ở nhật ký
+  isFromFarmLog: boolean;
 }
 
 export interface MovementPage {

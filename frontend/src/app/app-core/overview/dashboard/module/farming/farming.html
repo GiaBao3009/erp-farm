@@ -1,0 +1,48 @@
+<!-- Tên khối, lối sang nhật ký -->
+<header class="header">
+  <h2>
+    {{ text.title }}
+  </h2>
+  <a class="open" routerLink="/farm/farm-logs">
+    {{ text.open }}
+    <app-icon name="next" />
+  </a>
+</header>
+
+<!-- Đồi đang cách ly thuốc -->
+@if (farming().quarantines.length > 0) {
+  <ul class="list quarantines">
+    @for (item of farming().quarantines; track item.plotId) {
+      <li>
+        <strong> {{ item.hillName }}, {{ item.plotName }} </strong>
+        <p>{{ text.quarantine }}, {{ text.until }} {{ shortDate(item.until) }}</p>
+      </li>
+    }
+  </ul>
+}
+
+<!-- Nhật ký mới nhất: việc, đồi, vật tư đã dùng, ngày -->
+<ul class="list logs">
+  @for (log of farming().recentLogs; track log.id) {
+    <li>
+      <div class="logs__info">
+        <strong>
+          {{ kinds[log.kind] }}
+        </strong>
+        <p class="hint">
+          {{ log.hillName }}, {{ log.plotName }}
+          @for (supply of log.supplies; track $index) {
+            · {{ supply.name }} {{ supply.quantity | quantity }} {{ supply.unit }}
+          }
+        </p>
+      </div>
+      <span class="hint">
+        {{ shortDate(log.doneOn) }}
+      </span>
+    </li>
+  } @empty {
+    <li class="hint">
+      {{ text.empty }}
+    </li>
+  }
+</ul>

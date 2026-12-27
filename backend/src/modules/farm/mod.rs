@@ -1,3 +1,4 @@
+pub mod farm_logs;
 pub mod plots;
 
 use axum::Router;
@@ -5,5 +6,7 @@ use axum::Router;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
-    Router::new().merge(plots::router())
+    Router::new()
+        .merge(farm_logs::router())
+        .merge(plots::router())
 }

@@ -70,6 +70,8 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     ...SCREENS.map(({ path }) => path),
     '/farm/plots/process',
     '/farm/plots/hill',
+    '/farm/farm-logs/get-list',
+    '/farm/farm-logs/process',
     '/warehouse/stock/supply',
     '/warehouse/stock/receive',
     '/warehouse/stock/issue',

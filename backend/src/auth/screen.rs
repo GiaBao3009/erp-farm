@@ -21,6 +21,7 @@ pub struct Screen {
 const VIEW_ONLY: &[Action] = &[Action::View];
 const NO_CREATE_DELETE: &[Action] = &[Action::View, Action::Update];
 const NO_DELETE: &[Action] = &[Action::View, Action::Create, Action::Update];
+const NO_UPDATE: &[Action] = &[Action::View, Action::Create, Action::Delete];
 const ALL: &[Action] = &[Action::View, Action::Create, Action::Update, Action::Delete];
 
 const fn screen(code: &'static str, actions: &'static [Action]) -> Screen {
@@ -29,6 +30,8 @@ const fn screen(code: &'static str, actions: &'static [Action]) -> Screen {
 
 pub const OVERVIEW_DASHBOARD: Screen = screen("overview.dashboard", VIEW_ONLY);
 pub const FARM_PLOTS: Screen = screen("farm.plots", ALL);
+/// Quyền Thêm gồm cả tự trừ kho, quyền Xóa gồm cả trả hàng lại kho.
+pub const FARM_FARM_LOGS: Screen = screen("farm.farm-logs", NO_UPDATE);
 pub const WEATHER_FORECAST: Screen = screen("weather.forecast", VIEW_ONLY);
 /// Kho vật tư. Không có quyền `WAREHOUSE_PRICES` thì API không trả về tiền. Quyền Xóa gồm cả hủy phiếu nhập, xuất.
 pub const WAREHOUSE_STOCK: Screen = screen("warehouse.stock", ALL);
@@ -46,6 +49,7 @@ pub const SETTINGS_PERMISSION_GROUPS: Screen = screen("settings.permission-group
 pub const SCREENS: &[Screen] = &[
     OVERVIEW_DASHBOARD,
     FARM_PLOTS,
+    FARM_FARM_LOGS,
     WEATHER_FORECAST,
     WAREHOUSE_STOCK,
     WAREHOUSE_PRICES,

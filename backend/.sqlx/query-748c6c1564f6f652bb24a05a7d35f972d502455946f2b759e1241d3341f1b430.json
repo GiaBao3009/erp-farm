@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, category AS \"category: SupplyCategory\", unit, min_quantity, is_active,\n                  quantity\n           FROM supplies\n           ORDER BY is_active DESC, lower(name), id\n           LIMIT 2000",
+  "query": "SELECT id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                  quarantine_days, is_active, quantity\n           FROM supplies WHERE id = $1 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "quarantine_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "quarantine_days"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "quantity",
         "type_info": "Numeric",
         "origin": {
@@ -82,7 +93,9 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
@@ -90,9 +103,10 @@
       false,
       false,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "386a6afec72c424e8ca80cb6715b834fb3f82d4d6a8ca1d08004626a848c8aff"
+  "hash": "748c6c1564f6f652bb24a05a7d35f972d502455946f2b759e1241d3341f1b430"
 }

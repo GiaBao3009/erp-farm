@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE supplies\n           SET name = $2, category = $3, unit = $4, min_quantity = $5, is_active = $6,\n               updated_at = now()\n           WHERE id = $1\n           RETURNING id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                     is_active, quantity",
+  "query": "INSERT INTO supplies (name, category, unit, min_quantity, is_active, quarantine_days)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                     quarantine_days, is_active, quantity",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "quarantine_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "quarantine_days"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "quantity",
         "type_info": "Numeric",
         "origin": {
@@ -83,12 +94,12 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Text",
         "Text",
         "Text",
         "Numeric",
-        "Bool"
+        "Bool",
+        "Int4"
       ]
     },
     "nullable": [
@@ -97,9 +108,10 @@
       false,
       false,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "46a349776733c2bad437eba1589e87095b8d6899eabdc63586a776c93aa22d94"
+  "hash": "e8de78972715cc413b5925be31268346c7e6e4ad8d1fda1534fefbbf283337d8"
 }

@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.kind AS \"kind: FarmLogKind\", p.name AS plot_name, h.name AS hill_name,\n                  l.done_on, l.done_on + l.quarantine_days AS quarantine_until,\n                  COALESCE(l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1, FALSE)\n                      AS \"is_quarantined!\",\n                  l.note, u.full_name AS created_by_name,\n                  l.cancelled_at IS NOT NULL AS \"is_cancelled!\"\n           FROM farm_logs l\n           JOIN plots p ON p.id = l.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           JOIN users u ON u.id = l.created_by\n           WHERE $2::uuid IS NULL OR l.plot_id = $2\n           ORDER BY l.done_on DESC, l.id DESC\n           LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "plot_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "done_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "done_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quarantine_until",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_quarantined!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "is_cancelled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "19754b8ffe7a517450c8f23fefa981fc59b7237855e6b76a5d0fa7918d90562a"
+}

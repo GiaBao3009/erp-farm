@@ -12,4 +12,10 @@ export const farmRoutes: Routes = [
     canActivate: [screenGuard],
     loadChildren: () => import('./plots/plots.routes').then((m) => m.plotsRoutes),
   },
+  {
+    path: 'farm-logs',
+    data: { screenCode: 'farm.farm-logs' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./farm-logs/farm-logs.routes').then((m) => m.farmLogsRoutes),
+  },
 ];

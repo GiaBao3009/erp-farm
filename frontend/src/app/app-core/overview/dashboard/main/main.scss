@@ -96,12 +96,16 @@ h1 {
     flex: 2;
   }
 
-  // Có thêm khối vật tư sắp hết thì biểu đồ chiếm hàng trên, hai khối kia ở hàng dưới
-  .bottom:has(.low) {
+  // Có từ 3 khối thì biểu đồ chiếm hàng trên, các khối kia ở hàng dưới
+  .bottom:has(> :nth-child(3)) {
     flex-wrap: wrap;
-  }
 
-  .bottom:has(.low) > .chart {
-    flex-basis: 100%;
+    > * {
+      flex: 1 1 16rem;
+    }
+
+    > .chart {
+      flex-basis: 100%;
+    }
   }
 }

@@ -1,13 +1,15 @@
 use std::collections::HashMap;
 
 use chrono::NaiveDate;
+use rust_decimal::Decimal;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
     model::{
         IssueInput, Movement, MovementKind, MovementRecord, PlotOption, ReceiptInput,
-        StockOverview, StockValue, Supply, SupplyInput, SupplyStock, SupplyValue,
+        StockOverview, StockValue, Supply, SupplyCategory, SupplyInput, SupplyStock, SupplyUse,
+        SupplyValue,
     },
     repo,
 };
@@ -208,17 +210,73 @@ pub async fn issue(db: &PgPool, actor: &CurrentUser, input: IssueInput) -> Resul
     // Bước 2: Khóa số còn lại, ghi sổ, đủ hàng thì trừ
     let supply = lock_supply(&mut tx, movement.supply_id).await?;
     if insert_once(&mut tx, actor, input.request_id, &movement).await? {
-        if supply.quantity < movement.quantity {
-            return Err(AppError::validation(format!(
-                "Trong kho chỉ còn {} {}",
-                supply.quantity.normalize().to_string().replace('.', ","),
-                supply.unit
-            )));
-        }
-        repo::change_quantity(&mut *tx, movement.supply_id, -movement.quantity).await?;
+        take(&mut tx, &supply, movement.quantity).await?;
     }
     tx.commit().await?;
     Ok(())
+}
+
+/// Xuất kho cho một dòng nhật ký canh tác, trong transaction của nhật ký.
+/// `uses` đã được kiểm tra và xếp theo vật tư, để hai người ghi cùng lúc khóa theo cùng thứ tự.
+pub async fn issue_for_farm_log(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    farm_log_id: Uuid,
+    (plot_id, done_on): (Uuid, NaiveDate),
+    uses: &[SupplyUse],
+) -> Result<(), AppError> {
+    for supply_use in uses {
+        let movement = MovementRecord {
+            supply_id: supply_use.supply_id,
+            kind: MovementKind::Issue,
+            quantity: supply_use.quantity,
+            unit_price: None,
+            moved_on: done_on,
+            plot_id: Some(plot_id),
+            note: String::new(),
+        };
+        let supply = lock_supply(connection, movement.supply_id).await?;
+        repo::insert_farm_log_issue(&mut *connection, farm_log_id, actor.id, &movement).await?;
+        take(connection, &supply, movement.quantity).await?;
+    }
+    Ok(())
+}
+
+/// Trả hàng lại kho khi hủy một dòng nhật ký canh tác.
+pub async fn reverse_for_farm_log(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    farm_log_id: Uuid,
+) -> Result<(), AppError> {
+    for id in repo::list_farm_log_issues(&mut *connection, farm_log_id).await? {
+        reverse_movement(connection, actor, id).await?;
+    }
+    Ok(())
+}
+
+/// Bớt số còn lại. Vật tư phải được khóa trước.
+async fn take(
+    connection: &mut PgConnection,
+    supply: &Supply,
+    quantity: Decimal,
+) -> Result<(), AppError> {
+    if supply.quantity < quantity {
+        return Err(AppError::validation(format!(
+            "{}: trong kho chỉ còn {} {}",
+            supply.name,
+            supply.quantity.normalize().to_string().replace('.', ","),
+            supply.unit
+        )));
+    }
+    repo::change_quantity(connection, supply.id, -quantity).await?;
+    Ok(())
+}
+
+/// Vật tư đang dùng, để chọn khi ghi nhật ký canh tác. Không có tiền.
+pub async fn list_active(db: &PgPool) -> Result<Vec<Supply>, AppError> {
+    let mut supplies = repo::list_supplies(db).await?;
+    supplies.retain(|supply| supply.is_active);
+    Ok(supplies)
 }
 
 pub async fn list_movements(
@@ -238,16 +296,34 @@ pub async fn list_movements(
 
 /// Hủy phiếu ghi sai: giữ dòng cũ, thêm dòng đảo và trả lại số trong kho.
 pub async fn reverse(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
-    // Bước 1: Lấy phiếu và khóa số còn lại
     let mut tx = db.begin().await?;
-    let movement = repo::find_movement(&mut *tx, id)
+    if repo::find_movement(&mut *tx, id).await?.is_none() {
+        return Err(AppError::NotFound);
+    }
+    if repo::is_from_farm_log(&mut *tx, id).await? {
+        return Err(AppError::Conflict(
+            "Phiếu này do nhật ký canh tác tạo. Hãy hủy ở Nhật ký canh tác".into(),
+        ));
+    }
+    reverse_movement(&mut tx, actor, id).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn reverse_movement(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    id: Uuid,
+) -> Result<(), AppError> {
+    // Bước 1: Lấy phiếu và khóa số còn lại
+    let movement = repo::find_movement(&mut *connection, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let supply = lock_supply(&mut tx, movement.supply_id).await?;
+    let supply = lock_supply(connection, movement.supply_id).await?;
 
     // Bước 2: Ghi dòng đảo, mỗi phiếu chỉ hủy được một lần
-    let today = repo::today(&mut *tx).await?;
-    repo::insert_reversal(&mut *tx, id, &movement, today, actor.id)
+    let today = repo::today(&mut *connection).await?;
+    repo::insert_reversal(&mut *connection, id, &movement, today, actor.id)
         .await
         .map_err(|error| AppError::on_unique(error, "Phiếu này đã hủy rồi"))?;
 
@@ -260,8 +336,7 @@ pub async fn reverse(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), A
         MovementKind::Issue => movement.quantity,
         MovementKind::Reversal => return Err(AppError::NotFound),
     };
-    repo::change_quantity(&mut *tx, movement.supply_id, change).await?;
-    tx.commit().await?;
+    repo::change_quantity(&mut *connection, movement.supply_id, change).await?;
     Ok(())
 }
 
@@ -305,6 +380,12 @@ async fn validate_moved_on(connection: &mut PgConnection, date: NaiveDate) -> Re
 }
 
 fn validate_supply(input: SupplyInput) -> Result<SupplyInput, AppError> {
+    if let Some(days) = input.quarantine_days {
+        if input.category != SupplyCategory::Pesticide {
+            return Err(AppError::validation("Chỉ thuốc mới có số ngày cách ly"));
+        }
+        validate_quarantine_days(days)?;
+    }
     Ok(SupplyInput {
         name: validate_text(&input.name, 100, "Tên vật tư")?,
         unit: validate_text(&input.unit, 20, "Đơn vị")?,
@@ -314,6 +395,13 @@ fn validate_supply(input: SupplyInput) -> Result<SupplyInput, AppError> {
             .transpose()?,
         ..input
     })
+}
+
+pub fn validate_quarantine_days(days: i32) -> Result<(), AppError> {
+    if !(1..=365).contains(&days) {
+        return Err(AppError::validation("Số ngày cách ly phải từ 1 đến 365"));
+    }
+    Ok(())
 }
 
 fn validate_text(text: &str, max: usize, label: &str) -> Result<String, AppError> {

@@ -70,6 +70,11 @@
             }
             · {{ text.ledger.by }}: {{ movement.createdByName }}
           </p>
+          @if (movement.isFromFarmLog) {
+            <p class="hint">
+              {{ text.ledger.fromFarmLog }}
+            </p>
+          }
           @if (movement.note) {
             <p class="hint">
               {{ movement.note }}
@@ -89,7 +94,7 @@
         </p>
 
         <!-- Hủy phiếu ghi sai, có hỏi lại -->
-        @if (canReverse() && !movement.isReversed) {
+        @if (canReverse() && !movement.isReversed && !movement.isFromFarmLog) {
           <div class="movement__actions actions">
             @if (confirmingId() === movement.id) {
               <p>

@@ -12,6 +12,7 @@ const NPK = {
   isActive: true,
   quantity: '70.500',
   isLow: true,
+  quarantineDays: null,
   value: '1080000',
   hasUnpriced: false,
 };
@@ -46,6 +47,7 @@ const ISSUE = {
   note: '',
   createdByName: 'Quản trị',
   isReversed: false,
+  isFromFarmLog: false,
 };
 
 async function mockStock(page: Page, stock: object = STOCK): Promise<void> {
@@ -106,6 +108,7 @@ test('thêm vật tư', async ({ page }) => {
     name: 'Dầu diesel',
     category: 'other',
     unit: 'lít',
+    quarantineDays: null,
     minQuantity: null,
     isActive: true,
   });
