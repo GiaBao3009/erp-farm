@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "AI Workflow – Claude / Codex / Antigravity",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "output": "docx/archify/ai-workflow.html"
+  },
+  "lanes": [
+    { "id": "dev", "label": "Dev" },
+    { "id": "agent", "label": "AI Agent" },
+    { "id": "verify", "label": "Kiểm thử" },
+    { "id": "docs", "label": "docx/ – bộ nhớ chung" }
+  ],
+  "phases": [
+    { "id": "start", "label": "Bắt đầu phiên", "fromCol": 0, "toCol": 1 },
+    { "id": "build", "label": "Code + debug", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "finish", "label": "Kiểm tra + bàn giao", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["task", "context", "code", "playwright", "browser", "update", "done"],
+  "nodes": [
+    { "id": "task", "lane": "dev", "col": 0, "type": "external", "label": "Giao task", "sublabel": "Dev / user" },
+    { "id": "context", "lane": "agent", "col": 1, "type": "backend", "label": "Đọc ngữ cảnh", "sublabel": "AGENTS.md + handoff" },
+    { "id": "memory", "lane": "docs", "col": 1, "type": "database", "label": "README + handoff", "sublabel": "mục lục, trạng thái" },
+    { "id": "code", "lane": "agent", "col": 2, "type": "backend", "label": "Code theo rule", "sublabel": ".agents/rules + skills", "tag": "FE module chuẩn" },
+    { "id": "debug", "lane": "agent", "col": 3, "type": "security", "label": "Skill debug", "sublabel": "tìm nguyên nhân gốc", "tag": "ghi docx/debug" },
+    { "id": "playwright", "lane": "verify", "col": 3, "type": "messagebus", "label": "Playwright", "sublabel": "test e2e tự động", "tag": "cổng bắt buộc" },
+    { "id": "browser", "lane": "verify", "col": 4, "type": "frontend", "label": "Browser agent", "sublabel": "kiểm tra trực quan", "tag": "khi đổi UI lớn" },
+    { "id": "update", "lane": "docs", "col": 5, "type": "database", "label": "Cập nhật docx", "sublabel": "knowledge + archify" },
+    { "id": "done", "lane": "dev", "col": 5, "type": "external", "label": "Báo XONG", "sublabel": "đủ Definition of Done" }
+  ],
+  "edges": [
+    { "id": "task-context", "from": "task", "to": "context", "label": "bắt đầu" },
+    { "id": "memory-context", "from": "memory", "to": "context", "label": "ngữ cảnh", "variant": "dashed" },
+    { "id": "context-code", "from": "context", "to": "code", "variant": "emphasis" },
+    { "id": "code-playwright", "from": "code", "to": "playwright", "label": "chạy test", "variant": "emphasis" },
+    { "id": "playwright-debug", "from": "playwright", "to": "debug", "label": "fail", "variant": "security", "role": "error" },
+    { "id": "debug-code", "from": "debug", "to": "code", "label": "sửa + test regression", "role": "return" },
+    { "id": "playwright-browser", "from": "playwright", "to": "browser", "label": "pass", "variant": "emphasis" },
+    { "id": "browser-update", "from": "browser", "to": "update", "label": "UI ổn" },
+    { "id": "update-done", "from": "update", "to": "done", "label": "handoff", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Một nguồn rule cho mọi agent",
+      "items": [
+        "Antigravity + Codex đọc AGENTS.md; Claude đọc CLAUDE.md → @AGENTS.md",
+        ".claude/skills và .codex/skills là junction trỏ về .agents/skills"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Test 2 tầng",
+      "items": [
+        "Playwright: ổn định, chạy lại được, là cổng CI",
+        "Browser agent: nhìn UI như người thật, không thay Playwright"
+      ]
+    }
+  ]
+}

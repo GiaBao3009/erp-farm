@@ -1,0 +1,37 @@
+# Mục lục `docx/`
+
+> Agent: đọc file này trước, rồi **chỉ mở file liên quan tới task**. Thêm/xóa file trong `docx/` thì cập nhật bảng dưới.
+
+## Chung
+
+| File | Nội dung | Đọc khi |
+|---|---|---|
+| [handoff.md](handoff.md) | Trạng thái hiện tại, việc tiếp theo, vướng mắc | **Luôn đọc đầu mỗi phiên** |
+
+## `knowledge/`: kiến thức dự án
+
+| File | Nội dung | Đọc khi |
+|---|---|---|
+| [knowledge/ke-hoach-san-pham.md](knowledge/ke-hoach-san-pham.md) | Nghiệp vụ, vai trò, dữ liệu, thứ tự làm, điểm chờ Hy chốt | **Trước khi làm bất kỳ tính năng nào** |
+| [knowledge/frontend-khung.md](knowledge/frontend-khung.md) | Khung FE: menu, chữ, màu, khối giao diện dùng chung, 3 cỡ màn hình, PWA, proxy | Thêm màn hình, sửa giao diện chung |
+| [knowledge/backend-khung.md](knowledge/backend-khung.md) | Khung BE: cấu hình, DB dev, lỗi, API kiểm tra | Thêm module BE, chạy BE, deploy |
+| [knowledge/dang-nhap-phan-quyen.md](knowledge/dang-nhap-phan-quyen.md) | Đăng nhập, phiên, nhóm quyền, `x-screen-code` | Thêm màn hình/API, sửa quyền |
+| [knowledge/danh-sach-ngay.md](knowledge/danh-sach-ngay.md) | Danh sách người làm mỗi ngày, giờ vào và về, lưu tạm khi mất sóng | Sửa Chấm công, làm lưu tạm cho màn hình khác |
+| [knowledge/viec-khoan.md](knowledge/viec-khoan.md) | Tiền khoán từng người: công thức, trễ hạn, trừ tiền, trạng thái | Sửa Tiền khoán, làm Chi phí |
+| [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô, luật ẩn thay vì xóa | Sửa màn hình Vườn, thêm bảng nối tới lô |
+| [knowledge/ai-workflow.md](knowledge/ai-workflow.md) | Cấu trúc `.agents/`, cách Claude/Codex/Antigravity dùng chung rule/skill, quy trình docx/test/debug/archify | Sửa rule/skill, thêm agent mới, onboard dev |
+| [knowledge/_TEMPLATE.md](knowledge/_TEMPLATE.md) | Mẫu tài liệu feature/module | Viết tài liệu mới |
+
+## `debug/`: nhật ký bug
+
+| File | Lỗi | Ngày |
+|---|---|---|
+| [debug/_TEMPLATE.md](debug/_TEMPLATE.md) | Mẫu ghi bug | — |
+| [debug/2026-12-27-loi-may-chu-chan-gui-lai-form.md](debug/2026-12-27-loi-may-chu-chan-gui-lai-form.md) | Mất sóng một lần thì bấm Lưu lại không gửi | 2026-12-27 |
+
+## `archify/`: sơ đồ
+
+| File | Sơ đồ | Liên quan |
+|---|---|---|
+| [archify/ai-workflow.svg](archify/ai-workflow.svg) · [HTML](archify/ai-workflow.html) | Luồng AI workflow: rule → skill → code → test → docx | `knowledge/ai-workflow.md` |
+| [archify/viec-khoan.html](archify/viec-khoan.html) | Trạng thái việc khoán: chưa xong, chưa thanh toán, đã thanh toán | `knowledge/viec-khoan.md` |

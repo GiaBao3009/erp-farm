@@ -1,0 +1,62 @@
+# Handoff
+
+> Cập nhật cuối mỗi phiên/task. Agent tiếp theo (Claude / Codex / Antigravity) đọc file này đầu tiên.
+
+**Cập nhật:** 2026-12-27 · **Bởi:** Claude
+
+## Đang làm
+
+- Vừa làm lại giao diện mọi màn hình theo mẫu Hy gửi: web trước, có bố cục riêng cho máy tính, máy tính bảng, điện thoại, màu cây cỏ (`knowledge/frontend-khung.md` mục 5). **Chờ Hy xem.**
+- **Không làm thêm phần tính tiền.** Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
+- Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
+
+## Đã xong
+
+- AI workflow chuyển sang Angular 22 + Rust (Axum + SQLx) + PostgreSQL: rule, skill, script tạo module FE/BE.
+- Ghi kế hoạch sản phẩm vào `knowledge/ke-hoach-san-pham.md`, xóa skill `zalo-mini-app`.
+- Khung `frontend/`: 6 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Tổng quan, Thời tiết, Chi phí mới có trạng thái rỗng.
+- Khung `backend/` + PostgreSQL 18 trong Docker (cổng 5433), API `/api/health`, khối "Kết nối máy chủ" ở màn Cài đặt. `sqlx-cli` đã cài.
+- Đăng nhập SĐT, đổi/đặt lại mật khẩu, module `settings/users`, `settings/permission-groups`, `x-screen-code`, nhật ký `audit_logs`. Xem `knowledge/dang-nhap-phan-quyen.md`.
+- `farm/plots`, `labor/attendance`, `labor/work-orders`, cả FE lẫn BE. Xem `knowledge/doi-va-lo.md`, `knowledge/danh-sach-ngay.md`, `knowledge/viec-khoan.md`.
+- Bỏ đăng nhập Google/Facebook theo ý Hy.
+- Sửa lỗi form không gửi lại được sau khi mất sóng, xem `debug/`.
+
+## Việc tiếp theo
+
+1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
+2. Hỏi Hy làm gì tiếp: Ghi chi phí có tính tiền nên đang vướng ý "tính tiền để người khác làm". Nhật ký canh tác và lịch việc thì không vướng.
+3. Đi tiếp theo mục 7 của kế hoạch.
+
+## Vướng mắc / cần user quyết
+
+- Xem mục 9 của `knowledge/ke-hoach-san-pham.md`.
+- Cấp quyền cho tổ trưởng thì chỉ tick "Chấm công: danh sách ngày". Tick "Chấm công: tiền khoán" là thấy tiền và trả tiền được.
+- Hỏi Hy cho xóa 2 cột cũ không dùng nữa trong `work_orders`: `leader_id`, `worker_count`.
+- Hy cần nhập tên thật và diện tích của 5 đồi.
+- Sơ đồ `archify/ai-workflow` vẽ từ trước khi có rule/skill BE, chưa vẽ lại.
+
+## Git
+
+Repo: https://github.com/GiaBao3009/erp-farm (công khai, nên không ghi mật khẩu, số điện thoại thật, số tiền thật vào code hay tài liệu). Nhánh chính là `main`.
+
+## Lệnh hữu ích
+
+```powershell
+# Bật database (Docker Desktop phải đang chạy)
+docker compose up -d --wait
+
+# Chạy BE: http://127.0.0.1:8080/api/health (máy mới thì copy .env.example thành .env)
+cd backend; cargo run
+
+# Chạy FE, mở terminal khác: http://localhost:4200
+cd frontend; npm install; npm start
+
+# Kiểm tra FE
+npm run build; npx ng test --watch=false; npm run e2e
+
+# Kiểm tra BE: các lệnh ở mục 7 của .agents/rules/be-module-structure.md
+
+# Tạo lại junction nếu clone repo ở máy mới (chạy ở gốc repo)
+cmd /c mklink /J .claude\skills .agents\skills
+cmd /c mklink /J .codex\skills .agents\skills
+```

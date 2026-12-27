@@ -1,0 +1,100 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Trạng thái việc khoán của một người",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "output": "docx/archify/viec-khoan.html"
+  },
+  "mainPath": [
+    "in_progress",
+    "done",
+    "paid"
+  ],
+  "states": [
+    {
+      "id": "in_progress",
+      "type": "active",
+      "label": "Chưa xong",
+      "sublabel": "in_progress",
+      "tag": "sửa được",
+      "step": "01"
+    },
+    {
+      "id": "done",
+      "type": "waiting",
+      "label": "Chưa thanh toán",
+      "sublabel": "done",
+      "tag": "sửa được",
+      "step": "02"
+    },
+    {
+      "id": "paid",
+      "type": "success",
+      "label": "Đã thanh toán",
+      "sublabel": "paid",
+      "tag": "khóa",
+      "step": "03"
+    },
+    {
+      "id": "deleted",
+      "type": "neutral",
+      "label": "Đã xóa",
+      "sublabel": "còn trong nhật ký",
+      "tag": "kết thúc"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "finish",
+      "from": "in_progress",
+      "to": "done",
+      "label": "Đánh dấu xong"
+    },
+    {
+      "id": "pay",
+      "from": "done",
+      "to": "paid",
+      "label": "Trả tiền"
+    },
+    {
+      "id": "reopen",
+      "from": "done",
+      "to": "in_progress",
+      "label": "Làm tiếp"
+    },
+    {
+      "id": "delete-open",
+      "from": "in_progress",
+      "to": "deleted",
+      "label": "Xóa"
+    },
+    {
+      "id": "delete-done",
+      "from": "done",
+      "to": "deleted",
+      "label": "Xóa"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Ai làm gì",
+      "items": [
+        "Tổ trưởng nhập người và việc, không thấy tiền",
+        "Giám đốc điền tiền cho từng người",
+        "Còn hạn thì hôm sau tự có trong danh sách"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Trả tiền",
+      "items": [
+        "Phải xong và có tiền thì mới trả được",
+        "Trễ hạn: giám đốc tự nhập số trừ và lý do",
+        "Trả rồi thì không sửa, không xóa"
+      ]
+    }
+  ]
+}
