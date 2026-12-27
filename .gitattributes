@@ -1,0 +1,2 @@
+# Mọi máy đều xuống dòng kiểu LF, để Prettier và checksum migration không báo lệch
+* text=auto eol=lf

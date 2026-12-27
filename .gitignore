@@ -1,0 +1,36 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependencies & env
+node_modules/
+.env
+.env.local
+
+# Production build
+dist/
+target/
+www/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Archify temp & 3rd-party skill runtime (cai lai qua: npx skills add tt-a1i/archify -g)
+.archify/
+.agents/skills/archify/
+docx/archify/*.finalize.json
+docx/archify/*.finalize-summary.json
+docx/archify/*.browser-check.json
+docx/archify/*.delivery.json
+
+# Junctions tro ve .agents/skills
+.claude/skills
+.codex/skills
+
+# Misc
+.DS_Store
+Thumbs.db
