@@ -39,7 +39,6 @@ export const EMPTY_DASHBOARD = {
     })),
   },
   payroll: { unpricedCount: 0, unpaidCount: 0 },
-  farming: { recentLogs: [] as object[], quarantines: [] as object[] },
   lowSupplies: [] as object[],
 };
 

@@ -2,22 +2,20 @@ use chrono::TimeDelta;
 use sqlx::PgPool;
 
 use super::{
-    model::{Dashboard, FarmingSummary, LaborSummary},
+    model::{Dashboard, LaborSummary},
     repo,
 };
 use crate::{
     auth::{
         model::CurrentUser,
-        screen::{Action, FARM_FARM_LOGS, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
+        screen::{Action, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
     },
     error::AppError,
-    modules::{farm::farm_logs, labor::attendance, warehouse::stock},
+    modules::{labor::attendance, warehouse::stock},
 };
 
 /// Biểu đồ số người: hôm nay và 13 ngày trước
 const CHART_DAYS: i64 = 14;
-/// Số dòng nhật ký canh tác hiện trên Tổng quan
-const RECENT_LOGS: usize = 5;
 
 pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError> {
     let can_view = |code| actor.permissions.allows(code, Action::View);
@@ -37,14 +35,6 @@ pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError
     } else {
         None
     };
-    let farming = if can_view(FARM_FARM_LOGS.code) {
-        Some(FarmingSummary {
-            recent_logs: farm_logs::service::recent(db, RECENT_LOGS).await?,
-            quarantines: farm_logs::service::quarantines(db).await?,
-        })
-    } else {
-        None
-    };
     let low_supplies = if can_view(WAREHOUSE_STOCK.code) {
         Some(stock::service::list_low(db).await?)
     } else {
@@ -56,7 +46,6 @@ pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError
         hills: repo::list_hills(db).await?,
         labor,
         payroll,
-        farming,
         low_supplies,
     })
 }

@@ -1,11 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { ADMIN } from './session';
+import { ADMIN, mockSession } from './session';
 
 const UNAUTHORIZED = { status: 401, json: { code: 'UNAUTHORIZED', message: 'Bạn cần đăng nhập' } };
 
 test('chưa đăng nhập thì về trang đăng nhập, sai rồi đúng thì vào được', async ({ page }) => {
+  // Màn hình mở ra sau đăng nhập cũng dùng dữ liệu giả lập
+  await mockSession(page);
   await page.route('**/api/auth/me', (route) => route.fulfill(UNAUTHORIZED));
   await page.route('**/api/auth/login', (route) =>
     route.request().postDataJSON().password === 'dung-mat-khau'
@@ -34,6 +36,8 @@ test('chưa đăng nhập thì về trang đăng nhập, sai rồi đúng thì v
 });
 
 test('mật khẩu tạm thì phải đổi trước khi vào app', async ({ page }) => {
+  // Màn hình mở ra sau đăng nhập cũng dùng dữ liệu giả lập
+  await mockSession(page);
   let mustChangePassword = true;
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ json: { ...ADMIN, mustChangePassword } }),

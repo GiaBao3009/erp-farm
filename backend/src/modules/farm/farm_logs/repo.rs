@@ -2,9 +2,7 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{
-    FarmLogFilter, FarmLogKind, FarmLogRow, PlotOption, Quarantine, SavedLog, UsedSupplyRow,
-};
+use super::model::{FarmLogFilter, FarmLogKind, FarmLogRow, PlotOption, SavedLog, UsedSupplyRow};
 use crate::modules::warehouse::stock::model::SupplyUse;
 
 pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
@@ -57,27 +55,6 @@ pub async fn list_used_supplies(
            WHERE m.farm_log_id = ANY($1)
            ORDER BY lower(s.name), m.id"#,
         farm_log_ids
-    )
-    .fetch_all(db)
-    .await
-}
-
-/// Mỗi lô một dòng, lấy ngày hết cách ly muộn nhất.
-pub async fn list_quarantines(
-    db: impl PgExecutor<'_>,
-    today: NaiveDate,
-) -> sqlx::Result<Vec<Quarantine>> {
-    sqlx::query_as!(
-        Quarantine,
-        r#"SELECT p.id AS plot_id, p.name AS plot_name, h.name AS hill_name,
-                  MAX(l.done_on + l.quarantine_days) AS "until!"
-           FROM farm_logs l
-           JOIN plots p ON p.id = l.plot_id
-           JOIN hills h ON h.id = p.hill_id
-           WHERE l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1
-           GROUP BY p.id, h.id
-           ORDER BY "until!", h.name, p.name"#,
-        today
     )
     .fetch_all(db)
     .await

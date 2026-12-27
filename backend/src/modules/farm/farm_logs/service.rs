@@ -3,8 +3,7 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        FarmLog, FarmLogFilter, FarmLogInput, FarmLogOptions, FarmLogRow, Quarantine, SavedLog,
-        UsedSupply,
+        FarmLog, FarmLogFilter, FarmLogInput, FarmLogOptions, FarmLogRow, SavedLog, UsedSupply,
     },
     repo,
 };
@@ -33,20 +32,6 @@ pub async fn list(
         items: with_supplies(db, page.items).await?,
         has_more: page.has_more,
     })
-}
-
-/// Vài dòng mới nhất cho màn hình Tổng quan, bỏ qua dòng đã hủy.
-pub async fn recent(db: &PgPool, count: usize) -> Result<Vec<FarmLog>, AppError> {
-    let today = repo::today(db).await?;
-    let mut rows = repo::list(db, today, &FarmLogFilter::default(), 50, 0).await?;
-    rows.retain(|row| !row.is_cancelled);
-    rows.truncate(count);
-    with_supplies(db, rows).await
-}
-
-pub async fn quarantines(db: &PgPool) -> Result<Vec<Quarantine>, AppError> {
-    let today = repo::today(db).await?;
-    Ok(repo::list_quarantines(db, today).await?)
 }
 
 async fn with_supplies(db: &PgPool, rows: Vec<FarmLogRow>) -> Result<Vec<FarmLog>, AppError> {

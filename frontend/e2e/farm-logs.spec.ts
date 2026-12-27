@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
 
-import { ADMIN, EMPTY_DASHBOARD, horizontalOverflow, mockSession } from './session';
+import { ADMIN, horizontalOverflow, mockSession } from './session';
 
 const SPRAYING = {
   id: 'log-1',
@@ -170,26 +170,4 @@ test('Không có quyền tạo, xóa thì không thấy nút', async ({ page }) 
   await expect(page.getByText('Thuốc A: 2,5 chai')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ghi nhật ký' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hủy', exact: true })).toHaveCount(0);
-});
-
-test('Tổng quan hiện đồi đang cách ly và nhật ký gần đây', async ({ page }) => {
-  await mockSession(page);
-  await page.route('**/api/overview/dashboard', (route) =>
-    route.fulfill({
-      json: {
-        ...EMPTY_DASHBOARD,
-        farming: {
-          recentLogs: [SPRAYING],
-          quarantines: [
-            { plotId: 'plot-1', plotName: 'Lô 1', hillName: 'Đồi 1', until: '2027-01-04' },
-          ],
-        },
-      },
-    }),
-  );
-  await page.goto('/overview/dashboard/main');
-  const card = page.locator('app-dashboard-farming');
-  await expect(card).toContainText('Đang cách ly thuốc, hết ngày 04/01');
-  await expect(card).toContainText('Thuốc A 2,5 chai');
-  await expectAccessible(page);
 });

@@ -26,7 +26,7 @@ impl FarmLogKind {
 }
 
 /// Bộ lọc danh sách, để trống là lấy hết.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FarmLogFilter {
     pub plot_id: Option<Uuid>,
@@ -77,16 +77,6 @@ pub struct FarmLog {
     pub supplies: Vec<UsedSupply>,
     pub created_by_name: String,
     pub is_cancelled: bool,
-}
-
-/// Lô đang trong thời gian cách ly thuốc.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Quarantine {
-    pub plot_id: Uuid,
-    pub plot_name: String,
-    pub hill_name: String,
-    pub until: NaiveDate,
 }
 
 #[derive(Debug, Serialize)]

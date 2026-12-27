@@ -174,26 +174,18 @@ async fn nothing_is_saved_when_one_supply_is_short(db: PgPool) {
 }
 
 #[sqlx::test]
-async fn the_dashboard_shows_plots_in_quarantine(db: PgPool) {
+async fn quarantine_ends_after_the_given_days(db: PgPool) {
     let farm = Farm::new(db).await;
     // Phun 7 ngày trước, cách ly 7 ngày: hôm nay đã hết. Phun 6 ngày trước: còn tới mai
-    let dashboard = async || {
-        farm.app
-            .get(
-                "/api/overview/dashboard",
-                &farm.admin.on("overview.dashboard"),
-            )
-            .await
-            .body["farming"]
-            .clone()
-    };
     farm.post(LOGS, farm.spraying(1, -7, &[])).await;
-    assert_eq!(dashboard().await["quarantines"], json!([]));
+    let ended = farm.first_log().await;
+    assert_eq!(ended["quarantineUntil"], vn_day(0));
+    assert_eq!(ended["isQuarantined"], false);
 
     farm.post(LOGS, farm.spraying(2, -6, &[])).await;
-    let farming = dashboard().await;
-    assert_eq!(farming["quarantines"][0]["until"], vn_day(1));
-    assert_eq!(farming["recentLogs"].as_array().unwrap().len(), 2);
+    let active = farm.first_log().await;
+    assert_eq!(active["quarantineUntil"], vn_day(1));
+    assert_eq!(active["isQuarantined"], true);
 }
 
 #[sqlx::test]

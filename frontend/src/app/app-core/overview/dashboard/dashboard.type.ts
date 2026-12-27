@@ -41,38 +41,12 @@ export interface LowSupply {
   minQuantity: string;
 }
 
-export type FarmLogKind =
-  'fertilizing' | 'spraying' | 'watering' | 'pruning' | 'mowing' | 'flower_treatment' | 'other';
-
-export interface RecentLog {
-  id: string;
-  kind: FarmLogKind;
-  plotName: string;
-  hillName: string;
-  doneOn: string;
-  supplies: { name: string; unit: string; quantity: string }[];
-}
-
-// Lô đang cách ly thuốc tới hết ngày trước `until`
-export interface Quarantine {
-  plotId: string;
-  plotName: string;
-  hillName: string;
-  until: string;
-}
-
-export interface FarmingSummary {
-  recentLogs: RecentLog[];
-  quarantines: Quarantine[];
-}
-
 export interface Dashboard {
   date: string;
   hills: HillSummary[];
   // null là không có quyền xem
   labor: { today: DayWork[]; dailyCounts: DailyCount[] } | null;
   payroll: PayrollSummary | null;
-  farming: FarmingSummary | null;
   lowSupplies: LowSupply[] | null;
 }
 

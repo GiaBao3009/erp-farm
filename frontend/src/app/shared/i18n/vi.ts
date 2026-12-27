@@ -68,13 +68,6 @@ export const VI = {
       note: '14 ngày gần nhất',
       unit: 'người',
     },
-    farming: {
-      title: 'Nhật ký canh tác',
-      quarantine: 'Đang cách ly thuốc',
-      until: 'hết ngày',
-      empty: 'Chưa ghi nhật ký nào.',
-      open: 'Xem hết',
-    },
     lowSupplies: {
       title: 'Vật tư sắp hết',
       left: 'Còn',

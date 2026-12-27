@@ -11,6 +11,7 @@ Ghi đã làm gì ở đồi nào, ngày nào, dùng hết bao nhiêu phân thu�
 
 - Ghi nhật ký có dùng vật tư thì **tự trừ kho**. Hủy nhật ký thì hàng trở lại kho.
 - **Số ngày cách ly ghi một lần cho mỗi loại thuốc** trong Kho, lần phun nào app cũng tự điền và vẫn sửa được. App không tự đoán số ngày.
+- **Không để nhật ký ở Tổng quan.** Đồi đang cách ly xem ở danh sách nhật ký.
 - Làm đơn giản, vì chỉ có Hy và 2, 3 người quản lý dùng.
 
 Hy đưa mẫu có 11 loại việc. Claude rút còn 7: bón phân, phun thuốc, tưới, cắt tỉa, cắt cỏ, xử lý ra hoa, việc khác (**chờ Hy xem**). Làm đất, làm luống, che râm, xuống giống thì ghi vào Việc khác.
@@ -19,7 +20,6 @@ Hy đưa mẫu có 11 loại việc. Claude rút còn 7: bón phân, phun thuố
 
 - Ngày hết cách ly = ngày phun + số ngày cách ly. Còn cách ly khi hôm nay **trước** ngày đó. Ví dụ phun ngày 1, cách ly 7 ngày thì ngày 8 hết.
 - Dùng nhiều loại thuốc một lần thì form điền số ngày lớn nhất.
-- Một lô phun nhiều lần thì Tổng quan lấy ngày hết muộn nhất.
 
 ## 4. Luồng hoạt động
 
@@ -35,5 +35,5 @@ Mỗi lần ghi có `request_id`: mất sóng rồi bấm Lưu lại thì không
 - Người có quyền ghi nhật ký thì trừ được kho dù không có quyền vào menu Kho. API của nhật ký không trả tiền.
 - Chỉ Phun thuốc và Xử lý ra hoa có số ngày cách ly.
 - Ô chọn vật tư bỏ nhóm nông cụ, máy, vì dùng xong vẫn còn.
-- Danh sách loại việc nằm ở `chk_farm_logs_kind`, `FarmLogKind` (BE), `FARM_LOG_KINDS` (FE), `VI.farmLogs.kinds` và `dashboard.type.ts`. Thêm loại mới thì sửa cả năm chỗ.
+- Danh sách loại việc nằm ở `chk_farm_logs_kind`, `FarmLogKind` (BE), `FARM_LOG_KINDS` (FE) và `VI.farmLogs.kinds`. Thêm loại mới thì sửa cả bốn chỗ.
 - Chưa có lịch việc nhắc phun, tưới theo số ngày.

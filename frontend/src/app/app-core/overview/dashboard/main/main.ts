@@ -13,7 +13,6 @@ import { WeatherService } from '~/shared/weather/weather.service';
 
 import { DashboardService } from '../dashboard.service';
 import { groupJobs, hillViews } from '../dashboard.view';
-import { Farming } from '../module/farming/farming';
 import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
 import { LowSupplies } from '../module/low-supplies/low-supplies';
@@ -23,7 +22,6 @@ import { PeopleDonut } from '../module/people-donut/people-donut';
 
 @Component({
   imports: [
-    Farming,
     FarmMap,
     Icon,
     JobList,
