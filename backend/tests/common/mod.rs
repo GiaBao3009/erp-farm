@@ -62,6 +62,15 @@ impl TestApp {
         Self { router, db }
     }
 
+    /// Các lần thêm, sửa, xóa đã ghi vào `audit_logs` của một bảng, theo thứ tự.
+    pub async fn audit_actions(&self, entity: &str) -> Vec<String> {
+        sqlx::query_scalar("SELECT action FROM audit_logs WHERE entity = $1 ORDER BY id")
+            .bind(entity)
+            .fetch_all(&self.db)
+            .await
+            .unwrap()
+    }
+
     pub async fn send(
         &self,
         method: Method,

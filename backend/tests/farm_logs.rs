@@ -152,6 +152,16 @@ async fn a_log_takes_supplies_from_the_warehouse_and_gives_them_back(db: PgPool)
     let cancelled = farm.first_log().await;
     assert_eq!(cancelled["isCancelled"], true);
     assert_eq!(cancelled["isQuarantined"], false);
+
+    // Mọi lần ghi và hủy đều có trong lịch sử, gửi trùng thì không ghi thêm
+    assert_eq!(
+        farm.app.audit_actions("farm_logs").await,
+        ["create", "cancel"]
+    );
+    assert_eq!(
+        farm.app.audit_actions("stock_movements").await,
+        ["create", "create", "create", "create", "cancel", "cancel"]
+    );
 }
 
 #[sqlx::test]

@@ -133,7 +133,8 @@ pub struct FinishedWork {
 }
 
 /// Phần đã lưu, để đối chiếu khi máy người dùng gửi lại.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SavedLog {
     pub kind: FarmLogKind,
     pub plot_id: Uuid,

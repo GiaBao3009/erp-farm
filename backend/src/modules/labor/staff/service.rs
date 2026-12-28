@@ -161,22 +161,55 @@ pub async fn add_work(
         note: note.into(),
         ..input
     };
-    let is_saved = repo::save_work(db, id, actor.id, &input)
+    let mut tx = db.begin().await?;
+    let saved = repo::save_work(&mut *tx, id, actor.id, &input)
         .await
         .map_err(|error| {
             AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
         })?;
-    if is_saved {
-        Ok(())
-    } else {
-        Err(AppError::validation(
+    let Some(work_id) = saved else {
+        return Err(AppError::validation(
             "Chấm Cả ngày hoặc Nửa ngày trước rồi mới ghi được đồi và việc",
-        ))
-    }
+        ));
+    };
+    record_work(&mut tx, actor, "save", work_id, None, Some(&input)).await?;
+    tx.commit().await?;
+    Ok(())
 }
 
-pub async fn remove_work(db: &PgPool, id: Uuid, work_id: Uuid) -> Result<(), AppError> {
-    Ok(repo::delete_work(db, id, work_id).await?)
+/// Bấm xóa hai lần thì lần sau không làm gì.
+pub async fn remove_work(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    work_id: Uuid,
+) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    if let Some(before) = repo::delete_work(&mut *tx, id, work_id).await? {
+        record_work(&mut tx, actor, "delete", work_id, Some(&before), None).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn record_work(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    id: Uuid,
+    before: Option<&WorkInput>,
+    after: Option<&WorkInput>,
+) -> Result<(), AppError> {
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "staff_day_works",
+        entity_id: id,
+        before: before.map(audit::snapshot).transpose()?.flatten(),
+        after: after.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
 }
 
 pub async fn list_plots(db: &PgPool) -> Result<Vec<PlotOption>, AppError> {

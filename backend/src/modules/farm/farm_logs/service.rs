@@ -13,6 +13,7 @@ use crate::{
     error::AppError,
     modules::warehouse::stock::{self, model::SupplyUse},
     shared::{
+        audit::{self, AuditEntry},
         number::validate_positive,
         pagination::{Page, PageQuery},
     },
@@ -99,6 +100,8 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: FarmLogInput) -> Re
         };
     };
 
+    record(&mut tx, actor, "create", id, Some(&log)).await?;
+
     // Bước 3: Xuất kho
     stock::service::issue_for_farm_log(&mut tx, actor, id, (log.plot_id, log.done_on), &uses)
         .await?;
@@ -126,6 +129,7 @@ pub async fn create_for_work(
     let id = repo::insert(&mut *connection, None, actor.id, &log)
         .await?
         .ok_or_else(|| AppError::Conflict("Mã gửi đã được dùng".into()))?;
+    record(connection, actor, "create", id, Some(&log)).await?;
     let place = (log.plot_id, log.done_on);
     stock::service::issue_for_farm_log(connection, actor, id, place, &uses).await?;
     Ok(id)
@@ -151,7 +155,28 @@ pub async fn cancel_in(
     if !is_cancelled_now {
         return Err(AppError::Conflict("Nhật ký này đã hủy rồi".into()));
     }
+    record(connection, actor, "cancel", id, None).await?;
     stock::service::reverse_for_farm_log(connection, actor, id).await
+}
+
+/// Hủy thì dòng nhật ký vẫn còn nguyên trong `farm_logs`, nên chỉ ghi ai hủy.
+async fn record(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    id: Uuid,
+    log: Option<&SavedLog>,
+) -> Result<(), AppError> {
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "farm_logs",
+        entity_id: id,
+        before: None,
+        after: log.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
 }
 
 fn validate(input: FarmLogInput) -> Result<(SavedLog, Vec<SupplyUse>), AppError> {

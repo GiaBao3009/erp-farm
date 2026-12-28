@@ -193,20 +193,21 @@ pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>
     .await
 }
 
-/// Cùng lô, cùng loại việc trong ngày thì chỉ đổi ghi chú. Trả về `false` khi ngày đó chưa chấm
+/// Cùng lô, cùng loại việc trong ngày thì chỉ đổi ghi chú. Trả về `None` khi ngày đó chưa chấm
 /// đi làm.
 pub async fn save_work(
     db: impl PgExecutor<'_>,
     staff_id: Uuid,
     created_by: Uuid,
     input: &WorkInput,
-) -> sqlx::Result<bool> {
-    let result = sqlx::query!(
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar!(
         "INSERT INTO staff_day_works (staff_day_id, plot_id, task_kind, note, created_by)
          SELECT d.id, $3, $4, $5, $6
          FROM staff_days d
          WHERE d.staff_id = $1 AND d.work_date = $2 AND d.status <> 'off'
-         ON CONFLICT (staff_day_id, plot_id, task_kind) DO UPDATE SET note = EXCLUDED.note",
+         ON CONFLICT (staff_day_id, plot_id, task_kind) DO UPDATE SET note = EXCLUDED.note
+         RETURNING id",
         staff_id,
         input.date,
         input.plot_id,
@@ -214,25 +215,25 @@ pub async fn save_work(
         input.note,
         created_by
     )
-    .execute(db)
-    .await?;
-    Ok(result.rows_affected() == 1)
+    .fetch_optional(db)
+    .await
 }
 
 pub async fn delete_work(
     db: impl PgExecutor<'_>,
     staff_id: Uuid,
     work_id: Uuid,
-) -> sqlx::Result<()> {
-    sqlx::query!(
-        "DELETE FROM staff_day_works w USING staff_days d
-         WHERE w.id = $2 AND d.id = w.staff_day_id AND d.staff_id = $1",
+) -> sqlx::Result<Option<WorkInput>> {
+    sqlx::query_as!(
+        WorkInput,
+        r#"DELETE FROM staff_day_works w USING staff_days d
+         WHERE w.id = $2 AND d.id = w.staff_day_id AND d.staff_id = $1
+         RETURNING d.work_date AS date, w.plot_id, w.task_kind AS "kind: FarmLogKind", w.note"#,
         staff_id,
         work_id
     )
-    .execute(db)
-    .await?;
-    Ok(())
+    .fetch_optional(db)
+    .await
 }
 
 /// Chấm lại thành Nghỉ thì bỏ phần ở đồi nào, làm gì.

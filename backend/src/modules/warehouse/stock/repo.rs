@@ -175,18 +175,19 @@ pub async fn change_quantity(
     Ok(())
 }
 
-/// Trả về `false` khi `request_id` đã được ghi trước đó.
+/// Trả về `None` khi `request_id` đã được ghi trước đó.
 pub async fn insert_movement(
     db: impl PgExecutor<'_>,
     request_id: Uuid,
     created_by: Uuid,
     movement: &MovementRecord,
-) -> sqlx::Result<bool> {
-    let result = sqlx::query!(
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar!(
         "INSERT INTO stock_movements
              (request_id, supply_id, kind, quantity, unit_price, moved_on, plot_id, note, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (request_id) DO NOTHING",
+         ON CONFLICT (request_id) DO NOTHING
+         RETURNING id",
         request_id,
         movement.supply_id,
         movement.kind as MovementKind,
@@ -197,9 +198,8 @@ pub async fn insert_movement(
         movement.note,
         created_by
     )
-    .execute(db)
-    .await?;
-    Ok(result.rows_affected() == 1)
+    .fetch_optional(db)
+    .await
 }
 
 pub async fn find_by_request(
@@ -240,11 +240,12 @@ pub async fn insert_farm_log_issue(
     farm_log_id: Uuid,
     created_by: Uuid,
     movement: &MovementRecord,
-) -> sqlx::Result<()> {
-    sqlx::query!(
+) -> sqlx::Result<Uuid> {
+    sqlx::query_scalar!(
         "INSERT INTO stock_movements
              (farm_log_id, supply_id, kind, quantity, moved_on, plot_id, note, created_by)
-         VALUES ($1, $2, 'issue', $3, $4, $5, $6, $7)",
+         VALUES ($1, $2, 'issue', $3, $4, $5, $6, $7)
+         RETURNING id",
         farm_log_id,
         movement.supply_id,
         movement.quantity,
@@ -253,9 +254,8 @@ pub async fn insert_farm_log_issue(
         movement.note,
         created_by
     )
-    .execute(db)
-    .await?;
-    Ok(())
+    .fetch_one(db)
+    .await
 }
 
 pub async fn is_from_farm_log(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<bool> {

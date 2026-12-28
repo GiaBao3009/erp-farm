@@ -289,6 +289,10 @@ async fn staff_can_be_at_several_plots_in_a_day(db: PgPool) {
     )
     .await;
     assert_eq!(removed, StatusCode::NO_CONTENT);
+    assert_eq!(
+        app.audit_actions("staff_day_works").await,
+        ["save", "save", "save", "delete"]
+    );
     let board = read(&app, "/api/farm/plots/today", &farm).await;
     assert_eq!(board["staff"].as_array().unwrap().len(), 1);
     mark(&app, &caller, &id, &today, json!("off")).await;

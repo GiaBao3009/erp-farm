@@ -55,7 +55,7 @@ pub struct DayWork {
     pub note: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkInput {
     pub date: NaiveDate,

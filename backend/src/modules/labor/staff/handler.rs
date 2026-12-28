@@ -68,8 +68,9 @@ pub async fn add_work(
 
 pub async fn remove_work(
     State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
     Path((id, work_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, AppError> {
-    service::remove_work(&state.db, id, work_id).await?;
+    service::remove_work(&state.db, &actor, id, work_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -117,7 +117,8 @@ pub struct SupplyUse {
 }
 
 /// Dữ liệu để ghi một dòng vào `stock_movements`.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MovementRecord {
     pub supply_id: Uuid,
     pub kind: MovementKind,

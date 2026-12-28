@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO staff_day_works (staff_day_id, plot_id, task_kind, note, created_by)\n         SELECT d.id, $3, $4, $5, $6\n         FROM staff_days d\n         WHERE d.staff_id = $1 AND d.work_date = $2 AND d.status <> 'off'\n         ON CONFLICT (staff_day_id, plot_id, task_kind) DO UPDATE SET note = EXCLUDED.note\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff_day_works",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0a472fda47c45d4bc82735d0881f62ea21c94604e63e10753a653fb8350a3643"
+}

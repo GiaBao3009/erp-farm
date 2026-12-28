@@ -238,7 +238,9 @@ pub async fn issue_for_farm_log(
             note: String::new(),
         };
         let supply = lock_supply(connection, movement.supply_id).await?;
-        repo::insert_farm_log_issue(&mut *connection, farm_log_id, actor.id, &movement).await?;
+        let id =
+            repo::insert_farm_log_issue(&mut *connection, farm_log_id, actor.id, &movement).await?;
+        record_movement(connection, actor, "create", id, &movement).await?;
         take(connection, &supply, movement.quantity).await?;
     }
     Ok(())
@@ -339,7 +341,7 @@ async fn reverse_movement(
         MovementKind::Reversal => return Err(AppError::NotFound),
     };
     repo::change_quantity(&mut *connection, movement.supply_id, change).await?;
-    Ok(())
+    record_movement(connection, actor, "cancel", id, &movement).await
 }
 
 /// Khóa vật tư để hai người xuất cùng lúc không làm âm kho.
@@ -361,7 +363,8 @@ async fn insert_once(
         .map_err(|error| {
             AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
         })?;
-    if inserted {
+    if let Some(id) = inserted {
+        record_movement(connection, actor, "create", id, movement).await?;
         return Ok(true);
     }
     let saved = repo::find_by_request(connection, request_id, actor.id).await?;
@@ -417,6 +420,32 @@ fn validate_note(note: &str) -> Result<String, AppError> {
         return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
     }
     Ok(note.into())
+}
+
+/// Phiếu kho không sửa, chỉ ghi mới hoặc hủy. Hủy thì `before` là phiếu bị hủy.
+async fn record_movement(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    id: Uuid,
+    movement: &MovementRecord,
+) -> Result<(), AppError> {
+    let data = audit::snapshot(movement)?;
+    let (before, after) = if action == "cancel" {
+        (data, None)
+    } else {
+        (None, data)
+    };
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "stock_movements",
+        entity_id: id,
+        before,
+        after,
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
 }
 
 async fn record(
