@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo FROM supplies WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "photo",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "photo"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "0de35626a6e7a535c2632d3006eaee6140c344c720214ef3826bc2f248548357"
+}

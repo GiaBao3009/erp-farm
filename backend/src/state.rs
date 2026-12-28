@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
-use crate::modules::weather::forecast::client::{Location, WeatherClient};
+use crate::modules::{
+    ai::assistant::client::GeminiClient,
+    weather::forecast::client::{Location, WeatherClient},
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -10,4 +13,5 @@ pub struct AppState {
     /// Tọa độ vườn, trống là chưa khai báo
     pub farm_location: Option<Location>,
     pub weather: Arc<WeatherClient>,
+    pub ai: Arc<GeminiClient>,
 }

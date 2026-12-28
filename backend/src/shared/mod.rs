@@ -5,4 +5,5 @@ pub mod number;
 pub mod pagination;
 pub mod period;
 pub mod phone;
+pub mod photo;
 pub mod text;

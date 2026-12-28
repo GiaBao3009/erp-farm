@@ -3,8 +3,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::modules::{
-    farm::farm_logs::model::{FarmLogKind, SuppliesUsed},
-    labor::work_orders::model::{TaskInput, WorkOrderStatus},
+    farm::farm_logs::model::{FarmLogKind, LastSpray, SuppliesUsed},
+    labor::work_orders::model::{PlannedSupply, TaskInput, WorkOrderStatus},
+    warehouse::stock::model::Supply,
 };
 
 /// Thợ thuê, không đăng nhập.
@@ -32,6 +33,15 @@ pub struct Assignment {
     pub status: WorkOrderStatus,
     pub is_late: bool,
     pub note: String,
+    pub photo_id: Option<Uuid>,
+}
+
+/// Việc của một người kèm vật tư dự kiến, cho form sửa.
+#[derive(Debug, Serialize)]
+pub struct AssignmentDetail {
+    #[serde(flatten)]
+    pub assignment: Assignment,
+    pub supplies: Vec<PlannedSupply>,
 }
 
 /// Một dòng trong danh sách của ngày.
@@ -40,6 +50,8 @@ pub struct DayItem {
     #[serde(flatten)]
     pub assignment: Assignment,
     pub entries: Vec<Attendance>,
+    /// Vật tư dự kiến cho cả việc
+    pub supplies: Vec<PlannedSupply>,
 }
 
 /// Một lần vào làm rồi về. `check_out_at` trống là chưa về.
@@ -58,17 +70,29 @@ pub struct Attendance {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhotoQuery {
+    /// Ảnh nhỏ cho danh sách
+    #[serde(default)]
+    pub is_small: bool,
+}
+
+#[derive(Deserialize)]
 pub struct DayQuery {
     pub date: NaiveDate,
 }
 
 /// Dữ liệu cho form thêm người.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AttendanceOptions {
     pub workers: Vec<WorkerOption>,
     pub plots: Vec<PlotOption>,
     /// Các việc ghi gần đây
     pub tasks: Vec<RecentTask>,
+    /// Vật tư để chọn. Không có tiền
+    pub supplies: Vec<Supply>,
+    pub last_sprays: Vec<LastSpray>,
 }
 
 #[derive(Debug, Serialize)]

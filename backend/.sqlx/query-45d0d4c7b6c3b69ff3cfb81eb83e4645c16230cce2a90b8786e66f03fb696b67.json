@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT m.farm_log_id AS \"farm_log_id!\", s.name, s.unit, m.quantity\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           WHERE m.farm_log_id = ANY($1)\n           ORDER BY lower(s.name), m.id",
+  "query": "SELECT m.farm_log_id AS \"farm_log_id!\", s.name, s.unit, m.quantity, s.moa_groups\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           WHERE m.farm_log_id = ANY($1)\n           ORDER BY lower(s.name), m.id",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "quantity"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "moa_groups",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "moa_groups"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       true,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "bb4dd26280449aaaa37d0d7d69595bbbf449e1a79feb90522c31db3384caa0c7"
+  "hash": "45d0d4c7b6c3b69ff3cfb81eb83e4645c16230cce2a90b8786e66f03fb696b67"
 }

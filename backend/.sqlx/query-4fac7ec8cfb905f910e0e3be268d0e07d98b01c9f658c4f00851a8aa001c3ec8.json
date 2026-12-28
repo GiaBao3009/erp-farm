@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, moa_group FROM moa_ingredients ORDER BY name LIMIT 2000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "moa_ingredients",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "moa_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "moa_ingredients",
+            "name": "moa_group"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "4fac7ec8cfb905f910e0e3be268d0e07d98b01c9f658c4f00851a8aa001c3ec8"
+}

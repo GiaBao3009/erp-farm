@@ -1,7 +1,7 @@
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::{StatusCode, header},
+    http::StatusCode,
     response::IntoResponse,
 };
 use uuid::Uuid;
@@ -16,6 +16,7 @@ use crate::{
     shared::{
         json::AppJson,
         pagination::{Page, PageQuery},
+        photo::jpeg_response,
     },
     state::AppState,
 };
@@ -36,13 +37,7 @@ pub async fn photo(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
-    let photo = service::photo(&state.db, id).await?;
-    let headers = [
-        (header::CONTENT_TYPE, "image/jpeg"),
-        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (header::CACHE_CONTROL, "private, no-store"),
-    ];
-    Ok((headers, photo))
+    Ok(jpeg_response(service::photo(&state.db, id).await?))
 }
 
 pub async fn create(

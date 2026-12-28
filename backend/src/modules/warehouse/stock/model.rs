@@ -1,15 +1,16 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "text", rename_all = "snake_case")]
 pub enum SupplyCategory {
     Fertilizer,
     Pesticide,
     Tool,
+    #[default]
     Other,
 }
 
@@ -35,6 +36,33 @@ pub struct Supply {
     pub quarantine_days: Option<i32>,
     pub is_active: bool,
     pub quantity: Decimal,
+    /// Hoạt chất ghi trên nhãn, chỉ có ở thuốc
+    pub active_ingredients: String,
+    /// Trị gì, các mã trong `PESTS`
+    pub pests: Vec<String>,
+    /// Nhóm cơ chế tác động: `IRAC 4A`, `FRAC 3`
+    pub moa_groups: Vec<String>,
+    /// Lần đổi ảnh gần nhất. Trống là chưa có ảnh
+    pub photo_at: Option<DateTime<Utc>>,
+}
+
+/// Các mã trị sâu bệnh, trùng với ràng buộc của bảng.
+pub const PESTS: &[&str] = &[
+    "caterpillar",
+    "planthopper",
+    "mite",
+    "fungus",
+    "thrips",
+    "aphid",
+    "other",
+];
+
+/// Một hoạt chất và nhóm của nó, để app tự gợi ý nhóm.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoaIngredient {
+    pub name: String,
+    pub moa_group: String,
 }
 
 /// Tiền hàng còn lại của một vật tư, tính theo nhập trước xuất trước.
@@ -109,7 +137,7 @@ pub struct Movement {
 }
 
 /// Một vật tư đã dùng cho một dòng nhật ký canh tác.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SupplyUse {
     pub supply_id: Uuid,
@@ -129,7 +157,7 @@ pub struct MovementRecord {
     pub note: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SupplyInput {
     pub name: String,
@@ -139,6 +167,14 @@ pub struct SupplyInput {
     /// Số ngày cách ly ghi trên nhãn, chỉ có ở thuốc
     pub quarantine_days: Option<i32>,
     pub is_active: bool,
+    #[serde(default)]
+    pub active_ingredients: String,
+    #[serde(default)]
+    pub pests: Vec<String>,
+    #[serde(default)]
+    pub moa_groups: Vec<String>,
+    /// JPEG dạng base64. Không gửi thì giữ ảnh cũ, chuỗi trống thì bỏ ảnh
+    pub photo: Option<String>,
 }
 
 #[derive(Deserialize)]

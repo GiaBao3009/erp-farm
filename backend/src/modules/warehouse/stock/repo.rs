@@ -1,11 +1,11 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    BoughtTotal, DayCounts, Movement, MovementKind, MovementRecord, PlotOption, Supply,
-    SupplyCategory, SupplyInput, SupplyValue,
+    BoughtTotal, DayCounts, MoaIngredient, Movement, MovementKind, MovementRecord, PlotOption,
+    Supply, SupplyCategory, SupplyInput, SupplyValue,
 };
 use crate::shared::period::Period;
 
@@ -19,7 +19,8 @@ pub async fn list_supplies(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Supply>>
     sqlx::query_as!(
         Supply,
         r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                  quarantine_days, is_active, quantity
+                  quarantine_days, is_active, quantity, active_ingredients, pests, moa_groups,
+                  photo_at
            FROM supplies
            ORDER BY is_active DESC, lower(name), id
            LIMIT 2000"#
@@ -77,16 +78,21 @@ pub async fn count_on(db: impl PgExecutor<'_>, date: NaiveDate) -> sqlx::Result<
 pub async fn insert_supply(db: impl PgExecutor<'_>, input: &SupplyInput) -> sqlx::Result<Supply> {
     sqlx::query_as!(
         Supply,
-        r#"INSERT INTO supplies (name, category, unit, min_quantity, is_active, quarantine_days)
-           VALUES ($1, $2, $3, $4, $5, $6)
+        r#"INSERT INTO supplies (name, category, unit, min_quantity, is_active, quarantine_days,
+                                 active_ingredients, pests, moa_groups)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            RETURNING id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                     quarantine_days, is_active, quantity"#,
+                     quarantine_days, is_active, quantity, active_ingredients, pests,
+                     moa_groups, photo_at"#,
         input.name,
         input.category as SupplyCategory,
         input.unit,
         input.min_quantity,
         input.is_active,
-        input.quarantine_days
+        input.quarantine_days,
+        input.active_ingredients,
+        &input.pests,
+        &input.moa_groups
     )
     .fetch_one(db)
     .await
@@ -96,9 +102,26 @@ pub async fn lock_supply(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Opti
     sqlx::query_as!(
         Supply,
         r#"SELECT id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                  quarantine_days, is_active, quantity
+                  quarantine_days, is_active, quantity, active_ingredients, pests, moa_groups,
+                  photo_at
            FROM supplies WHERE id = $1 FOR UPDATE"#,
         id
+    )
+    .fetch_optional(db)
+    .await
+}
+
+pub struct SupplyUnit {
+    pub id: Uuid,
+    pub unit: String,
+}
+
+/// Không phân biệt chữ hoa, chữ thường.
+pub async fn find_by_name(db: impl PgExecutor<'_>, name: &str) -> sqlx::Result<Option<SupplyUnit>> {
+    sqlx::query_as!(
+        SupplyUnit,
+        "SELECT id, unit FROM supplies WHERE lower(name) = lower($1)",
+        name
     )
     .fetch_optional(db)
     .await
@@ -122,19 +145,58 @@ pub async fn update_supply(
         Supply,
         r#"UPDATE supplies
            SET name = $2, category = $3, unit = $4, min_quantity = $5, is_active = $6,
-               quarantine_days = $7, updated_at = now()
+               quarantine_days = $7, active_ingredients = $8, pests = $9, moa_groups = $10,
+               updated_at = now()
            WHERE id = $1
            RETURNING id, name, category AS "category: SupplyCategory", unit, min_quantity,
-                     quarantine_days, is_active, quantity"#,
+                     quarantine_days, is_active, quantity, active_ingredients, pests,
+                     moa_groups, photo_at"#,
         id,
         input.name,
         input.category as SupplyCategory,
         input.unit,
         input.min_quantity,
         input.is_active,
-        input.quarantine_days
+        input.quarantine_days,
+        input.active_ingredients,
+        &input.pests,
+        &input.moa_groups
     )
     .fetch_one(db)
+    .await
+}
+
+/// `photo` trống là bỏ ảnh. Trả về lúc đổi ảnh.
+pub async fn set_photo(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+    photo: Option<&[u8]>,
+) -> sqlx::Result<Option<DateTime<Utc>>> {
+    sqlx::query_scalar!(
+        "UPDATE supplies
+         SET photo = $2, photo_at = CASE WHEN $2::bytea IS NOT NULL THEN now() END
+         WHERE id = $1
+         RETURNING photo_at",
+        id,
+        photo
+    )
+    .fetch_one(db)
+    .await
+}
+
+pub async fn find_photo(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Vec<u8>>> {
+    let photo = sqlx::query_scalar!("SELECT photo FROM supplies WHERE id = $1", id)
+        .fetch_optional(db)
+        .await?;
+    Ok(photo.flatten())
+}
+
+pub async fn list_moa_ingredients(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<MoaIngredient>> {
+    sqlx::query_as!(
+        MoaIngredient,
+        "SELECT name, moa_group FROM moa_ingredients ORDER BY name LIMIT 2000"
+    )
+    .fetch_all(db)
     .await
 }
 

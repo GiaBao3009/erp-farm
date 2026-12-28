@@ -56,6 +56,7 @@ pub struct UsedSupplyRow {
     pub name: String,
     pub unit: String,
     pub quantity: Decimal,
+    pub moa_groups: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -64,6 +65,17 @@ pub struct UsedSupply {
     pub name: String,
     pub unit: String,
     pub quantity: Decimal,
+    /// Nhóm IRAC, FRAC của thuốc, đang ghi ở Kho
+    pub moa_groups: Vec<String>,
+}
+
+/// Lần dùng thuốc gần nhất ở một đồi, để nhắc khi sắp dùng lại đúng nhóm đó.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastSpray {
+    pub plot_id: Uuid,
+    pub done_on: NaiveDate,
+    pub moa_groups: Vec<String>,
 }
 
 /// Một dòng nhật ký. Không có tiền.
@@ -96,9 +108,11 @@ pub struct PlotOption {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FarmLogOptions {
     pub plots: Vec<PlotOption>,
     pub supplies: Vec<Supply>,
+    pub last_sprays: Vec<LastSpray>,
 }
 
 #[derive(Debug, Deserialize)]

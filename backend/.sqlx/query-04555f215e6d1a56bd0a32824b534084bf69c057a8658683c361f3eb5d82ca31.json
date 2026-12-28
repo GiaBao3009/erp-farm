@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE supplies\n           SET name = $2, category = $3, unit = $4, min_quantity = $5, is_active = $6,\n               quarantine_days = $7, updated_at = now()\n           WHERE id = $1\n           RETURNING id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                     quarantine_days, is_active, quantity",
+  "query": "SELECT id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                  quarantine_days, is_active, quantity, active_ingredients, pests, moa_groups,\n                  photo_at\n           FROM supplies\n           ORDER BY is_active DESC, lower(name), id\n           LIMIT 2000",
   "describe": {
     "columns": [
       {
@@ -90,18 +90,54 @@
             "name": "quantity"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "active_ingredients",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "active_ingredients"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pests",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "pests"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "moa_groups",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "moa_groups"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "photo_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "photo_at"
+          }
+        }
       }
     ],
     "parameters": {
-      "Left": [
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Numeric",
-        "Bool",
-        "Int4"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -111,8 +147,12 @@
       true,
       true,
       false,
-      false
+      false,
+      false,
+      false,
+      false,
+      true
     ]
   },
-  "hash": "99e2ccdf211d1a71f113ce96ccd2f855ccecd128ce8b1410f534cc9e61e1969c"
+  "hash": "04555f215e6d1a56bd0a32824b534084bf69c057a8658683c361f3eb5d82ca31"
 }

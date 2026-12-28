@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO supplies (name, category, unit, min_quantity, is_active, quarantine_days)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                     quarantine_days, is_active, quantity",
+  "query": "UPDATE supplies\n           SET name = $2, category = $3, unit = $4, min_quantity = $5, is_active = $6,\n               quarantine_days = $7, active_ingredients = $8, pests = $9, moa_groups = $10,\n               updated_at = now()\n           WHERE id = $1\n           RETURNING id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                     quarantine_days, is_active, quantity, active_ingredients, pests,\n                     moa_groups, photo_at",
   "describe": {
     "columns": [
       {
@@ -90,16 +90,64 @@
             "name": "quantity"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "active_ingredients",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "active_ingredients"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pests",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "pests"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "moa_groups",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "moa_groups"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "photo_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "photo_at"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Text",
         "Text",
         "Text",
         "Numeric",
         "Bool",
-        "Int4"
+        "Int4",
+        "Text",
+        "TextArray",
+        "TextArray"
       ]
     },
     "nullable": [
@@ -110,8 +158,12 @@
       true,
       true,
       false,
-      false
+      false,
+      false,
+      false,
+      false,
+      true
     ]
   },
-  "hash": "e8de78972715cc413b5925be31268346c7e6e4ad8d1fda1534fefbbf283337d8"
+  "hash": "6cf03fcf0100465bf53daeea8e9d2e54f9c7e54d4fc90170619cdd0ab1f70bb5"
 }

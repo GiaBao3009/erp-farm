@@ -2,11 +2,15 @@ use axum::{
     Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
+    response::IntoResponse,
 };
 use uuid::Uuid;
 
 use super::{
-    model::{IssueInput, Movement, PlotOption, ReceiptInput, StockOverview, Supply, SupplyInput},
+    model::{
+        IssueInput, MoaIngredient, Movement, PlotOption, ReceiptInput, StockOverview, Supply,
+        SupplyInput,
+    },
     service,
 };
 use crate::{
@@ -15,6 +19,7 @@ use crate::{
     shared::{
         json::AppJson,
         pagination::{Page, PageQuery},
+        photo::jpeg_response,
     },
     state::AppState,
 };
@@ -53,6 +58,19 @@ pub async fn remove_supply(
 ) -> Result<StatusCode, AppError> {
     service::remove_supply(&state.db, &actor, id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn photo(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse, AppError> {
+    Ok(jpeg_response(service::photo(&state.db, id).await?))
+}
+
+pub async fn moa_ingredients(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<MoaIngredient>>, AppError> {
+    Ok(Json(service::moa_ingredients(&state.db).await?))
 }
 
 pub async fn list_plots(State(state): State<AppState>) -> Result<Json<Vec<PlotOption>>, AppError> {

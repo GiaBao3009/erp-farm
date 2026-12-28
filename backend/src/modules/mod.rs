@@ -1,5 +1,7 @@
+pub mod ai;
 pub mod farm;
 pub mod finance;
+pub mod incidents;
 pub mod labor;
 pub mod overview;
 pub mod pests;
@@ -14,8 +16,10 @@ use crate::state::AppState;
 // Mỗi mảng khai báo ở đây bằng `pub mod` và `.merge(<mang>::router())`.
 pub fn router() -> Router<AppState> {
     Router::new()
+        .merge(ai::router())
         .merge(farm::router())
         .merge(finance::router())
+        .merge(incidents::router())
         .merge(labor::router())
         .merge(overview::router())
         .merge(pests::router())

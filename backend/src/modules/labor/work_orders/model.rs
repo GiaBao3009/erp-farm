@@ -3,9 +3,12 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::{
-    farm::farm_logs::model::{FarmLogKind, SuppliesUsed},
-    warehouse::stock::model::Supply,
+use crate::{
+    modules::{
+        farm::farm_logs::model::{FarmLogKind, LastSpray, SuppliesUsed},
+        warehouse::stock::model::{Supply, SupplyUse},
+    },
+    shared::photo::PhotoInput,
 };
 
 /// Cách tính tiền khoán.
@@ -85,6 +88,34 @@ pub struct TaskInput {
     pub end_date: NaiveDate,
     #[serde(default)]
     pub note: String,
+    /// Vật tư dự kiến cho cả việc. Không gửi thì giữ như cũ
+    pub supplies: Option<Vec<SupplyUse>>,
+    #[serde(default)]
+    pub photo: PhotoChange,
+}
+
+/// Đổi ảnh kèm theo việc.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PhotoChange {
+    #[default]
+    Keep,
+    Remove,
+    Replace(PhotoInput),
+}
+
+/// Một vật tư dự kiến dùng cho một việc.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedSupply {
+    #[serde(skip_serializing)]
+    pub work_order_id: Uuid,
+    pub supply_id: Uuid,
+    pub name: String,
+    pub unit: String,
+    pub quantity: Decimal,
+    pub moa_groups: Vec<String>,
+    pub photo_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Deserialize)]
@@ -121,6 +152,10 @@ pub struct FinishQuestion {
     pub kind: FarmLogKind,
     /// Vật tư để chọn. Trống là không phải hỏi, báo xong được luôn
     pub supplies: Option<Vec<Supply>>,
+    /// Lượng dự kiến lúc giao việc, để điền sẵn
+    pub planned: Vec<PlannedSupply>,
+    /// Lần dùng thuốc trước ở đồi này
+    pub last_spray: Option<LastSpray>,
 }
 
 /// Một người trong nhóm làm chung một việc.

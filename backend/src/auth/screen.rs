@@ -56,6 +56,12 @@ pub const FINANCE_LABOR_COSTS: Screen = screen("finance.labor-costs", VIEW_ONLY)
 pub const FINANCE_CAPITAL: Screen = screen("finance.capital", NO_UPDATE);
 /// Ảnh sâu bệnh: chụp, xem lại, xóa. Không sửa.
 pub const PESTS_DIAGNOSES: Screen = screen("pests.diagnoses", NO_UPDATE);
+/// Sổ sự cố. Sửa là đánh dấu đã xử lý hoặc mở lại.
+pub const INCIDENTS_REPORTS: Screen = screen("incidents.reports", ALL);
+/// Nói AI. AI chỉ soạn nháp, lưu vào đâu thì cần quyền Thêm ở màn hình đó.
+pub const AI_ASSISTANT: Screen = screen("ai.assistant", VIEW_ONLY);
+/// Chọn model AI, ảnh hưởng tới tiền trả Google.
+pub const SETTINGS_AI_MODELS: Screen = screen("settings.ai-models", NO_CREATE_DELETE);
 /// Người dùng không xóa mà chỉ khóa, để giữ lịch sử sổ sách.
 pub const SETTINGS_USERS: Screen = screen("settings.users", NO_DELETE);
 pub const SETTINGS_PERMISSION_GROUPS: Screen = screen("settings.permission-groups", ALL);
@@ -76,6 +82,9 @@ pub const SCREENS: &[Screen] = &[
     FINANCE_LABOR_COSTS,
     FINANCE_CAPITAL,
     PESTS_DIAGNOSES,
+    INCIDENTS_REPORTS,
+    AI_ASSISTANT,
+    SETTINGS_AI_MODELS,
     SETTINGS_USERS,
     SETTINGS_PERMISSION_GROUPS,
 ];

@@ -5,7 +5,7 @@ use uuid::Uuid;
 use super::{
     model::{
         FarmLog, FarmLogFilter, FarmLogInput, FarmLogKind, FarmLogOptions, FarmLogRow,
-        FinishedWork, SavedLog, UsedSupply,
+        FinishedWork, LastSpray, SavedLog, UsedSupply,
     },
     repo,
 };
@@ -49,6 +49,7 @@ async fn with_supplies(db: &PgPool, rows: Vec<FarmLogRow>) -> Result<Vec<FarmLog
                     name: supply.name,
                     unit: supply.unit,
                     quantity: supply.quantity,
+                    moa_groups: supply.moa_groups,
                 })
                 .collect(),
             id: row.id,
@@ -75,7 +76,13 @@ pub async fn options(db: &PgPool) -> Result<FarmLogOptions, AppError> {
     Ok(FarmLogOptions {
         plots: repo::list_plots(db).await?,
         supplies: stock::service::list_active(db).await?,
+        last_sprays: last_sprays(db).await?,
     })
+}
+
+/// Hy chốt 28/12/2026: chỉ so với lần phun liền trước ở đồi đó, trùng nhóm thì nhắc, vẫn cho lưu.
+pub async fn last_sprays(db: &PgPool) -> Result<Vec<LastSpray>, AppError> {
+    Ok(repo::list_last_sprays(db).await?)
 }
 
 /// Ghi nhật ký và xuất kho trong cùng một transaction: thiếu hàng thì không ghi gì cả.
@@ -215,7 +222,7 @@ fn validate_quarantine(kind: FarmLogKind, days: Option<i32>) -> Result<Option<i3
 }
 
 /// Xếp theo vật tư để hai người ghi cùng lúc khóa kho theo cùng thứ tự.
-fn validate_uses(uses: Vec<SupplyUse>) -> Result<Vec<SupplyUse>, AppError> {
+pub fn validate_uses(uses: Vec<SupplyUse>) -> Result<Vec<SupplyUse>, AppError> {
     if uses.len() > MAX_SUPPLIES {
         return Err(AppError::validation("Mỗi lần ghi tối đa 20 vật tư"));
     }

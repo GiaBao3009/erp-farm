@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO work_order_supplies (work_order_id, supply_id, quantity)\n         SELECT id, $2, $3 FROM unnest($1::uuid[]) AS o (id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Numeric"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5155bb19b702ae331b00c7a1f4cf17edceb174f16b98a270e325b61ab859fc8b"
+}

@@ -1,7 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
 use farm_erp_api::{
-    app, auth, config::Config, modules::weather::forecast::client::WeatherClient, state::AppState,
+    app, auth,
+    config::Config,
+    modules::{ai::assistant::client::GeminiClient, weather::forecast::client::WeatherClient},
+    state::AppState,
 };
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
@@ -42,6 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         cookie_secure: config.cookie_secure,
         farm_location: config.farm_location,
         weather: Arc::new(weather),
+        ai: Arc::new(GeminiClient::new(config.gemini_api_key)?),
     };
     axum::serve(listener, app(state)).await?;
 

@@ -25,7 +25,7 @@ pub async fn list_assignments(
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
-                  o.note
+                  o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
            JOIN plots p ON p.id = o.plot_id
@@ -58,7 +58,7 @@ pub async fn find_assignment(
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
-                  o.note
+                  o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
            JOIN plots p ON p.id = o.plot_id

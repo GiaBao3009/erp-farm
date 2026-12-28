@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.description, h.name AS \"hill_name?\", i.thumbnail,\n                  u.full_name AS created_by_name, i.created_at,\n                  r.full_name AS \"resolved_by_name?\", i.resolved_at, i.resolution_note\n           FROM incidents i\n           LEFT JOIN plots p ON p.id = i.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           JOIN users u ON u.id = i.created_by\n           LEFT JOIN users r ON r.id = i.resolved_by\n           WHERE $1::boolean IS NULL OR (i.resolved_at IS NOT NULL) = $1\n           ORDER BY i.resolved_at IS NOT NULL, i.created_at DESC, i.id DESC\n           LIMIT $2 OFFSET $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "thumbnail",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "thumbnail"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_by_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "resolved_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "resolved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "resolved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "resolution_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "resolution_note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "cb987b4edcb5d7b8091b33828e0299e806d971d46c9c45f479c5ae981e2047e2"
+}

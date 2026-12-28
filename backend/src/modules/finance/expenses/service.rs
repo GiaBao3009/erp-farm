@@ -1,5 +1,5 @@
 use rust_decimal::Decimal;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
@@ -66,6 +66,18 @@ pub async fn summary(
 }
 
 pub async fn create(db: &PgPool, actor: &CurrentUser, input: ExpenseInput) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    create_in(&mut tx, actor, input).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Như trên, chạy trong transaction có sẵn khi lưu cả hóa đơn.
+pub async fn create_in(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    input: ExpenseInput,
+) -> Result<(), AppError> {
     // Bước 1: Validate
     let input = ExpenseInput {
         amount: validate_positive(input.amount, 0, "Số tiền")?,
@@ -74,9 +86,8 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: ExpenseInput) -> Re
     };
 
     // Bước 2: Lưu. Trùng request_id thì đối chiếu với khoản đã ghi
-    let mut tx = db.begin().await?;
-    let Some(id) = repo::insert(&mut *tx, actor.id, &input).await? else {
-        return if repo::is_saved(&mut *tx, actor.id, &input).await? {
+    let Some(id) = repo::insert(&mut *connection, actor.id, &input).await? else {
+        return if repo::is_saved(&mut *connection, actor.id, &input).await? {
             Ok(())
         } else {
             Err(AppError::Conflict(
@@ -94,8 +105,7 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: ExpenseInput) -> Re
         before: None,
         after: audit::snapshot(&input)?,
     };
-    audit::record(&mut *tx, entry).await?;
-    tx.commit().await?;
+    audit::record(&mut *connection, entry).await?;
     Ok(())
 }
 

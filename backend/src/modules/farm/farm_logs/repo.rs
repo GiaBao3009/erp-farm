@@ -2,7 +2,9 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{FarmLogFilter, FarmLogKind, FarmLogRow, PlotOption, SavedLog, UsedSupplyRow};
+use super::model::{
+    FarmLogFilter, FarmLogKind, FarmLogRow, LastSpray, PlotOption, SavedLog, UsedSupplyRow,
+};
 use crate::modules::warehouse::stock::model::SupplyUse;
 
 pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
@@ -57,12 +59,39 @@ pub async fn list_used_supplies(
 ) -> sqlx::Result<Vec<UsedSupplyRow>> {
     sqlx::query_as!(
         UsedSupplyRow,
-        r#"SELECT m.farm_log_id AS "farm_log_id!", s.name, s.unit, m.quantity
+        r#"SELECT m.farm_log_id AS "farm_log_id!", s.name, s.unit, m.quantity, s.moa_groups
            FROM stock_movements m
            JOIN supplies s ON s.id = m.supply_id
            WHERE m.farm_log_id = ANY($1)
            ORDER BY lower(s.name), m.id"#,
         farm_log_ids
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Lần gần nhất mỗi đồi có dùng thuốc, theo sổ kho. Nhật ký đã hủy thì bỏ qua.
+pub async fn list_last_sprays(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastSpray>> {
+    sqlx::query_as!(
+        LastSpray,
+        r#"SELECT DISTINCT ON (l.plot_id) l.plot_id, l.done_on,
+                  ARRAY(
+                      SELECT DISTINCT g.moa_group
+                      FROM stock_movements m
+                      JOIN supplies s ON s.id = m.supply_id
+                      CROSS JOIN unnest(s.moa_groups) AS g (moa_group)
+                      WHERE m.farm_log_id = l.id
+                      ORDER BY g.moa_group
+                  ) AS "moa_groups!"
+           FROM farm_logs l
+           WHERE l.cancelled_at IS NULL
+             AND EXISTS (
+                 SELECT 1
+                 FROM stock_movements m
+                 JOIN supplies s ON s.id = m.supply_id
+                 WHERE m.farm_log_id = l.id AND s.category = 'pesticide'
+             )
+           ORDER BY l.plot_id, l.done_on DESC, l.id DESC"#
     )
     .fetch_all(db)
     .await

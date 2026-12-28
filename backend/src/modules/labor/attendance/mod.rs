@@ -37,6 +37,11 @@ pub fn router() -> Router<AppState> {
             "/api/labor/attendance/options",
             guard(get(handler::options), View, SCREENS),
         )
+        // Ảnh kèm theo việc
+        .route(
+            "/api/labor/attendance/photos/{id}",
+            guard(get(handler::photo), View, SCREENS),
+        )
         // Việc của một người
         .route(
             "/api/labor/attendance/{id}",

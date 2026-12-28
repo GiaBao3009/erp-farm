@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Assignment, Attendance, AttendanceOptions, CheckInInput, CheckOutInput, CreateInput,
+        AssignmentDetail, Attendance, AttendanceOptions, CheckInInput, CheckOutInput, CreateInput,
         DayItem, DoneInput, NewWorker, TimeInput, Worker, WorkerInput,
     },
     repo::{self, NewAttendance},
@@ -15,9 +15,13 @@ use super::{
 use crate::{
     auth::model::CurrentUser,
     error::AppError,
-    modules::labor::work_orders::{
-        self,
-        model::{FinishQuestion, StatusInput, TaskInput, WorkOrderStatus},
+    modules::{
+        farm::farm_logs,
+        labor::work_orders::{
+            self,
+            model::{FinishQuestion, StatusInput, TaskInput, WorkOrderStatus},
+        },
+        warehouse::stock,
     },
     shared::audit::{self, AuditEntry},
 };
@@ -35,12 +39,17 @@ const ENTRIES: &str = "attendances";
 pub async fn day(db: &PgPool, date: NaiveDate) -> Result<Vec<DayItem>, AppError> {
     let assignments = repo::list_assignments(db, date).await?;
     let mut entries = repo::list_entries(db, date).await?;
+    let ids: Vec<Uuid> = assignments.iter().map(|assignment| assignment.id).collect();
+    let mut supplies = work_orders::service::list_planned(db, &ids).await?;
     Ok(assignments
         .into_iter()
         .map(|assignment| {
             let own = |entry: &mut Attendance| entry.work_order_id == assignment.id;
             DayItem {
                 entries: entries.extract_if(.., own).collect(),
+                supplies: supplies
+                    .extract_if(.., |supply| supply.work_order_id == assignment.id)
+                    .collect(),
                 assignment,
             }
         })
@@ -57,13 +66,23 @@ pub async fn options(db: &PgPool) -> Result<AttendanceOptions, AppError> {
         workers: repo::list_worker_options(db).await?,
         plots: repo::list_plot_options(db).await?,
         tasks: repo::list_recent_tasks(db, RECENT_TASKS).await?,
+        supplies: stock::service::list_active(db).await?,
+        last_sprays: farm_logs::service::last_sprays(db).await?,
     })
 }
 
-pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<Assignment, AppError> {
-    repo::find_assignment(db, id)
-        .await?
-        .ok_or(AppError::NotFound)
+pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<AssignmentDetail, AppError> {
+    Ok(AssignmentDetail {
+        assignment: repo::find_assignment(db, id)
+            .await?
+            .ok_or(AppError::NotFound)?,
+        supplies: work_orders::service::list_planned(db, &[id]).await?,
+    })
+}
+
+/// Ảnh kèm theo việc.
+pub async fn photo(db: &PgPool, id: Uuid, is_small: bool) -> Result<Vec<u8>, AppError> {
+    work_orders::service::photo(db, id, is_small).await
 }
 
 /// Thêm nhiều người cùng một việc: mỗi người thành một việc khoán riêng, chưa có tiền.
@@ -77,6 +96,7 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: CreateInput) -> Res
     // Bước 2: Lấy thợ (tên mới thì tạo) và ghi việc cho từng người, lỗi một người thì bỏ cả lần này
     let mut tx = db.begin().await?;
     let mut added = HashSet::new();
+    let mut ids = Vec::with_capacity(input.workers.len());
     for new_worker in &input.workers {
         let worker = resolve_worker(&mut tx, actor, new_worker).await?;
         if !added.insert(worker.id) {
@@ -85,9 +105,17 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: CreateInput) -> Res
                 worker.name
             )));
         }
-        work_orders::service::create(&mut tx, actor, new_worker.request_id, worker.id, &task)
-            .await?;
+        let request_id = new_worker.request_id;
+        let order =
+            work_orders::service::create(&mut tx, actor, request_id, worker.id, &task).await?;
+        if order.status == WorkOrderStatus::InProgress {
+            ids.push(order.id);
+        }
     }
+
+    // Bước 3: Vật tư dự kiến và ảnh dùng chung cho cả nhóm
+    let planned = task.supplies.as_deref();
+    work_orders::service::set_attachments(&mut tx, actor, &ids, planned, &task.photo).await?;
     tx.commit().await?;
     Ok(())
 }

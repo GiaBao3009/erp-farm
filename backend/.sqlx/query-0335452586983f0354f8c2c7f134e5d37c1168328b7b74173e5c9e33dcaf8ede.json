@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM task_photos p\n         WHERE NOT EXISTS (SELECT 1 FROM work_orders o WHERE o.photo_id = p.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "0335452586983f0354f8c2c7f134e5d37c1168328b7b74173e5c9e33dcaf8ede"
+}

@@ -14,6 +14,8 @@ pub struct Config {
     pub farm_location: Option<Location>,
     /// Email hoặc trang web gửi kèm cho MET Norway
     pub weather_contact: Option<String>,
+    /// Khóa Gemini của chủ vườn. Trống thì chưa bật AI
+    pub gemini_api_key: Option<String>,
 }
 
 impl Config {
@@ -33,6 +35,7 @@ impl Config {
                 .zip(env::var("ADMIN_PASSWORD").ok()),
             farm_location: farm_location()?,
             weather_contact: filled("WEATHER_CONTACT"),
+            gemini_api_key: filled("GEMINI_API_KEY"),
         })
     }
 }

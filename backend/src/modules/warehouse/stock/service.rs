@@ -7,9 +7,9 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        BoughtTotal, IssueInput, Movement, MovementKind, MovementRecord, PlotOption, ReceiptInput,
-        StockOverview, StockValue, Supply, SupplyCategory, SupplyInput, SupplyStock, SupplyUse,
-        SupplyValue,
+        BoughtTotal, IssueInput, MoaIngredient, Movement, MovementKind, MovementRecord, PESTS,
+        PlotOption, ReceiptInput, StockOverview, StockValue, Supply, SupplyCategory, SupplyInput,
+        SupplyStock, SupplyUse, SupplyValue,
     },
     repo,
 };
@@ -24,6 +24,7 @@ use crate::{
         number::validate_positive,
         pagination::{Page, PageQuery},
         period::Period,
+        photo::{MAX_THUMBNAIL_BYTES, read_jpeg},
         text::validate_text,
     },
 };
@@ -99,15 +100,42 @@ pub async fn create_supply(
 ) -> Result<Supply, AppError> {
     // Bước 1: Validate
     let input = validate_supply(input)?;
+    let photo = read_photo(input.photo.as_deref())?;
 
     // Bước 2: Lưu và ghi nhật ký
     let mut tx = db.begin().await?;
-    let supply = repo::insert_supply(&mut *tx, &input)
+    let mut supply = repo::insert_supply(&mut *tx, &input)
         .await
         .map_err(|error| AppError::on_unique(error, DUPLICATE_SUPPLY))?;
+    if let Some(photo) = photo {
+        supply.photo_at = repo::set_photo(&mut *tx, supply.id, photo.as_deref()).await?;
+    }
     record(&mut tx, actor, "create", supply.id, None, Some(&supply)).await?;
     tx.commit().await?;
     Ok(supply)
+}
+
+/// Vật tư mới trên hóa đơn. Đã có tên này trong kho thì dùng luôn, nhưng đơn vị phải giống nhau.
+pub async fn find_or_create_in(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    input: SupplyInput,
+) -> Result<Uuid, AppError> {
+    let input = validate_supply(input)?;
+    if let Some(found) = repo::find_by_name(&mut *connection, &input.name).await? {
+        if found.unit.to_lowercase() != input.unit.to_lowercase() {
+            return Err(AppError::validation(format!(
+                "{} trong Kho tính theo {}, hóa đơn ghi {}. Chọn vật tư đó và sửa lại số lượng",
+                input.name, found.unit, input.unit
+            )));
+        }
+        return Ok(found.id);
+    }
+    let supply = repo::insert_supply(&mut *connection, &input)
+        .await
+        .map_err(|error| AppError::on_unique(error, DUPLICATE_SUPPLY))?;
+    record(connection, actor, "create", supply.id, None, Some(&supply)).await?;
+    Ok(supply.id)
 }
 
 pub async fn update_supply(
@@ -118,6 +146,7 @@ pub async fn update_supply(
 ) -> Result<Supply, AppError> {
     // Bước 1: Validate
     let input = validate_supply(input)?;
+    let photo = read_photo(input.photo.as_deref())?;
 
     // Bước 2: Đã nhập kho thì không đổi đơn vị, vì số cũ sẽ bị hiểu sai
     let mut tx = db.begin().await?;
@@ -131,9 +160,12 @@ pub async fn update_supply(
     }
 
     // Bước 3: Lưu và ghi nhật ký
-    let after = repo::update_supply(&mut *tx, id, &input)
+    let mut after = repo::update_supply(&mut *tx, id, &input)
         .await
         .map_err(|error| AppError::on_unique(error, DUPLICATE_SUPPLY))?;
+    if let Some(photo) = photo {
+        after.photo_at = repo::set_photo(&mut *tx, id, photo.as_deref()).await?;
+    }
     record(&mut tx, actor, "update", id, Some(&before), Some(&after)).await?;
     tx.commit().await?;
     Ok(after)
@@ -158,12 +190,33 @@ pub async fn remove_supply(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result
     Ok(())
 }
 
+pub async fn photo(db: &PgPool, id: Uuid) -> Result<Vec<u8>, AppError> {
+    repo::find_photo(db, id).await?.ok_or(AppError::NotFound)
+}
+
+/// Bảng tra hoạt chất ra nhóm IRAC, FRAC.
+pub async fn moa_ingredients(db: &PgPool) -> Result<Vec<MoaIngredient>, AppError> {
+    Ok(repo::list_moa_ingredients(db).await?)
+}
+
 pub async fn list_plots(db: &PgPool) -> Result<Vec<PlotOption>, AppError> {
     Ok(repo::list_plots(db).await?)
 }
 
 pub async fn receive(
     db: &PgPool,
+    actor: &CurrentUser,
+    input: ReceiptInput,
+) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    receive_in(&mut tx, actor, input).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Như trên, chạy trong transaction có sẵn khi lưu cả hóa đơn.
+pub async fn receive_in(
+    connection: &mut PgConnection,
     actor: &CurrentUser,
     input: ReceiptInput,
 ) -> Result<(), AppError> {
@@ -183,15 +236,13 @@ pub async fn receive(
         plot_id: None,
         note: validate_note(&input.note)?,
     };
-    let mut tx = db.begin().await?;
-    validate_moved_on(&mut tx, input.moved_on).await?;
+    validate_moved_on(connection, input.moved_on).await?;
 
     // Bước 2: Ghi sổ, rồi cộng vào số còn lại
-    lock_supply(&mut tx, movement.supply_id).await?;
-    if insert_once(&mut tx, actor, input.request_id, &movement).await? {
-        repo::change_quantity(&mut *tx, movement.supply_id, movement.quantity).await?;
+    lock_supply(connection, movement.supply_id).await?;
+    if insert_once(connection, actor, input.request_id, &movement).await? {
+        repo::change_quantity(&mut *connection, movement.supply_id, movement.quantity).await?;
     }
-    tx.commit().await?;
     Ok(())
 }
 
@@ -391,7 +442,21 @@ fn validate_supply(input: SupplyInput) -> Result<SupplyInput, AppError> {
         }
         validate_quarantine_days(days)?;
     }
+    let active_ingredients = input.active_ingredients.trim();
+    let is_medicine =
+        !active_ingredients.is_empty() || !input.pests.is_empty() || !input.moa_groups.is_empty();
+    if is_medicine && input.category != SupplyCategory::Pesticide {
+        return Err(AppError::validation(
+            "Chỉ thuốc mới có hoạt chất và nhóm thuốc",
+        ));
+    }
+    if active_ingredients.chars().count() > 300 {
+        return Err(AppError::validation("Hoạt chất tối đa 300 ký tự"));
+    }
     Ok(SupplyInput {
+        active_ingredients: active_ingredients.into(),
+        pests: validate_pests(input.pests)?,
+        moa_groups: validate_moa_groups(input.moa_groups)?,
         name: validate_text(&input.name, 100, "Tên vật tư")?,
         unit: validate_text(&input.unit, 20, "Đơn vị")?,
         min_quantity: input
@@ -400,6 +465,51 @@ fn validate_supply(input: SupplyInput) -> Result<SupplyInput, AppError> {
             .transpose()?,
         ..input
     })
+}
+
+/// Xếp lại và bỏ mã trùng.
+fn validate_pests(mut pests: Vec<String>) -> Result<Vec<String>, AppError> {
+    if pests.iter().any(|pest| !PESTS.contains(&pest.as_str())) {
+        return Err(AppError::validation("Loại sâu bệnh không đúng"));
+    }
+    pests.sort();
+    pests.dedup();
+    Ok(pests)
+}
+
+/// Chỉ nhận dạng `IRAC 4A`, `FRAC M03`. Viết khác đi thì so trùng nhóm sẽ sai.
+fn validate_moa_groups(groups: Vec<String>) -> Result<Vec<String>, AppError> {
+    let invalid = || AppError::validation("Nhóm thuốc phải có dạng IRAC 4A hoặc FRAC 3");
+    let mut groups = groups
+        .into_iter()
+        .map(|group| {
+            let group = group.trim().to_uppercase();
+            let (list, code) = group.split_once(' ').ok_or_else(invalid)?;
+            let is_code = |code: &str| {
+                (1..=5).contains(&code.len())
+                    && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
+            };
+            if !matches!(list, "IRAC" | "FRAC") || !is_code(code) {
+                return Err(invalid());
+            }
+            Ok(group)
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    groups.sort();
+    groups.dedup();
+    if groups.len() > 5 {
+        return Err(AppError::validation("Mỗi loại thuốc tối đa 5 nhóm"));
+    }
+    Ok(groups)
+}
+
+/// `None` là giữ ảnh cũ, `Some(None)` là bỏ ảnh.
+fn read_photo(photo: Option<&str>) -> Result<Option<Option<Vec<u8>>>, AppError> {
+    match photo {
+        None => Ok(None),
+        Some("") => Ok(Some(None)),
+        Some(text) => Ok(Some(Some(read_jpeg(text, MAX_THUMBNAIL_BYTES)?))),
+    }
 }
 
 pub fn validate_quarantine_days(days: i32) -> Result<(), AppError> {

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                  quarantine_days, is_active, quantity\n           FROM supplies\n           ORDER BY is_active DESC, lower(name), id\n           LIMIT 2000",
+  "query": "SELECT id, name, category AS \"category: SupplyCategory\", unit, min_quantity,\n                  quarantine_days, is_active, quantity, active_ingredients, pests, moa_groups,\n                  photo_at\n           FROM supplies WHERE id = $1 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -90,10 +90,56 @@
             "name": "quantity"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "active_ingredients",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "active_ingredients"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pests",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "pests"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "moa_groups",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "moa_groups"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "photo_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "photo_at"
+          }
+        }
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
@@ -103,8 +149,12 @@
       true,
       true,
       false,
-      false
+      false,
+      false,
+      false,
+      false,
+      true
     ]
   },
-  "hash": "e9a8c523687c3b83d52421c475d84de12960b12862a156caf862910b8ff0bfa7"
+  "hash": "61d0da4bdb168dddff187c2438108e9dfb0febfd3b4f600a2005c6b1dfb0b5e4"
 }

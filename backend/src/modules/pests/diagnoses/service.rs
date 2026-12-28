@@ -12,14 +12,11 @@ use crate::{
     shared::{
         audit::{self, AuditEntry},
         pagination::{Page, PageQuery},
+        photo::{MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES, read_jpeg},
     },
 };
 
 const ENTITY: &str = "pest_diagnoses";
-/// Trùng với ràng buộc của bảng. Máy người dùng đã thu nhỏ ảnh nên thường chỉ vài trăm KB
-const MAX_PHOTO_BYTES: usize = 1_500_000;
-const MAX_THUMBNAIL_BYTES: usize = 60_000;
-const JPEG_START: &[u8] = &[0xFF, 0xD8, 0xFF];
 
 pub async fn list(
     db: &PgPool,
@@ -125,16 +122,4 @@ fn validate(input: DiagnosisInput) -> Result<NewDiagnosis, AppError> {
         photo: read_jpeg(&input.photo, MAX_PHOTO_BYTES)?,
         thumbnail: read_jpeg(&input.thumbnail, MAX_THUMBNAIL_BYTES)?,
     })
-}
-
-fn read_jpeg(text: &str, max_bytes: usize) -> Result<Vec<u8>, AppError> {
-    let bytes = STANDARD
-        .decode(text)
-        .ok()
-        .filter(|bytes| bytes.starts_with(JPEG_START))
-        .ok_or_else(|| AppError::validation("Không đọc được ảnh, hãy chọn ảnh khác"))?;
-    if bytes.len() > max_bytes {
-        return Err(AppError::validation("Ảnh quá lớn, hãy chọn ảnh khác"));
-    }
-    Ok(bytes)
 }

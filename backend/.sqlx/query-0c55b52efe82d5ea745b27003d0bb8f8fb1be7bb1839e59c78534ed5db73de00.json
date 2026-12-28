@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (l.plot_id) l.plot_id, l.done_on,\n                  ARRAY(\n                      SELECT DISTINCT g.moa_group\n                      FROM stock_movements m\n                      JOIN supplies s ON s.id = m.supply_id\n                      CROSS JOIN unnest(s.moa_groups) AS g (moa_group)\n                      WHERE m.farm_log_id = l.id\n                      ORDER BY g.moa_group\n                  ) AS \"moa_groups!\"\n           FROM farm_logs l\n           WHERE l.cancelled_at IS NULL\n             AND EXISTS (\n                 SELECT 1\n                 FROM stock_movements m\n                 JOIN supplies s ON s.id = m.supply_id\n                 WHERE m.farm_log_id = l.id AND s.category = 'pesticide'\n             )\n           ORDER BY l.plot_id, l.done_on DESC, l.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "plot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "plot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "done_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "done_on"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "moa_groups!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "0c55b52efe82d5ea745b27003d0bb8f8fb1be7bb1839e59c78534ed5db73de00"
+}

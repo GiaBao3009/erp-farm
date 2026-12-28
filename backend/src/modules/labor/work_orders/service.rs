@@ -4,9 +4,9 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, Pricing, PricingInput,
-        PricingMethod, StatusInput, TaskInput, WorkOrder, WorkOrderDetail, WorkOrderFilter,
-        WorkOrderStatus,
+        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, PhotoChange, PlannedSupply,
+        Pricing, PricingInput, PricingMethod, StatusInput, TaskInput, WorkOrder, WorkOrderDetail,
+        WorkOrderFilter, WorkOrderStatus,
     },
     repo,
 };
@@ -21,7 +21,7 @@ use crate::{
             self,
             model::{FinishedWork, SuppliesUsed},
         },
-        warehouse::stock,
+        warehouse::stock::{self, model::SupplyUse},
     },
     shared::{
         audit::{self, AuditEntry},
@@ -95,6 +95,61 @@ pub async fn create(
     Ok(after)
 }
 
+/// Ghi vật tư dự kiến và ảnh cho các việc giống nhau. Chưa trừ kho. Việc đã xong thì giữ nguyên.
+pub async fn set_attachments(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    ids: &[Uuid],
+    planned: Option<&[SupplyUse]>,
+    photo: &PhotoChange,
+) -> Result<(), AppError> {
+    // Bước 1: Vật tư dự kiến, thay cả danh sách
+    if let Some(planned) = planned {
+        repo::delete_planned(&mut *connection, ids).await?;
+        for supply_use in planned {
+            repo::insert_planned(&mut *connection, ids, supply_use)
+                .await
+                .map_err(|error| {
+                    let message = "Vật tư đã chọn không còn trong Kho";
+                    AppError::on_foreign_key(error, AppError::validation(message))
+                })?;
+        }
+        for id in ids {
+            let entry = AuditEntry {
+                user_id: actor.id,
+                action: "update",
+                entity: "work_order_supplies",
+                entity_id: *id,
+                before: None,
+                after: audit::snapshot(&planned)?,
+            };
+            audit::record(&mut *connection, entry).await?;
+        }
+    }
+
+    // Bước 2: Ảnh. Ảnh cũ không còn ai dùng thì xóa
+    let photo_id = match photo {
+        PhotoChange::Keep => return Ok(()),
+        PhotoChange::Remove => None,
+        PhotoChange::Replace(photo) => {
+            Some(repo::insert_photo(&mut *connection, actor.id, &photo.read()?).await?)
+        }
+    };
+    repo::set_photo(&mut *connection, ids, photo_id).await?;
+    repo::delete_unused_photos(&mut *connection).await?;
+    Ok(())
+}
+
+pub async fn list_planned(db: &PgPool, ids: &[Uuid]) -> Result<Vec<PlannedSupply>, AppError> {
+    Ok(repo::list_planned(db, ids).await?)
+}
+
+pub async fn photo(db: &PgPool, id: Uuid, is_small: bool) -> Result<Vec<u8>, AppError> {
+    repo::find_photo(db, id, is_small)
+        .await?
+        .ok_or(AppError::NotFound)
+}
+
 /// Sửa việc, lô, ngày. Không đụng tới tiền.
 pub async fn update_task(
     db: &PgPool,
@@ -134,7 +189,16 @@ pub async fn update_task(
     let after = load(&mut tx, id).await?;
     record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
 
-    // Bước 4: Người này sang việc khác, những người còn lại có thể đã xong hết
+    // Bước 4: Vật tư dự kiến và ảnh là của cả việc, nên sửa cho mọi người đang làm chung
+    let ids: Vec<Uuid> = if is_same_job {
+        group.iter().map(|member| member.id).collect()
+    } else {
+        vec![id]
+    };
+    let planned = task.supplies.as_deref();
+    set_attachments(&mut tx, actor, &ids, planned, &task.photo).await?;
+
+    // Bước 5: Người này sang việc khác, những người còn lại có thể đã xong hết
     if !is_same_job {
         log_without(&mut tx, actor, group, &before).await?;
     }
@@ -177,7 +241,8 @@ pub async fn set_pricing(
     Ok(())
 }
 
-/// Hỏi trước khi báo xong. Chỉ hỏi người cuối cùng của việc có dùng phân thuốc.
+/// Hỏi trước khi báo xong. Chỉ hỏi người cuối cùng của việc có dùng phân thuốc, hoặc việc có ghi
+/// vật tư dự kiến.
 pub async fn finish_question(db: &PgPool, id: Uuid) -> Result<FinishQuestion, AppError> {
     let mut tx = db.begin().await?;
     let order = load(&mut tx, id).await?;
@@ -186,9 +251,17 @@ pub async fn finish_question(db: &PgPool, id: Uuid) -> Result<FinishQuestion, Ap
         .iter()
         .all(|member| member.id == id || member.status != WorkOrderStatus::InProgress);
     let is_logged = group.iter().any(|member| member.farm_log_id.is_some());
-    let needs_supplies = is_last && !is_logged && order.task_kind.needs_supplies();
+    let planned = repo::list_planned(&mut *tx, &[id]).await?;
+    let needs_supplies =
+        is_last && !is_logged && (order.task_kind.needs_supplies() || !planned.is_empty());
+    let last_spray = farm_logs::service::last_sprays(db)
+        .await?
+        .into_iter()
+        .find(|spray| spray.plot_id == order.plot_id);
     Ok(FinishQuestion {
         kind: order.task_kind,
+        planned,
+        last_spray,
         supplies: if needs_supplies {
             Some(stock::service::list_active(db).await?)
         } else {
@@ -261,6 +334,7 @@ pub async fn remove(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), Ap
                        Xóa các lượt điểm danh trước";
         AppError::on_foreign_key(error, AppError::Conflict(message.into()))
     })?;
+    repo::delete_unused_photos(&mut *tx).await?;
     record(&mut tx, actor, "delete", Some(&before), None).await?;
     log_without(&mut tx, actor, group, &before).await?;
     tx.commit().await?;
@@ -277,7 +351,14 @@ pub fn validate_task(input: TaskInput) -> Result<TaskInput, AppError> {
     if note.chars().count() > 1000 {
         return Err(AppError::validation("Ghi chú tối đa 1.000 ký tự"));
     }
+    if let PhotoChange::Replace(photo) = &input.photo {
+        photo.read()?;
+    }
     Ok(TaskInput {
+        supplies: input
+            .supplies
+            .map(farm_logs::service::validate_uses)
+            .transpose()?,
         task_name: validate_text(&input.task_name, "Tên việc")?,
         note: note.into(),
         ..input
@@ -314,9 +395,12 @@ async fn log_finished(
     let log_id = if let Some(log_id) = group.iter().find_map(|member| member.farm_log_id) {
         log_id
     } else {
+        let has_plan = !repo::list_planned(&mut *connection, &[order.id])
+            .await?
+            .is_empty();
         let used = match used {
             Some(used) => used,
-            None if order.task_kind.needs_supplies() => {
+            None if order.task_kind.needs_supplies() || has_plan => {
                 return Err(AppError::Conflict("Chưa nhập phân thuốc đã dùng".into()));
             }
             None => SuppliesUsed {

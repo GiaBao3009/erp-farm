@@ -13,13 +13,20 @@ use crate::{
         guard::guard,
         screen::{
             Action::{Create, Delete, Update, View},
-            Screen, WAREHOUSE_STOCK,
+            FARM_FARM_LOGS, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, Screen, WAREHOUSE_STOCK,
         },
     },
     state::AppState,
 };
 
 const SCREENS: &[Screen] = &[WAREHOUSE_STOCK];
+/// Ảnh vật tư còn hiện ở nơi chọn vật tư để dùng.
+const PHOTO_SCREENS: &[Screen] = &[
+    WAREHOUSE_STOCK,
+    FARM_FARM_LOGS,
+    LABOR_ATTENDANCE,
+    LABOR_WORK_ORDERS,
+];
 
 /// Kho vật tư: danh mục, số còn lại, nhập kho, xuất dùng, sổ kho.
 pub fn router() -> Router<AppState> {
@@ -39,6 +46,14 @@ pub fn router() -> Router<AppState> {
                 Delete,
                 SCREENS,
             )),
+        )
+        .route(
+            "/api/warehouse/stock/supplies/{id}/photo",
+            guard(get(handler::photo), View, PHOTO_SCREENS),
+        )
+        .route(
+            "/api/warehouse/stock/moa-ingredients",
+            guard(get(handler::moa_ingredients), View, SCREENS),
         )
         .route(
             "/api/warehouse/stock/plots",

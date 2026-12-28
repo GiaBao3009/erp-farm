@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo FROM incidents WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "photo",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "incidents",
+            "name": "photo"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "f3a0025ad9d5d0ae1cea87b9aa764781f744631a1df25fda6d349538064f7675"
+}

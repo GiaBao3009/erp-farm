@@ -2,13 +2,14 @@ use axum::{
     Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
+    response::IntoResponse,
 };
 use uuid::Uuid;
 
 use super::{
     model::{
-        Assignment, Attendance, AttendanceOptions, CheckInInput, CheckOutInput, CreateInput,
-        DayItem, DayQuery, DoneInput, TimeInput, Worker, WorkerInput,
+        AssignmentDetail, Attendance, AttendanceOptions, CheckInInput, CheckOutInput, CreateInput,
+        DayItem, DayQuery, DoneInput, PhotoQuery, TimeInput, Worker, WorkerInput,
     },
     service,
 };
@@ -16,7 +17,7 @@ use crate::{
     auth::model::CurrentUser,
     error::AppError,
     modules::labor::work_orders::model::{FinishQuestion, TaskInput},
-    shared::json::AppJson,
+    shared::{json::AppJson, photo::jpeg_response},
     state::AppState,
 };
 
@@ -34,8 +35,17 @@ pub async fn options(State(state): State<AppState>) -> Result<Json<AttendanceOpt
 pub async fn get_by_id(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<Json<Assignment>, AppError> {
+) -> Result<Json<AssignmentDetail>, AppError> {
     Ok(Json(service::get_by_id(&state.db, id).await?))
+}
+
+pub async fn photo(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(query): Query<PhotoQuery>,
+) -> Result<impl IntoResponse, AppError> {
+    let photo = service::photo(&state.db, id, query.is_small).await?;
+    Ok(jpeg_response(photo))
 }
 
 pub async fn create(

@@ -9,7 +9,10 @@ use axum::{
 };
 use farm_erp_api::{
     app, auth,
-    modules::weather::forecast::client::{Location, WeatherClient},
+    modules::{
+        ai::assistant::client::GeminiClient,
+        weather::forecast::client::{Location, WeatherClient},
+    },
     state::AppState,
 };
 use serde_json::{Value, json};
@@ -48,6 +51,11 @@ impl Caller {
 
 impl TestApp {
     pub fn new(db: PgPool) -> Self {
+        // Test không gọi ra ngoài: chưa có khóa thì không có AI
+        Self::with_ai(db, GeminiClient::new(None).unwrap())
+    }
+
+    pub fn with_ai(db: PgPool, ai: GeminiClient) -> Self {
         let router = app(AppState {
             db: db.clone(),
             cookie_secure: true,
@@ -58,6 +66,7 @@ impl TestApp {
             }),
             // Test không gọi ra ngoài: chưa có tọa độ thì không có thời tiết
             weather: Arc::new(WeatherClient::new(None, None).unwrap()),
+            ai: Arc::new(ai),
         });
         Self { router, db }
     }

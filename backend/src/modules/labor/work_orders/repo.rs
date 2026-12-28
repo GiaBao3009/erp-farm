@@ -2,10 +2,13 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Deduction, GroupMember, PaidTotal, Pricing, PricingMethod, TaskInput, WorkOrder,
+    Deduction, GroupMember, PaidTotal, PlannedSupply, Pricing, PricingMethod, TaskInput, WorkOrder,
     WorkOrderFilter, WorkOrderStatus, WorkerReport,
 };
-use crate::{modules::farm::farm_logs::model::FarmLogKind, shared::period::Period};
+use crate::{
+    modules::{farm::farm_logs::model::FarmLogKind, warehouse::stock::model::SupplyUse},
+    shared::{period::Period, photo::Photo},
+};
 
 pub async fn list(
     db: impl PgExecutor<'_>,
@@ -125,6 +128,107 @@ pub async fn lock_group(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Vec<G
         id
     )
     .fetch_all(db)
+    .await
+}
+
+pub async fn list_planned(
+    db: impl PgExecutor<'_>,
+    ids: &[Uuid],
+) -> sqlx::Result<Vec<PlannedSupply>> {
+    sqlx::query_as!(
+        PlannedSupply,
+        "SELECT p.work_order_id, p.supply_id, s.name, s.unit, p.quantity, s.moa_groups, s.photo_at
+         FROM work_order_supplies p
+         JOIN supplies s ON s.id = p.supply_id
+         WHERE p.work_order_id = ANY($1)
+         ORDER BY lower(s.name), s.id",
+        ids
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn delete_planned(db: impl PgExecutor<'_>, ids: &[Uuid]) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM work_order_supplies WHERE work_order_id = ANY($1)",
+        ids
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Mỗi việc trong `ids` giữ một bản giống nhau.
+pub async fn insert_planned(
+    db: impl PgExecutor<'_>,
+    ids: &[Uuid],
+    planned: &SupplyUse,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "INSERT INTO work_order_supplies (work_order_id, supply_id, quantity)
+         SELECT id, $2, $3 FROM unnest($1::uuid[]) AS o (id)",
+        ids,
+        planned.supply_id,
+        planned.quantity
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn insert_photo(
+    db: impl PgExecutor<'_>,
+    created_by: Uuid,
+    photo: &Photo,
+) -> sqlx::Result<Uuid> {
+    sqlx::query_scalar!(
+        "INSERT INTO task_photos (photo, thumbnail, created_by) VALUES ($1, $2, $3) RETURNING id",
+        photo.photo,
+        photo.thumbnail,
+        created_by
+    )
+    .fetch_one(db)
+    .await
+}
+
+pub async fn set_photo(
+    db: impl PgExecutor<'_>,
+    ids: &[Uuid],
+    photo_id: Option<Uuid>,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE work_orders SET photo_id = $2, updated_at = now() WHERE id = ANY($1)",
+        ids,
+        photo_id
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Ảnh không còn việc nào dùng thì xóa cho nhẹ.
+pub async fn delete_unused_photos(db: impl PgExecutor<'_>) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM task_photos p
+         WHERE NOT EXISTS (SELECT 1 FROM work_orders o WHERE o.photo_id = p.id)"
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn find_photo(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+    is_small: bool,
+) -> sqlx::Result<Option<Vec<u8>>> {
+    sqlx::query_scalar!(
+        r#"SELECT CASE WHEN $2 THEN thumbnail ELSE photo END AS "photo!"
+           FROM task_photos WHERE id = $1"#,
+        id,
+        is_small
+    )
+    .fetch_optional(db)
     .await
 }
 

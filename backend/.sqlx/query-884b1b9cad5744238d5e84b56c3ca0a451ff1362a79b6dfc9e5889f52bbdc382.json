@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE supplies\n         SET photo = $2, photo_at = CASE WHEN $2::bytea IS NOT NULL THEN now() END\n         WHERE id = $1\n         RETURNING photo_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "photo_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "photo_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "884b1b9cad5744238d5e84b56c3ca0a451ff1362a79b6dfc9e5889f52bbdc382"
+}
