@@ -18,7 +18,7 @@ Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không ché
 | Tài chính | `finance.capital` | `finance/capital/` | `finance/capital/` |
 
 - Chi phí lấy tiền công qua `work_orders::service::paid_total`, tiền vật tư qua `stock::service::bought_total`.
-- Nhân công không có bảng riêng, đọc qua `work_orders::service::worker_reports`.
+- Nhân công không có bảng riêng, đọc qua `work_orders::service::labor_report`. BE trả tổng cả vườn và từng thợ; chip lọc trên màn hình chỉ dựa vào `isUnpaid`.
 - Phần dùng chung: `shared/period.ts`, `shared/period-picker/` (chọn ngày, tháng, năm), `shared/money-list/` (danh sách khoản tiền, xóa có hỏi lại).
 
 ## 3. Lưu ý cho người sau

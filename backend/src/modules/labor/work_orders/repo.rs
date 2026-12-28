@@ -270,7 +270,8 @@ pub async fn list_worker_reports(
                   COALESCE(SUM(f.amount - f.deduction) FILTER (WHERE f.is_paid), 0)
                       AS "paid_amount!",
                   COALESCE(SUM(f.amount) FILTER (WHERE f.is_unpaid), 0) AS "unpaid_amount!",
-                  COUNT(*) FILTER (WHERE f.is_unpaid AND f.amount IS NULL) AS "unpriced_count!"
+                  COUNT(*) FILTER (WHERE f.is_unpaid AND f.amount IS NULL) AS "unpriced_count!",
+                  BOOL_OR(f.is_unpaid) AS "is_unpaid!"
            FROM flags f
            JOIN workers k ON k.id = f.worker_id
            WHERE f.is_done OR f.is_paid OR f.is_unpaid

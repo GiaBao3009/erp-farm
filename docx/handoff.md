@@ -27,9 +27,10 @@
 
 ## Việc tiếp theo
 
-1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
-2. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
-3. Đi tiếp theo mục 7 của kế hoạch.
+1. Làm tab Nhân sự trong Chấm công cho 2 người full-time (quản lý vườn, kỹ thuật). Đang chờ Hy chọn cách trả lương, cách chấm, ai chấm. Chưa chọn thì chưa code.
+2. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
+3. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
+4. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết
 

@@ -164,7 +164,7 @@ async fn debt_to_workers_is_carried_over_from_earlier_months(db: PgPool) {
         &caller,
     )
     .await;
-    let rows: Vec<_> = report
+    let rows: Vec<_> = report["workers"]
         .as_array()
         .unwrap()
         .iter()
@@ -177,18 +177,26 @@ async fn debt_to_workers_is_carried_over_from_earlier_months(db: PgPool) {
                 text("paidAmount"),
                 text("unpaidAmount"),
                 row["unpricedCount"].as_i64().unwrap(),
+                row["isUnpaid"].as_bool().unwrap(),
             )
         })
         .collect();
     assert_eq!(
         rows,
         [
-            ("An", 0, 0.0, 0.0, 1_000_000.0, 0),
-            ("Bình", 0, 0.0, 1_500_000.0, 0.0, 0),
-            ("Cúc", 1, 3_000_000.0, 0.0, 3_000_000.0, 0),
-            ("Dũng", 1, 0.0, 0.0, 0.0, 1),
+            ("An", 0, 0.0, 0.0, 1_000_000.0, 0, true),
+            ("Bình", 0, 0.0, 1_500_000.0, 0.0, 0, false),
+            ("Cúc", 1, 3_000_000.0, 0.0, 3_000_000.0, 0, true),
+            ("Dũng", 1, 0.0, 0.0, 0.0, 1, true),
         ]
     );
+    // Tổng cả vườn bằng tổng các dòng
+    let total = |field: &str| report[field].as_str().unwrap().parse::<f64>().unwrap();
+    assert_eq!(total("doneAmount"), 3_000_000.0);
+    assert_eq!(total("paidAmount"), 1_500_000.0);
+    assert_eq!(total("unpaidAmount"), 4_000_000.0);
+    assert_eq!(report["doneCount"], 2);
+    assert_eq!(report["unpricedCount"], 1);
 }
 
 #[sqlx::test]

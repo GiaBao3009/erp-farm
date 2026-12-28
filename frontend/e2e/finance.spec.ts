@@ -131,21 +131,39 @@ test('xóa khoản ghi sai phải hỏi lại', async ({ page }) => {
   await expect.poll(() => deleted).toBe(1);
 });
 
-test('Nhân công: mỗi thợ một dòng', async ({ page }) => {
+test('Nhân công: tổng đã trả, còn nợ, lọc từng thợ', async ({ page }) => {
   await mockSession(page);
   await page.route('**/api/finance/labor-costs?*', (route) =>
     route.fulfill({
-      json: [
-        {
-          workerId: 'worker-1',
-          workerName: 'Thợ A',
-          doneCount: 3,
-          doneAmount: '6000000.00',
-          paidAmount: '4000000.00',
-          unpaidAmount: '2000000.00',
-          unpricedCount: 1,
-        },
-      ],
+      json: {
+        doneCount: 4,
+        doneAmount: '7000000.00',
+        paidAmount: '5000000.00',
+        unpaidAmount: '2000000.00',
+        unpricedCount: 1,
+        workers: [
+          {
+            workerId: 'worker-1',
+            workerName: 'Thợ A',
+            doneCount: 3,
+            doneAmount: '6000000.00',
+            paidAmount: '4000000.00',
+            unpaidAmount: '2000000.00',
+            unpricedCount: 1,
+            isUnpaid: true,
+          },
+          {
+            workerId: 'worker-2',
+            workerName: 'Thợ B',
+            doneCount: 1,
+            doneAmount: '1000000.00',
+            paidAmount: '1000000.00',
+            unpaidAmount: '0.00',
+            unpricedCount: 0,
+            isUnpaid: false,
+          },
+        ],
+      },
     }),
   );
   await openExpenses(page);
@@ -154,10 +172,18 @@ test('Nhân công: mỗi thợ một dòng', async ({ page }) => {
   await month;
 
   const row = page.locator('tbody tr');
+  await expect(row).toHaveCount(2);
+  await expect(page.locator('app-stat-cards')).toContainText('5.000.000');
+
+  await page.getByRole('button', { name: 'Còn nợ (1)' }).click();
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Thợ A');
   await expect(row).toContainText('2.000.000');
   await expect(row).toContainText('1 việc chưa ghi tiền');
+
+  await page.getByRole('button', { name: 'Đã trả hết (1)' }).click();
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Thợ B');
   await expectAccessible(page);
 });
 

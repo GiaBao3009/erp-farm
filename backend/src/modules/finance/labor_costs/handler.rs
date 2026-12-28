@@ -5,7 +5,7 @@ use axum::{
 
 use crate::{
     error::AppError,
-    modules::labor::work_orders::{self, model::WorkerReport},
+    modules::labor::work_orders::{self, model::LaborReport},
     shared::period::Period,
     state::AppState,
 };
@@ -13,9 +13,9 @@ use crate::{
 pub async fn list(
     State(state): State<AppState>,
     Query(period): Query<Period>,
-) -> Result<Json<Vec<WorkerReport>>, AppError> {
+) -> Result<Json<LaborReport>, AppError> {
     let period = period.validate()?;
     Ok(Json(
-        work_orders::service::worker_reports(&state.db, period).await?,
+        work_orders::service::labor_report(&state.db, period).await?,
     ))
 }

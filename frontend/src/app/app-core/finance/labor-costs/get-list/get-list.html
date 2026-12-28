@@ -14,14 +14,36 @@
   <p class="notice" role="alert">
     {{ message }}
   </p>
-} @else if (!reports.hasValue()) {
+} @else if (!report.hasValue()) {
   <p>
     {{ common.loading }}
   </p>
-} @else if (reports.value().length === 0) {
+} @else if (report.value().workers.length === 0) {
   <!-- Trạng thái chưa có dữ liệu -->
   <app-empty-state icon="people" [title]="text.emptyTitle" [description]="text.emptyDescription" />
 } @else {
+  <!-- Tiền khoán, đã trả, còn nợ của cả vườn -->
+  <app-stat-cards [cards]="cards()" />
+
+  <!-- Có việc chưa ghi tiền thì số còn nợ đang thiếu -->
+  @if (report.value().unpricedCount > 0) {
+    <p class="notice">{{ report.value().unpricedCount }} {{ text.unpricedNotice }}</p>
+  }
+
+  <!-- Lọc thợ: tất cả, còn nợ, đã trả hết -->
+  <div class="chips" role="group" [attr.aria-label]="text.filterLabel">
+    @for (option of filters(); track option.value) {
+      <button
+        class="chip"
+        type="button"
+        [attr.aria-pressed]="filter() === option.value"
+        (click)="filter.set(option.value)"
+      >
+        {{ option.label }} ({{ option.count }})
+      </button>
+    }
+  </div>
+
   <!-- Mỗi thợ một dòng. Điện thoại: mỗi thợ một khối, có tên cột bên trái -->
   <table class="card report">
     <thead>
@@ -44,32 +66,39 @@
       </tr>
     </thead>
     <tbody>
-      @for (report of reports.value(); track report.workerId) {
+      @for (worker of workers(); track worker.workerId) {
         <!-- Một thợ -->
         <tr>
           <th scope="row">
-            {{ report.workerName }}
+            {{ worker.workerName }}
           </th>
           <td [attr.data-label]="text.doneCount">
-            {{ report.doneCount }}
+            {{ worker.doneCount }}
           </td>
           <td [attr.data-label]="text.doneAmount">
-            {{ report.doneAmount | vnd }}
+            {{ worker.doneAmount | vnd }}
           </td>
           <td [attr.data-label]="text.paidAmount">
-            {{ report.paidAmount | vnd }}
+            {{ worker.paidAmount | vnd }}
           </td>
           <td [attr.data-label]="text.unpaidAmount">
             <span>
-              <strong>
-                {{ report.unpaidAmount | vnd }}
+              <strong [class.owed]="worker.isUnpaid">
+                {{ worker.unpaidAmount | vnd }}
               </strong>
-              @if (report.unpricedCount > 0) {
+              @if (worker.unpricedCount > 0) {
                 <span class="badge badge--danger">
-                  {{ report.unpricedCount }} {{ text.unpriced }}
+                  {{ worker.unpricedCount }} {{ text.unpriced }}
                 </span>
               }
             </span>
+          </td>
+        </tr>
+      } @empty {
+        <!-- Không có thợ nào trong nhóm đang lọc -->
+        <tr>
+          <td class="none" colspan="5">
+            {{ text.filterEmpty }}
           </td>
         </tr>
       }

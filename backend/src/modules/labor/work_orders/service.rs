@@ -4,8 +4,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, PaidTotal, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput,
-        WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus, WorkerReport,
+        Deduction, LaborReport, PaidTotal, Pricing, PricingInput, PricingMethod, StatusInput,
+        TaskInput, WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
     },
     repo,
 };
@@ -48,8 +48,16 @@ pub async fn paid_total(db: &PgPool, period: Period) -> Result<PaidTotal, AppErr
 }
 
 /// Cho trang Nhân công trong menu Chi phí.
-pub async fn worker_reports(db: &PgPool, period: Period) -> Result<Vec<WorkerReport>, AppError> {
-    Ok(repo::list_worker_reports(db, period).await?)
+pub async fn labor_report(db: &PgPool, period: Period) -> Result<LaborReport, AppError> {
+    let workers = repo::list_worker_reports(db, period).await?;
+    Ok(LaborReport {
+        done_count: workers.iter().map(|w| w.done_count).sum(),
+        done_amount: workers.iter().map(|w| w.done_amount).sum(),
+        paid_amount: workers.iter().map(|w| w.paid_amount).sum(),
+        unpaid_amount: workers.iter().map(|w| w.unpaid_amount).sum(),
+        unpriced_count: workers.iter().map(|w| w.unpriced_count).sum(),
+        workers,
+    })
 }
 
 /// Ghi việc cho một thợ, chạy trong transaction của module attendance. `task` phải qua

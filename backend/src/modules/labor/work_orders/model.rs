@@ -150,4 +150,18 @@ pub struct WorkerReport {
     pub unpaid_amount: Decimal,
     /// Việc đã xong, chưa trả mà chưa ghi tiền khoán, nên số còn nợ đang thiếu
     pub unpriced_count: i64,
+    /// Còn việc đã xong mà chưa trả, kể cả việc chưa ghi tiền
+    pub is_unpaid: bool,
+}
+
+/// Báo cáo nhân công: tổng của cả vườn và từng thợ.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaborReport {
+    pub done_count: i64,
+    pub done_amount: Decimal,
+    pub paid_amount: Decimal,
+    pub unpaid_amount: Decimal,
+    pub unpriced_count: i64,
+    pub workers: Vec<WorkerReport>,
 }

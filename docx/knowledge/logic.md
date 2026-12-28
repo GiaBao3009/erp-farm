@@ -97,6 +97,8 @@ Mỗi thợ một dòng:
 | Đã trả trong tháng | Thực trả có ngày trả trong tháng, kể cả trả cho việc tháng trước |
 | Còn nợ | **Cộng dồn** tới hết tháng: việc đã xong mà chưa trả, gồm cả tháng trước |
 
+Đầu trang có tổng cả vườn: Tiền khoán, Đã trả, Còn nợ. Lọc được **Còn nợ** (còn ít nhất một việc xong chưa trả, kể cả chưa ghi tiền) và **Đã trả hết**.
+
 Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc tháng trước nên "Tiền khoán - Đã trả" không nhất thiết bằng "Còn nợ".
 
 ### Tài chính (28/12/2026)
