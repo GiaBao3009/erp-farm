@@ -45,7 +45,7 @@ pub async fn create(
     Extension(actor): Extension<CurrentUser>,
     AppJson(input): AppJson<IncidentInput>,
 ) -> Result<StatusCode, AppError> {
-    service::create(&state.db, &actor, input).await?;
+    service::create(&state, &actor, input).await?;
     Ok(StatusCode::CREATED)
 }
 

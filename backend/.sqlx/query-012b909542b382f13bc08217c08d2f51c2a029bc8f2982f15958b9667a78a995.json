@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO push_subscriptions (session_id, endpoint, public_key, auth)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (session_id) DO UPDATE\n         SET endpoint = EXCLUDED.endpoint, public_key = EXCLUDED.public_key, auth = EXCLUDED.auth",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "012b909542b382f13bc08217c08d2f51c2a029bc8f2982f15958b9667a78a995"
+}

@@ -13,6 +13,7 @@ use farm_erp_api::{
         ai::assistant::client::GeminiClient,
         weather::forecast::client::{Location, WeatherClient},
     },
+    push::client::PushClient,
     state::AppState,
 };
 use serde_json::{Value, json};
@@ -56,6 +57,14 @@ impl TestApp {
     }
 
     pub fn with_ai(db: PgPool, ai: GeminiClient) -> Self {
+        Self::with_clients(db, ai, PushClient::new(None).unwrap())
+    }
+
+    pub fn with_push(db: PgPool, push: PushClient) -> Self {
+        Self::with_clients(db, GeminiClient::new(None).unwrap(), push)
+    }
+
+    fn with_clients(db: PgPool, ai: GeminiClient, push: PushClient) -> Self {
         let router = app(AppState {
             db: db.clone(),
             cookie_secure: true,
@@ -67,6 +76,7 @@ impl TestApp {
             // Test không gọi ra ngoài: chưa có tọa độ thì không có thời tiết
             weather: Arc::new(WeatherClient::new(None, None).unwrap()),
             ai: Arc::new(ai),
+            push: Arc::new(push),
         });
         Self { router, db }
     }

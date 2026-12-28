@@ -2,9 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
+import { PushService } from '~/services/push.service';
 import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { InitialPipe } from '~/shared/initial-pipe';
+import { PushToggle } from '~/shared/push-toggle/push-toggle';
 import { ScreenCode } from '~/shared/screen-code';
 
 import { MenuService } from '../menu.service';
@@ -38,7 +40,7 @@ const MANAGEMENT_LINKS: readonly ManagementLink[] = [
 ];
 
 @Component({
-  imports: [Icon, InitialPipe, RouterLink],
+  imports: [Icon, InitialPipe, PushToggle, RouterLink],
   selector: 'app-menu-main',
   styleUrl: './main.scss',
   templateUrl: './main.html',
@@ -49,6 +51,7 @@ export class Main {
 
   protected readonly text = VI.settings;
   protected readonly user = this.auth.user;
+  protected readonly push = inject(PushService);
   protected readonly health = inject(MenuService).getHealth();
 
   protected readonly managementLinks = computed(() =>

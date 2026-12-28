@@ -38,6 +38,21 @@
     </div>
   </section>
 
+  <!-- Khối báo sự cố về điện thoại này -->
+  @if (push.isAllowed()) {
+    <section class="card">
+      <h2>
+        {{ text.notifications }}
+      </h2>
+      <app-push-toggle
+        [state]="push.state()"
+        [isSaving]="push.isSaving()"
+        [error]="push.error()"
+        (changed)="push.setEnabled($event)"
+      />
+    </section>
+  }
+
   <!-- Khối quản lý: chỉ hiện mục được xem -->
   @if (managementLinks().length > 0) {
     <section class="card">

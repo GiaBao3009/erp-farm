@@ -1,0 +1,40 @@
+<div class="push">
+  <!-- Biểu tượng -->
+  <span
+    class="tile"
+    [class.tile--danger]="state() === 'on'"
+    [class.tile--neutral]="state() !== 'on'"
+  >
+    <app-icon name="bell" />
+  </span>
+
+  <!-- Tên, tình trạng của máy này -->
+  <span class="push__text">
+    <strong id="push-toggle-name">
+      {{ text.title }}
+    </strong>
+    <span class="hint">
+      {{ note() }}
+    </span>
+  </span>
+
+  <!-- Công tắc -->
+  @if (canSwitch()) {
+    <button
+      class="push__switch"
+      type="button"
+      role="switch"
+      aria-labelledby="push-toggle-name"
+      [attr.aria-checked]="state() === 'on'"
+      [disabled]="isSaving()"
+      (click)="changed.emit(state() !== 'on')"
+    ></button>
+  }
+</div>
+
+<!-- Lỗi khi bật, tắt -->
+@if (error(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}

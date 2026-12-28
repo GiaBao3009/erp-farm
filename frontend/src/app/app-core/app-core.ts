@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
+import { PushService } from '~/services/push.service';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 
@@ -45,4 +46,8 @@ export class AppCore {
     const modules = area?.modules.filter(({ screenCode }) => this.auth.can(screenCode, 'view'));
     return modules && modules.length > 1 ? modules : [];
   });
+
+  constructor() {
+    void inject(PushService).check();
+  }
 }

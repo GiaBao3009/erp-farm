@@ -21,7 +21,7 @@ frontend/
 └── src/app/
     ├── app.ts / app.config.ts
     ├── app.routes.ts               # app-core (có menu), app-login (không có menu)
-    ├── services/                   # Hạ tầng cả app: auth.service.ts, auth-guard.ts, api-interceptor.ts
+    ├── services/                   # Hạ tầng cả app: auth.service.ts, auth-guard.ts, api-interceptor.ts, push.service.ts
     ├── shared/                     # Dùng ở từ 2 module trở lên: i18n/vi.ts, icon/, empty-state/
     ├── app-login/                  # login/, change-password/
     └── app-core/

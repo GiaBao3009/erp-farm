@@ -2,11 +2,13 @@ import { Component, computed, ElementRef, inject, input, signal, viewChild } fro
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
+import { PushService } from '~/services/push.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { WORK_ICONS } from '~/shared/icon/work-icons';
 import { InitialPipe } from '~/shared/initial-pipe';
+import { PushToggle } from '~/shared/push-toggle/push-toggle';
 import { shortDay } from '~/shared/vn-time';
 
 import { DashboardService } from '../../dashboard.service';
@@ -23,7 +25,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
 
 // Cụm 3 nút góc trên trang Tổng quan, bấm nút nào thì mở pop-up ở đúng mục đó
 @Component({
-  imports: [Icon, InitialPipe, RouterLink],
+  imports: [Icon, InitialPipe, PushToggle, RouterLink],
   selector: 'app-dashboard-top-menu',
   styleUrl: './top-menu.scss',
   templateUrl: './top-menu.html',
@@ -42,6 +44,7 @@ export class TopMenu {
   protected readonly icons = WORK_ICONS;
   protected readonly tabIcons = TAB_ICONS;
   protected readonly user = this.auth.user;
+  protected readonly push = inject(PushService);
 
   // Lịch sử lấy từ Nhật ký canh tác nên ai xem được nhật ký mới thấy
   protected readonly tabs = computed((): Tab[] =>

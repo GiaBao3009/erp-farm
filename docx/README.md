@@ -27,7 +27,7 @@
 | [knowledge/sau-benh.md](knowledge/sau-benh.md) | AI Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa menu AI Sâu bệnh, nối AI |
 | [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô ngầm, luật ẩn thay vì xóa | Sửa màn hình Đồi canh tác, thêm bảng nối tới `plots` |
 | [knowledge/cam-nang.md](knowledge/cam-nang.md) | Cẩm nang: việc theo giai đoạn cây của từng đồi | Sửa Cẩm nang, gợi ý việc |
-| [knowledge/su-co.md](knowledge/su-co.md) | Sự cố: báo, xử lý, mở lại | Sửa menu Sự cố |
+| [knowledge/su-co.md](knowledge/su-co.md) | Sự cố: báo, xử lý, mở lại, tin tự hiện trên điện thoại | Sửa menu Sự cố |
 | [knowledge/noi-ai.md](knowledge/noi-ai.md) | Nói AI, đọc hóa đơn, đọc nhãn thuốc, chọn model Gemini, cách bật | Sửa hoặc thêm phần dùng AI |
 | [knowledge/ai-workflow.md](knowledge/ai-workflow.md) | Cấu trúc `.agents/`, cách Claude/Codex/Antigravity dùng chung rule/skill, quy trình docx/test/debug/archify | Sửa rule/skill, thêm agent mới, onboard dev |
 | [knowledge/_TEMPLATE.md](knowledge/_TEMPLATE.md) | Mẫu tài liệu feature/module | Viết tài liệu mới |

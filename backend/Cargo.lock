@@ -424,6 +424,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "reqwest",
+ "ring",
  "rust_decimal",
  "rustls",
  "serde",

@@ -46,6 +46,18 @@ pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>
     .await
 }
 
+pub async fn find_hill_name(
+    db: impl PgExecutor<'_>,
+    plot_id: Uuid,
+) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar!(
+        "SELECT h.name FROM plots p JOIN hills h ON h.id = p.hill_id WHERE p.id = $1",
+        plot_id
+    )
+    .fetch_optional(db)
+    .await
+}
+
 pub async fn find_photo(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Vec<u8>>> {
     let photo = sqlx::query_scalar!("SELECT photo FROM incidents WHERE id = $1", id)
         .fetch_optional(db)

@@ -143,6 +143,7 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Menu Sự cố, sổ cây chết và trồng dặm (chờ Hy xem)
 - [x] Nói AI, chụp hóa đơn, chọn model (chờ Hy tạo khóa Gemini để thử thật)
 - [x] Tổng quan: pop-up Thông báo, Lịch sử, Cài đặt (chờ Hy xem)
+- [x] Sự cố mới tự hiện tin trên điện thoại (chờ app có https để thử trên máy thật)
 - [ ] AI đọc nhật ký rồi khuyên nhóm thuốc và thời điểm (để sau)
 - [ ] Thời tiết: đã có hiện tại và 3 ngày tới. Còn gợi ý phun, tưới (chờ Hy cho ngưỡng gió, mưa)
 - [ ] Nhật ký chỉnh sửa trên giao diện, xuất Excel (việc ghi lại chỉnh sửa làm cùng từng bảng, ngay từ đầu)

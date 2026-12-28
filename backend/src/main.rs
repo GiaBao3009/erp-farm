@@ -4,6 +4,7 @@ use farm_erp_api::{
     app, auth,
     config::Config,
     modules::{ai::assistant::client::GeminiClient, weather::forecast::client::WeatherClient},
+    push::client::PushClient,
     state::AppState,
 };
 use sqlx::postgres::PgPoolOptions;
@@ -40,12 +41,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(config.address).await?;
     tracing::info!("BE chạy tại http://{}", config.address);
     let weather = WeatherClient::new(config.farm_location, config.weather_contact.as_deref())?;
+    let push = PushClient::new(config.weather_contact.as_deref())?;
     let state = AppState {
         db,
         cookie_secure: config.cookie_secure,
         farm_location: config.farm_location,
         weather: Arc::new(weather),
         ai: Arc::new(GeminiClient::new(config.gemini_api_key)?),
+        push: Arc::new(push),
     };
     axum::serve(listener, app(state)).await?;
 

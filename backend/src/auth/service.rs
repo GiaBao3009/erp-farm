@@ -57,6 +57,11 @@ pub async fn find_current_user(db: &PgPool, token: &str) -> Result<Option<Curren
     }))
 }
 
+/// Phiên đang dùng, để gắn điện thoại nhận tin vào đúng lần đăng nhập đó.
+pub async fn find_session_id(db: &PgPool, token: &str) -> Result<Option<Uuid>, AppError> {
+    Ok(repo::find_session_id(db, &hash_token(token)).await?)
+}
+
 pub async fn load_permissions(db: &PgPool, user_id: Uuid) -> Result<Permissions, AppError> {
     if repo::is_admin(db, user_id).await? {
         return Ok(Permissions::admin());

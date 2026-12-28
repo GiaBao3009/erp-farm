@@ -184,6 +184,16 @@
               </span>
             </div>
 
+            <!-- Báo sự cố về điện thoại này -->
+            @if (push.isAllowed()) {
+              <app-push-toggle
+                [state]="push.state()"
+                [isSaving]="push.isSaving()"
+                [error]="push.error()"
+                (changed)="push.setEnabled($event)"
+              />
+            }
+
             <!-- Lối vào các cài đặt -->
             <ul class="rows">
               <li>

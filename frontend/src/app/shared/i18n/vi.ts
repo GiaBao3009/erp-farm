@@ -852,12 +852,27 @@ export const VI = {
     enteredOn: 'Ngày',
     dateInvalid: 'Ngày không được sau hôm nay',
   },
+  // Báo sự cố về điện thoại
+  push: {
+    title: 'Báo sự cố về máy này',
+    notes: {
+      checking: 'Đang kiểm tra...',
+      off: 'Bật để máy tự hiện tin khi có sự cố mới, kể cả khi đóng app.',
+      on: 'Đang bật. Có sự cố mới thì máy tự hiện tin.',
+      blocked:
+        'Máy đang chặn. Mở cài đặt trang web trên trình duyệt, cho phép Thông báo, rồi mở lại app.',
+      unsupported:
+        'Chưa dùng được ở đây. App cần chạy bằng địa chỉ https. iPhone thì thêm app vào Màn hình chính rồi mở từ đó.',
+    },
+    failed: 'Chưa bật được. Kiểm tra mạng rồi thử lại.',
+  },
   settings: {
     title: 'Cài đặt',
     account: 'Tài khoản của bạn',
     changePassword: 'Đổi mật khẩu',
     logout: 'Đăng xuất',
     management: 'Quản lý',
+    notifications: 'Thông báo',
     server: {
       title: 'Kết nối máy chủ',
       checking: 'Đang kiểm tra...',

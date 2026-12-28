@@ -334,6 +334,9 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
   await history.getByRole('button', { name: 'Cài đặt' }).click();
   const settings = page.getByRole('dialog', { name: 'Cài đặt' });
   await expect(settings.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  // Bản chạy thử không gửi tin được nên chỉ có lời nhắc, không có công tắc
+  await expect(settings).toContainText('App cần chạy bằng địa chỉ https');
+  await expect(settings.getByRole('switch')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await settings.getByRole('button', { name: 'Đóng' }).click();
   await expect(settings).toBeHidden();

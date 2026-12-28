@@ -3,6 +3,7 @@ pub mod config;
 pub mod error;
 mod health;
 pub mod modules;
+pub mod push;
 pub mod shared;
 pub mod state;
 
@@ -15,6 +16,7 @@ pub fn app(state: AppState) -> Router {
     // Mọi API nghiệp vụ nằm sau lớp kiểm tra đăng nhập
     let private = Router::new()
         .merge(auth::private_router())
+        .merge(push::router())
         .merge(modules::router())
         .route_layer(from_fn_with_state(state.clone(), authenticate));
 

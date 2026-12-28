@@ -130,6 +130,19 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 ### Sự cố (28/12/2026)
 
 - Ghi chuyện gì, ở đồi nào (hoặc cả vườn), kèm ảnh nếu có. Xử lý xong thì ghi đã sửa thế nào, bấm nhầm thì mở lại.
+- **Có sự cố mới thì điện thoại tự hiện tin**, kể cả khi đóng app (Hy chọn 28/12/2026). Bấm vào tin thì mở menu Sự cố.
+- Mỗi máy tự bật ở Cài đặt. Chỉ người xem được sổ Sự cố mới bật được. Người vừa báo không nhận tin của chính mình.
+- Đăng xuất hoặc bị thu quyền thì máy đó thôi nhận tin. Đúng người đó đăng nhập lại thì tự bật tiếp.
+- Không gửi được tin thì sự cố vẫn lưu bình thường.
+
+```mermaid
+flowchart LR
+  A[Bấm Lưu sự cố] --> B[Lưu vào sổ]
+  B --> C{Ai xem được sổ, đã bật, không phải người báo}
+  C --> D[Mã hóa, gửi qua Google, Apple hoặc Mozilla]
+  D --> E[Điện thoại hiện tin]
+  E -- bấm --> F[Menu Sự cố]
+```
 
 ### Nói AI (28/12/2026)
 
@@ -157,10 +170,10 @@ flowchart LR
 | Thông báo | Theo thứ tự: việc trễ hạn, sự cố chưa xử lý, việc hết hạn hôm nay, đồi đang cách ly thuốc, vật tư sắp hết. Bấm một dòng thì mở đúng menu |
 | Lịch sử, Việc gần nhất | Mỗi loại việc một dòng: lần gần nhất, ở đồi nào, mấy lần trong 30 ngày (tính cả hôm nay) |
 | Lịch sử, Dòng thời gian | 50 việc mới nhất, gom theo ngày |
-| Cài đặt | Người đang đăng nhập, đổi mật khẩu, đăng xuất, tất cả cài đặt |
+| Cài đặt | Người đang đăng nhập, bật báo sự cố về máy này, đổi mật khẩu, đăng xuất, tất cả cài đặt |
 
 - Lịch sử lấy từ Nhật ký canh tác, bỏ dòng đã hủy. Ai không được xem nhật ký thì không có mục Lịch sử.
-- Thông báo chỉ hiện khi mở app, chưa gửi tin về điện thoại.
+- Chỉ sự cố mới được gửi tin về điện thoại. Các mục khác chỉ hiện khi mở app.
 
 ### Không chia lô (Hy chốt 28/12/2026)
 
@@ -256,6 +269,7 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
 | Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
+| Tin về điện thoại | [su-co.md](su-co.md) | `src/push/` (ngoài `modules/`) | `services/push.service.ts`, `shared/push-toggle` |
 | Nói AI, Model AI | [noi-ai.md](noi-ai.md) | `ai/assistant`, `settings/ai_models` | `ai/assistant`, `settings/ai-models` |
 | Tổng quan, thời tiết | [tong-quan-thoi-tiet.md](tong-quan-thoi-tiet.md) | `overview`, `weather` | `overview`, `weather` |
 | Quyền | [dang-nhap-phan-quyen.md](dang-nhap-phan-quyen.md) | `settings`, `auth/screen.rs` | `settings` |
@@ -264,6 +278,9 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 
 | Muốn đổi | Sửa hàm hoặc file này | Test phải chạy |
 |---|---|---|
+| Khi nào gửi tin sự cố, nội dung tin | `create` trong `incidents/reports/service.rs` | `backend/tests/push.rs` |
+| Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |
+| Nút bật, tắt tin trên máy | `services/push.service.ts`, `shared/push-toggle` | `push.service.spec.ts` |
 | Cách tính lương, trừ ngày nghỉ | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
 | Nửa ngày tính bao nhiêu công | Câu SQL `list` trong `labor/staff/repo.rs` | `backend/tests/labor_staff.rs` |
 | Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |

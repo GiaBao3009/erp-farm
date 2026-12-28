@@ -26,6 +26,7 @@ backend/
     ├── lib.rs                   # Hàm app(state): ghép router, để tests/ gọi được
     ├── config.rs / state.rs / error.rs / health.rs
     ├── auth/                    # Đăng nhập, phiên, mã màn hình (screen.rs), chặn quyền (guard.rs)
+    ├── push/                    # Tin tự hiện trên điện thoại, theo tài khoản và máy như auth/
     ├── shared/                  # Dùng ở từ 2 module trở lên: audit, json, pagination, phone
     └── modules/
         ├── mod.rs               # Khai báo mảng, merge router

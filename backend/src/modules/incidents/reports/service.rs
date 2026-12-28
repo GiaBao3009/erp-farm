@@ -12,12 +12,14 @@ use super::{
 use crate::{
     auth::model::CurrentUser,
     error::AppError,
+    push::{self, service::Message},
     shared::{
         audit::{self, AuditEntry},
         pagination::{Page, PageQuery},
         photo::PhotoInput,
         text::validate_text,
     },
+    state::AppState,
 };
 
 pub async fn list(
@@ -57,7 +59,7 @@ pub async fn photo(db: &PgPool, id: Uuid) -> Result<Vec<u8>, AppError> {
 }
 
 pub async fn create(
-    db: &PgPool,
+    state: &AppState,
     actor: &CurrentUser,
     input: IncidentInput,
 ) -> Result<(), AppError> {
@@ -66,7 +68,7 @@ pub async fn create(
     let photo = input.photo.as_ref().map(PhotoInput::read).transpose()?;
 
     // Bước 2: Lưu. Trùng request_id là máy người dùng gửi lại, sự cố đã có rồi
-    let mut tx = db.begin().await?;
+    let mut tx = state.db.begin().await?;
     let inserted = repo::insert(
         &mut *tx,
         actor.id,
@@ -86,7 +88,26 @@ pub async fn create(
     // Bước 3: Ghi lịch sử chỉnh sửa
     let after = lock(&mut tx, id).await?;
     record(&mut tx, actor, "create", id, None, Some(&after)).await?;
+    let hill_name = match input.plot_id {
+        Some(plot_id) => repo::find_hill_name(&mut *tx, plot_id).await?,
+        None => None,
+    };
     tx.commit().await?;
+
+    // Bước 4: Báo về điện thoại những người xem được sổ Sự cố
+    let title = match hill_name {
+        Some(hill_name) => format!("Có sự cố ở {hill_name}"),
+        None => "Có sự cố mới".into(),
+    };
+    push::service::notify_incident(
+        state,
+        actor.id,
+        Message {
+            title,
+            body: format!("{}: {description}", actor.full_name),
+            url: "/incidents/reports/get-list",
+        },
+    );
     Ok(())
 }
 

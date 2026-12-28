@@ -6,8 +6,9 @@
 
 ## Đang làm
 
-- **29/12/2026, nhánh `claude/quan-tri-khong-bi-khoa` (chưa lên GitHub):** nhóm Quản trị sai mật khẩu nhiều lần không bị khóa, người khác vẫn khóa 15 phút. Xem `knowledge/dang-nhap-phan-quyen.md`.
-- **28/12/2026, nhánh `claude/dien-thoai-cam-nang` (chưa lên GitHub):** giao diện điện thoại 4 nút, Cẩm nang, giao diện chữ to nhỏ, nhóm thuốc IRAC/FRAC, việc kèm vật tư và ảnh, Giao lại, Sự cố, Nói AI, sổ cây, pop-up góc trên Tổng quan. Đã test hết. **Hy muốn xem bản mẫu trước rồi mới cho đẩy lên `dev_bop`.**
+- **29/12/2026:** nhóm Quản trị sai mật khẩu nhiều lần không bị khóa, người khác vẫn khóa 15 phút. Xem `knowledge/dang-nhap-phan-quyen.md`.
+- **28/12/2026:** có sự cố mới thì điện thoại tự hiện tin, nút bật trong Cài đặt. Xem `knowledge/su-co.md`. Cần app có https mới thử được trên điện thoại thật.
+- 28/12/2026 (2a16b8e): giao diện điện thoại 4 nút, Cẩm nang, giao diện chữ to nhỏ, nhóm thuốc IRAC/FRAC, việc kèm vật tư và ảnh, Giao lại, Sự cố, Nói AI, sổ cây, pop-up góc trên Tổng quan.
 - Máy nào chạy bản này lần đầu: chạy migration, vào Cài đặt tick quyền các màn hình mới (Cẩm nang, Sự cố, Nói AI, Model AI) cho từng nhóm. Muốn dùng AI thì điền `GEMINI_API_KEY`, xem `knowledge/noi-ai.md`.
 
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
