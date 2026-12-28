@@ -7,6 +7,8 @@ use sqlx::PgPool;
 
 use common::{ADMIN_PHONE, PASSWORD, TestApp};
 
+const USER_PHONE: &str = "0900000002";
+
 #[sqlx::test]
 async fn login_sets_secure_cookie_and_returns_permissions(db: PgPool) {
     let app = TestApp::new(db);
@@ -41,18 +43,42 @@ async fn wrong_password_and_unknown_phone_look_the_same(db: PgPool) {
 #[sqlx::test]
 async fn account_is_locked_after_five_wrong_passwords(db: PgPool) {
     let app = TestApp::new(db);
-    app.admin().await;
+    let admin = app.admin().await;
+    app.create_user(&admin, USER_PHONE).await;
 
     for _ in 0..5 {
-        app.login(ADMIN_PHONE, "sai-mat-khau").await;
+        app.login(USER_PHONE, "sai-mat-khau").await;
     }
     assert_eq!(
-        app.login(ADMIN_PHONE, PASSWORD).await.status,
+        app.login(USER_PHONE, PASSWORD).await.status,
         StatusCode::UNAUTHORIZED
     );
 
     // Hết 15 phút thì vào lại được
-    sqlx::query("UPDATE users SET locked_until = now() - INTERVAL '1 second'")
+    sqlx::query("UPDATE users SET locked_until = now() - INTERVAL '1 second' WHERE phone = $1")
+        .bind(USER_PHONE)
+        .execute(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(app.login(USER_PHONE, PASSWORD).await.status, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn admin_is_never_locked_by_wrong_passwords(db: PgPool) {
+    let app = TestApp::new(db);
+    app.admin().await;
+
+    for _ in 0..6 {
+        let wrong = app.login(ADMIN_PHONE, "sai-mat-khau").await;
+        assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
+    }
+    assert_eq!(
+        app.login(ADMIN_PHONE, PASSWORD).await.status,
+        StatusCode::OK
+    );
+
+    // Đang bị khóa từ bản cũ thì cũng vào được ngay
+    sqlx::query("UPDATE users SET locked_until = now() + INTERVAL '15 minutes'")
         .execute(&app.db)
         .await
         .unwrap();

@@ -7,21 +7,33 @@ use super::{
 };
 
 /// Tính trước một lần đăng nhập sai rồi mới trả mật khẩu băm ra để so. Làm trong 1 câu UPDATE
-/// để gửi nhiều request cùng lúc cũng không vượt được giới hạn. Sai 5 lần thì khóa 15 phút.
+/// để gửi nhiều request cùng lúc cũng không vượt được giới hạn. Sai 5 lần thì khóa 15 phút,
+/// riêng người trong nhóm Quản trị thì không khóa (Hy chốt 29/12/2026).
 pub async fn start_login(
     db: impl PgExecutor<'_>,
     phone: &str,
 ) -> sqlx::Result<Option<LoginAttempt>> {
     sqlx::query_as!(
         LoginAttempt,
-        "UPDATE users
-         SET failed_login_count = CASE WHEN locked_until IS NULL THEN failed_login_count + 1 ELSE 1 END,
+        "UPDATE users u
+         SET failed_login_count = CASE WHEN u.locked_until IS NULL THEN u.failed_login_count + 1 ELSE 1 END,
              locked_until = CASE
-                 WHEN locked_until IS NULL AND failed_login_count + 1 >= 5
+                 WHEN NOT target.is_admin AND u.locked_until IS NULL AND u.failed_login_count + 1 >= 5
                  THEN now() + INTERVAL '15 minutes'
              END
-         WHERE phone = $1 AND is_active AND (locked_until IS NULL OR locked_until <= now())
-         RETURNING id, password_hash",
+         FROM (
+             SELECT found.id, EXISTS (
+                 SELECT 1
+                 FROM permission_group_users gu
+                 JOIN permission_groups g ON g.id = gu.group_id
+                 WHERE gu.user_id = found.id AND g.is_system
+             ) AS is_admin
+             FROM users found
+             WHERE found.phone = $1
+         ) target
+         WHERE u.id = target.id AND u.is_active
+           AND (target.is_admin OR u.locked_until IS NULL OR u.locked_until <= now())
+         RETURNING u.id, u.password_hash",
         phone
     )
     .fetch_optional(db)

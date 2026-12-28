@@ -2,10 +2,11 @@
 
 > Cập nhật cuối mỗi phiên/task. Agent tiếp theo (Claude / Codex / Antigravity) đọc file này đầu tiên.
 
-**Cập nhật:** 2026-12-28 · **Bởi:** Claude
+**Cập nhật:** 2026-12-29 · **Bởi:** Claude
 
 ## Đang làm
 
+- **29/12/2026, nhánh `claude/quan-tri-khong-bi-khoa` (chưa lên GitHub):** nhóm Quản trị sai mật khẩu nhiều lần không bị khóa, người khác vẫn khóa 15 phút. Xem `knowledge/dang-nhap-phan-quyen.md`.
 - **28/12/2026, nhánh `claude/dien-thoai-cam-nang` (chưa lên GitHub):** giao diện điện thoại 4 nút, Cẩm nang, giao diện chữ to nhỏ, nhóm thuốc IRAC/FRAC, việc kèm vật tư và ảnh, Giao lại, Sự cố, Nói AI, sổ cây, pop-up góc trên Tổng quan. Đã test hết. **Hy muốn xem bản mẫu trước rồi mới cho đẩy lên `dev_bop`.**
 - Máy nào chạy bản này lần đầu: chạy migration, vào Cài đặt tick quyền các màn hình mới (Cẩm nang, Sự cố, Nói AI, Model AI) cho từng nhóm. Muốn dùng AI thì điền `GEMINI_API_KEY`, xem `knowledge/noi-ai.md`.
 
