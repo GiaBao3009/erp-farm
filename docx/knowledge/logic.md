@@ -30,7 +30,7 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Menu | Bên trong |
 |---|---|
 | Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết |
-| Đồi canh tác | Đồi và lô, Nhật ký canh tác |
+| Đồi canh tác | Các đồi, Nhật ký canh tác |
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
 | Chi phí | Chi phí, Nhân công, Tài chính |
@@ -94,6 +94,12 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Ghi nhật ký có dùng vật tư thì tự trừ kho. Hủy nhật ký thì hàng trở lại kho.
 - Ngày hết cách ly = ngày phun + số ngày cách ly của thuốc.
 
+### Không chia lô (Hy chốt 28/12/2026)
+
+- Màn hình chỉ có đồi, không có lô. Giao việc, nhật ký, kho, chấm công nhân sự, AI Sâu bệnh đều chọn đồi.
+- Trong database, mỗi đồi vẫn có đúng một lô ngầm (`plots`), vì việc và nhật ký gắn theo `plot_id`. Thêm đồi thì app tự tạo lô ngầm.
+- Bỏ tick "Đang canh tác" thì đồi đó không chọn được khi ghi việc mới, dữ liệu cũ vẫn còn.
+
 ### Chấm công nối với Đồi canh tác (28/12/2026)
 
 ```mermaid
@@ -110,7 +116,7 @@ flowchart TD
 ```
 
 - Giao việc phải chọn loại việc, cùng 7 loại với nhật ký.
-- Nhiều người chung một việc thì **một dòng nhật ký, ghi khi người cuối xong**. Chung một việc nghĩa là cùng loại, cùng tên việc, cùng lô, cùng ngày bắt đầu.
+- Nhiều người chung một việc thì **một dòng nhật ký, ghi khi người cuối xong**. Chung một việc nghĩa là cùng loại, cùng tên việc, cùng đồi, cùng ngày bắt đầu.
 - Việc có phân thuốc thì người bấm Xong việc cuối cùng nhập lượng đã dùng. App không tự đoán lượng.
 - Ngày trong nhật ký là ngày người cuối xong. Bấm Về cuối ngày thì chưa ghi.
 - Quản lý vườn, kỹ thuật: chấm Cả ngày hoặc Nửa ngày xong thì chọn thêm đồi và việc, một ngày ghi được nhiều đồi. Phần này chỉ để xem ai ở đâu: **không** đổi ngày công, lương và **không** tự ghi nhật ký.
@@ -171,7 +177,7 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 
 | Phần | Tài liệu | BE (`backend/src/modules/`) | FE (`frontend/src/app/app-core/`) |
 |---|---|---|---|
-| Đồi, lô | [doi-va-lo.md](doi-va-lo.md) | `farm/plots` | `farm/plots` |
+| Đồi | [doi-va-lo.md](doi-va-lo.md) | `farm/plots` | `farm/plots` |
 | Nhật ký canh tác | [nhat-ky-canh-tac.md](nhat-ky-canh-tac.md) | `farm/farm_logs` | `farm/farm-logs` |
 | Kho | [kho-vat-tu.md](kho-vat-tu.md) | `warehouse/stock` | `warehouse/stock` |
 | Danh sách ngày | [danh-sach-ngay.md](danh-sach-ngay.md) | `labor/attendance` | `labor/attendance` |
@@ -192,6 +198,7 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Khi nào tự ghi nhật ký, ai chung một việc | `log_finished` trong `labor/work_orders/service.rs`, `lock_group` trong `repo.rs` | `backend/tests/labor_farm_logs.rs` |
 | Việc nào phải hỏi phân thuốc | `needs_supplies` trong `farm/farm_logs/model.rs` | `backend/tests/labor_farm_logs.rs` |
 | Ô hỏi phân thuốc khi xong việc | `shared/finish-box`, `shared/supplies-used` (form nhật ký cũng dùng) | `labor-attendance.spec.ts`, `farm-logs.spec.ts` |
+| Đồi, lô ngầm, số cây, năm trồng, đang canh tác | `farm/plots/service.rs`, màn hình `farm/plots/process` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
 | Thẻ đồi hiện hôm nay ai làm gì | `hillToday` trong `farm/plots/plots.view.ts` | `plots.view.spec.ts`, `farm-plots.spec.ts` |
 | Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `staff/module/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
 | Thêm loại việc trên đồi | `FarmLogKind` (BE), `shared/farm-work.ts`, `VI.farmLogs.kinds`, `CHECK` của `farm_logs`, `work_orders`, `staff_day_works` (migration mới) | `farm_logs.rs`, `labor_farm_logs.rs` |

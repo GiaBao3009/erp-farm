@@ -23,7 +23,7 @@
           {{ text.choosePlot }}
         </option>
         @for (plot of plots(); track plot.id) {
-          <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+          <option [value]="plot.id">{{ plot.hillName }}</option>
         }
       </select>
       <app-field-error [field]="logForm.plotId" />

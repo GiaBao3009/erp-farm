@@ -13,7 +13,6 @@ export interface DayWork {
   workerName: string;
   taskName: string;
   plotId: string;
-  plotName: string;
   hillName: string;
   startDate: string;
   endDate: string;
@@ -59,7 +58,6 @@ export type JobDue = 'late' | 'today' | 'upcoming';
 export interface Job {
   key: string;
   taskName: string;
-  plotName: string;
   hillName: string;
   endDate: string;
   due: JobDue;

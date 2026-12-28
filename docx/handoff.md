@@ -11,6 +11,7 @@
 - Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
 - Vừa thêm menu **AI Sâu bệnh** (chưa nối AI), menu **Chi phí** có 3 thẻ Chi phí, Nhân công, Tài chính. Thời tiết bỏ khỏi menu, mở từ Tổng quan. **Chờ Hy xem.**
 - Vừa thêm thẻ **Nhân sự** và **Lương** trong Chấm công (`knowledge/nhan-su-luong.md`), lương đã trả cộng vào Chi phí. Cấp quyền cho quản lý vườn thì tick "Chấm công: nhân sự", đừng tick "lương". **Chờ Hy xem.**
+- Đã **bỏ phần lô** khỏi mọi màn hình, chỉ còn đồi (Hy yêu cầu 28/12/2026). Database vẫn giữ một lô ngầm cho mỗi đồi, xem `knowledge/doi-va-lo.md`.
 - Vừa nối **Chấm công với Đồi canh tác**: thẻ mỗi đồi hiện hôm nay ai làm gì, người cuối xong việc thì tự ghi nhật ký và trừ kho, nhân sự ghi thêm đồi và việc. Luồng ở mục 5 của `knowledge/logic.md`. **Chờ Hy xem.**
 - Đã đối chiếu code với `knowledge/logic.md`: Kho, Nhật ký canh tác và phần "ở đồi nào" của Nhân sự nay cũng ghi `audit_logs` (`stock_movements`, `farm_logs`, `staff_day_works`). Đã chạy thử cả luồng trên app thật với số liệu mẫu.
 - Mọi luật Hy đã chốt gom ở `knowledge/logic.md`. Chưa rõ thì hỏi Hy, không tự ý làm.

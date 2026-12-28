@@ -135,11 +135,11 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
   await page.getByRole('link', { name: 'Xem mọi đồi' }).click();
   await expect(page.locator('.hill h2')).toHaveText(['Đồi 1', 'Đồi 2']);
 
-  // Giao việc thì lô của đồi 2 đã chọn sẵn
+  // Giao việc thì đồi 2 đã chọn sẵn
   await page.goto(SCREEN);
   await map.getByRole('button', { name: /Đồi 2/ }).click();
   await map.getByRole('link', { name: 'Giao việc' }).click();
-  await expect(page.getByRole('combobox', { name: 'Làm ở lô nào' })).toHaveValue('plot-2');
+  await expect(page.getByRole('combobox', { name: 'Làm ở đồi nào' })).toHaveValue('plot-2');
 });
 
 test('nút chỉ đường mở Apple Maps tới vườn, chưa có tọa độ thì ẩn', async ({ page }) => {

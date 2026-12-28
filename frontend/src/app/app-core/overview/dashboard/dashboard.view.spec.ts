@@ -9,7 +9,6 @@ function work(change: Partial<DayWork>): DayWork {
     workerName: 'Tuấn',
     taskName: 'Cắt cỏ',
     plotId: 'plot-1',
-    plotName: 'Lô 1',
     hillName: 'Đồi 1',
     startDate: '2026-12-26',
     endDate: '2026-12-29',

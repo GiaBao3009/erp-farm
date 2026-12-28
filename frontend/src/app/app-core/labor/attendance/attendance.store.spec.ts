@@ -20,7 +20,6 @@ const ITEM: DayItem = {
   taskName: 'Cắt cỏ',
   taskKind: 'mowing',
   plotId: 'plot-1',
-  plotName: 'Lô 1',
   hillName: 'Đồi 1',
   startDate: '2026-12-14',
   endDate: '2099-12-31',

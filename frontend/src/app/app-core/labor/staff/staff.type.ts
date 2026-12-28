@@ -11,7 +11,6 @@ export interface StaffDay {
 // Trong ngày ở đồi nào, làm gì
 export interface DayWork {
   id: string;
-  plotName: string;
   hillName: string;
   kind: FarmLogKind;
   note: string;

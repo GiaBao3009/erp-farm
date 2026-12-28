@@ -61,7 +61,7 @@
           {{ text.movement.choosePlace }}
         </option>
         @for (plot of plots.value(); track plot.id) {
-          <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+          <option [value]="plot.id">{{ plot.hillName }}</option>
         }
         <option [value]="wholeFarm">
           {{ text.movement.wholeFarm }}

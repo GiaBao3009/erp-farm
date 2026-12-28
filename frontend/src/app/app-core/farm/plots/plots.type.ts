@@ -1,11 +1,8 @@
 import { FarmLogKind } from '~/shared/farm-work';
 
+// Lô ngầm: mỗi đồi có một lô, không hiện trên màn hình. Việc, nhật ký, kho gắn theo mã lô
 export interface Plot {
   id: string;
-  hillId: string;
-  name: string;
-  // Số ha dạng chuỗi, null khi chưa đo
-  areaHa: string | null;
   treeCount: number | null;
   plantingYear: number | null;
   isActive: boolean;
@@ -14,13 +11,12 @@ export interface Plot {
 export interface Hill {
   id: string;
   name: string;
+  // Số ha dạng chuỗi, null khi chưa đo
   areaHa: string | null;
   plots: Plot[];
 }
 
-export type PlotInput = Omit<Plot, 'id'>;
-
-export type HillInput = Pick<Hill, 'name' | 'areaHa'>;
+export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id'>;
 
 // Thợ khoán có tên trong danh sách hôm nay. Không có tiền
 export interface WorkerToday {
@@ -28,13 +24,12 @@ export interface WorkerToday {
   workerName: string;
   taskName: string;
   plotId: string;
-  plotName: string;
   status: 'in_progress' | 'done' | 'paid';
   isLate: boolean;
   entries: { checkOutAt: string | null }[];
 }
 
-// Quản lý vườn, kỹ thuật đã ghi hôm nay ở lô này
+// Quản lý vườn, kỹ thuật đã ghi hôm nay ở đồi này
 export interface StaffToday {
   id: string;
   name: string;

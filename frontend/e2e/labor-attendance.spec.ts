@@ -89,7 +89,7 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
   await page.goto('/labor/attendance/get-list');
   await page.getByRole('link', { name: 'Thêm người' }).click();
 
-  // Chưa chọn ai thì báo lỗi. Lô đã ẩn không chọn được
+  // Chưa chọn ai thì báo lỗi. Đồi chưa canh tác không chọn được
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByText('Chọn ít nhất một người')).toBeVisible();
   await expect(page.getByRole('combobox').locator('option')).toHaveCount(2);
@@ -146,7 +146,7 @@ test('vào làm, về, quay lại làm, rồi tất cả về', async ({ page })
   const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
   const an = page.getByRole('listitem').filter({ hasText: /\bAn\b/ });
   await expect(tuan).toContainText('Cắt cỏ');
-  await expect(tuan).toContainText('Đồi 1, Lô 1');
+  await expect(tuan).toContainText('Đồi 1');
   await expect(tuan).toContainText('14/12 – 16/12/2026');
   await expect(an).toContainText('Trễ hạn');
   await expect(page.getByRole('listitem').first()).toContainText('Bón phân');

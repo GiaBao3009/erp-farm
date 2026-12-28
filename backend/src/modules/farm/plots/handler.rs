@@ -6,7 +6,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput, PlotsToday},
+    model::{HillInput, HillWithPlots, PlotsToday},
     service,
 };
 use crate::{auth::model::CurrentUser, error::AppError, shared::json::AppJson, state::AppState};
@@ -23,7 +23,7 @@ pub async fn create_hill(
     State(state): State<AppState>,
     Extension(actor): Extension<CurrentUser>,
     AppJson(input): AppJson<HillInput>,
-) -> Result<(StatusCode, Json<Hill>), AppError> {
+) -> Result<(StatusCode, Json<HillWithPlots>), AppError> {
     let hill = service::create_hill(&state.db, &actor, input).await?;
     Ok((StatusCode::CREATED, Json(hill)))
 }
@@ -33,7 +33,7 @@ pub async fn update_hill(
     Extension(actor): Extension<CurrentUser>,
     Path(id): Path<Uuid>,
     AppJson(input): AppJson<HillInput>,
-) -> Result<Json<Hill>, AppError> {
+) -> Result<Json<HillWithPlots>, AppError> {
     Ok(Json(
         service::update_hill(&state.db, &actor, id, input).await?,
     ))
@@ -45,34 +45,5 @@ pub async fn remove_hill(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
     service::remove_hill(&state.db, &actor, id).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-pub async fn create_plot(
-    State(state): State<AppState>,
-    Extension(actor): Extension<CurrentUser>,
-    AppJson(input): AppJson<PlotInput>,
-) -> Result<(StatusCode, Json<Plot>), AppError> {
-    let plot = service::create_plot(&state.db, &actor, input).await?;
-    Ok((StatusCode::CREATED, Json(plot)))
-}
-
-pub async fn update_plot(
-    State(state): State<AppState>,
-    Extension(actor): Extension<CurrentUser>,
-    Path(id): Path<Uuid>,
-    AppJson(input): AppJson<PlotInput>,
-) -> Result<Json<Plot>, AppError> {
-    Ok(Json(
-        service::update_plot(&state.db, &actor, id, input).await?,
-    ))
-}
-
-pub async fn remove_plot(
-    State(state): State<AppState>,
-    Extension(actor): Extension<CurrentUser>,
-    Path(id): Path<Uuid>,
-) -> Result<StatusCode, AppError> {
-    service::remove_plot(&state.db, &actor, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

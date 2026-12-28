@@ -50,16 +50,15 @@ export class Process {
     const error = this.assignment.error() ?? this.options.error();
     return error ? apiErrorMessage(error) : undefined;
   });
-  // Lô đã ẩn thì không chọn được nữa, trừ khi việc đang sửa đã gắn với nó
+  // Đồi chưa canh tác thì không chọn được nữa, trừ khi việc đang sửa đã gắn với nó
   protected readonly plots = computed(() =>
     this.options.value().plots.filter((plot) => plot.isActive || plot.id === this.saved()?.plotId),
   );
 
-  // Đồi chỉ có một lô thì chọn luôn. Nhiều lô thì để người dùng chọn
-  private readonly plotOfHill = computed(() => {
-    const plots = this.plots().filter((plot) => plot.hillId === this.hillId());
-    return plots.length === 1 ? plots[0].id : '';
-  });
+  // Bấm Giao việc từ bản đồ thì chọn sẵn đồi đó
+  private readonly plotOfHill = computed(
+    () => this.plots().find((plot) => plot.hillId === this.hillId())?.id ?? '',
+  );
 
   protected readonly typedName = signal('');
   protected readonly serverError = signal<string | undefined>(undefined);

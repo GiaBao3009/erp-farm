@@ -86,7 +86,7 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: FarmLogInput) -> Re
     let inserted = repo::insert(&mut *tx, Some(request_id), actor.id, &log)
         .await
         .map_err(|error| {
-            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+            AppError::on_foreign_key(error, AppError::validation("Đồi không còn tồn tại"))
         })?;
     let Some(id) = inserted else {
         let saved = repo::find_by_request(&mut *tx, request_id, actor.id).await?;

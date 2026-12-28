@@ -95,7 +95,7 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
   await works.getByRole('combobox', { name: /^Việc/ }).selectOption('other');
   await works.getByLabel('Ghi chú').fill('Sửa máy bơm');
   await works.getByRole('button', { name: 'Thêm đồi' }).click();
-  await expect(works.getByText('Đồi 1, Lô 1: Việc khác')).toBeVisible();
+  await expect(works.getByText('Đồi 1: Việc khác')).toBeVisible();
   expect(sent).toEqual({
     date: '2026-12-28',
     plotId: 'plot-1',
@@ -105,7 +105,7 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
   await expect(works.getByLabel('Ghi chú')).toHaveValue('');
   await expectAccessible(page);
 
-  await works.getByRole('button', { name: 'Bỏ Đồi 1, Lô 1' }).click();
+  await works.getByRole('button', { name: 'Bỏ Đồi 1' }).click();
   await expect(works.getByRole('listitem')).toHaveCount(0);
 
   // Ngày nghỉ thì không hỏi ở đồi nào

@@ -21,29 +21,14 @@ use crate::{
 
 const SCREENS: &[Screen] = &[FARM_PLOTS];
 
-/// Module gồm cả đồi và lô: danh sách trả về đồi kèm các lô của nó.
+/// Mỗi đồi có một lô ngầm. Danh sách trả về kèm lô vì việc, nhật ký, kho gắn theo mã lô.
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route(
-            "/api/farm/plots",
-            guard(get(handler::list), View, SCREENS).merge(guard(
-                post(handler::create_plot),
-                Create,
-                SCREENS,
-            )),
-        )
-        // Hôm nay ai đang làm gì ở từng lô, không có tiền
+        .route("/api/farm/plots", guard(get(handler::list), View, SCREENS))
+        // Hôm nay ai đang làm gì ở từng đồi, không có tiền
         .route(
             "/api/farm/plots/today",
             guard(get(handler::today), View, SCREENS),
-        )
-        .route(
-            "/api/farm/plots/{id}",
-            guard(put(handler::update_plot), Update, SCREENS).merge(guard(
-                delete(handler::remove_plot),
-                Delete,
-                SCREENS,
-            )),
         )
         .route(
             "/api/farm/plots/hills",

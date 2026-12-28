@@ -39,7 +39,7 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 
 **Trừ tiền:** app không tự trừ. Giám đốc tự nhập số trừ và lý do lúc trả. Thực trả = thành tiền − số trừ. App giữ cả ba số.
 
-**Ghi cùng số tiền:** chỉ áp dụng cho người cùng việc, cùng lô, cùng từ ngày và đến ngày, **chưa có tiền**. Mỗi người được đúng số đó, không chia ra.
+**Ghi cùng số tiền:** chỉ áp dụng cho người cùng việc, cùng đồi, cùng từ ngày và đến ngày, **chưa có tiền**. Mỗi người được đúng số đó, không chia ra.
 
 ## 4. Lưu ý cho người sau
 

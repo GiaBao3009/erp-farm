@@ -1,6 +1,6 @@
 <!-- Tiêu đề màn hình -->
 <h1>
-  {{ id() ? text.editPlotTitle : text.addPlotTitle }}
+  {{ id() ? text.editHillTitle : text.addHillTitle }}
 </h1>
 
 @if (loadError(); as message) {
@@ -13,60 +13,42 @@
     {{ common.loading }}
   </p>
 } @else {
-  <!-- Form thông tin lô -->
-  <form class="card form" [formRoot]="plotForm">
-    <!-- Thuộc đồi -->
+  <!-- Form thông tin đồi -->
+  <form class="card form" [formRoot]="hillForm">
+    <!-- Tên đồi -->
     <label class="field">
-      {{ text.hill }}
-      <select [formField]="plotForm.hillId">
-        <option value="">
-          {{ text.chooseHill }}
-        </option>
-        @for (hill of hills.value(); track hill.id) {
-          <option [value]="hill.id">
-            {{ hill.name }}
-          </option>
-        }
-      </select>
-      <app-field-error [field]="plotForm.hillId" />
-    </label>
-
-    <!-- Tên lô -->
-    <label class="field">
-      {{ text.plotName }}
-      <input type="text" autocomplete="off" [formField]="plotForm.name" />
-      <app-field-error [field]="plotForm.name" />
+      {{ text.hillName }}
+      <input type="text" autocomplete="off" [formField]="hillForm.name" />
+      <app-field-error [field]="hillForm.name" />
     </label>
 
     <!-- Diện tích, số cây, năm trồng -->
     <div class="field-row">
       <label class="field">
         {{ text.areaHa }}
-        <input type="text" inputmode="decimal" autocomplete="off" [formField]="plotForm.areaHa" />
-        <app-field-error [field]="plotForm.areaHa" />
+        <input type="text" inputmode="decimal" autocomplete="off" [formField]="hillForm.areaHa" />
+        <app-field-error [field]="hillForm.areaHa" />
       </label>
       <label class="field">
         {{ text.treeCount }}
-        <input type="number" inputmode="numeric" [formField]="plotForm.treeCount" />
-        <app-field-error [field]="plotForm.treeCount" />
+        <input type="number" inputmode="numeric" [formField]="hillForm.treeCount" />
+        <app-field-error [field]="hillForm.treeCount" />
       </label>
       <label class="field">
         {{ text.plantingYear }}
-        <input type="number" inputmode="numeric" [formField]="plotForm.plantingYear" />
-        <app-field-error [field]="plotForm.plantingYear" />
+        <input type="number" inputmode="numeric" [formField]="hillForm.plantingYear" />
+        <app-field-error [field]="hillForm.plantingYear" />
       </label>
     </div>
     <p class="hint">
       {{ text.optional }}
     </p>
 
-    <!-- Đang dùng hay ẩn, chỉ khi sửa -->
-    @if (id()) {
-      <label class="check">
-        <input type="checkbox" [formField]="plotForm.isActive" />
-        {{ text.isActive }}
-      </label>
-    }
+    <!-- Đang canh tác hay còn để trống -->
+    <label class="check">
+      <input type="checkbox" [formField]="hillForm.isActive" />
+      {{ text.isActive }}
+    </label>
 
     <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
     @if (serverError(); as message) {
@@ -78,19 +60,19 @@
       <a class="button" routerLink="/farm/plots/get-list">
         {{ common.back }}
       </a>
-      <button class="button button--primary" type="submit" [disabled]="plotForm().submitting()">
+      <button class="button button--primary" type="submit" [disabled]="hillForm().submitting()">
         {{ common.save }}
       </button>
     </div>
   </form>
 
-  <!-- Khối xóa lô -->
+  <!-- Khối xóa đồi -->
   @if (canDelete()) {
     <app-delete-box
-      [label]="text.deletePlot"
-      [question]="text.deletePlotConfirm"
+      [label]="text.deleteHill"
+      [question]="text.deleteHillConfirm"
       [error]="deleteError()"
-      (confirmed)="deletePlot()"
+      (confirmed)="deleteHill()"
     />
   }
 }

@@ -49,7 +49,7 @@ App có các phần: Tổng quan (bấm khối thời tiết để mở Thời t
 4. **Thời tiết tại vườn:** hiện tại, 24 giờ tới, những ngày tới, gợi ý có nên phun hay tưới.
 5. **Nhật ký canh tác** theo lô: việc đã làm, vật tư đã dùng, thời gian cách ly. Tự trừ kho (Hy chốt 28/12/2026).
 6. **Lịch việc theo lô:** phun, tưới, làm cỏ, bón, lặp theo số ngày. Màn hình chính hiện việc hôm nay và việc trễ. Tick xong thì tự ghi nhật ký và tính ngày kế tiếp.
-7. **Đồi và lô:** bắt đầu với 5 đồi, mỗi đồi một lô, chia nhỏ thêm được. Lô đã có dữ liệu thì ẩn, không xóa hẳn.
+7. **Đồi:** bắt đầu với 5 đồi, không chia lô (Hy chốt 28/12/2026, chi tiết ở [doi-va-lo.md](doi-va-lo.md)). Đồi đã có dữ liệu thì ẩn, không xóa hẳn. Chỗ nào trong kế hoạch ghi "lô" thì hiểu là đồi.
 8. **Nhật ký chỉnh sửa và xuất Excel.**
 9. **Kho vật tư** (Hy đưa lên làm sớm ngày 28/12/2026): nhập kho, xuất dùng theo đồi, sổ kho, báo sắp hết, tiền hàng theo nhập trước xuất trước. Không theo dõi hạn dùng.
 
@@ -121,7 +121,7 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Khung BE: kết nối PostgreSQL, Docker Compose cho máy dev
 - [x] Đăng nhập bằng số điện thoại, phân quyền theo nhóm (Xem/Thêm/Sửa/Xóa từng màn hình)
 - Đăng nhập Google, Facebook: **bỏ** (Hy chốt 27/12/2026), chỉ quản trị tạo tài khoản. Tự lấy lại mật khẩu khi quên: để sau
-- [x] Đồi và lô (tên và diện tích đang là tạm, chờ Hy nhập)
+- [x] Đồi, đã bỏ phần lô (tên và diện tích đang là tạm, chờ Hy nhập)
 - [x] Chấm công: danh sách ngày, giờ vào và về, tiền khoán từng người
 - [x] Làm lại giao diện mọi màn hình theo mẫu Hy gửi (chờ Hy xem)
 - Phần tính tiền: Hy cho làm lại ngày 28/12/2026, theo cách tính trong `logic.md`

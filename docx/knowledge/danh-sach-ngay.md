@@ -6,7 +6,7 @@
 
 ## 1. Mục đích
 
-Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc gì, ở lô nào, từ ngày tới ngày, vào và về lúc nào. **Không có tiền.**
+Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc gì, ở đồi nào, từ ngày tới ngày, vào và về lúc nào. **Không có tiền.**
 
 ## 2. Cấu trúc file
 
@@ -41,7 +41,7 @@ Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc 
 - Hàng chờ chỉ gửi khi màn hình Danh sách ngày đang mở, vì `x-screen-code` lấy theo màn hình.
 - Bấm Xong việc thì FE hỏi `GET .../finish-question` trước. Có `supplies` thì phải nhập phân thuốc đã dùng rồi mới gửi. Luồng đầy đủ ở mục 5 của [logic.md](logic.md).
 - Tổ trưởng bấm Xong việc là ghi nhật ký và trừ kho được, dù không có quyền vào Nhật ký hay Kho. Ô hỏi phân thuốc có tên vật tư và số còn lại, không có tiền.
-- Việc đã ghi nhật ký thì không đổi tên, loại, lô, ngày bắt đầu và không xóa được. Mở lại việc trước.
+- Việc đã ghi nhật ký thì không đổi tên, loại, đồi, ngày bắt đầu và không xóa được. Mở lại việc trước.
 - Xóa hoặc chuyển người cuối cùng chưa xong sang việc khác thì những người còn lại coi như xong, nhật ký tự ghi. Việc có phân thuốc thì bị chặn, vì chưa ai nhập lượng.
 - Việc có từ trước ngày 28/12/2026 mang loại Việc khác.
 - Thêm người, sửa giờ, bấm Xong việc vẫn cần mạng. Mới chỉ vào làm và về là lưu tạm được.

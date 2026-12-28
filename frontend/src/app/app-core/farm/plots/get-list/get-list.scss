@@ -30,17 +30,7 @@
   }
 }
 
-.plot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 0.75rem;
-  min-height: 2.75rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.plot__facts {
+.hill__facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

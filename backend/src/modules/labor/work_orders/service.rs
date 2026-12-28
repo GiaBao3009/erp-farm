@@ -484,7 +484,7 @@ fn validate_text(value: &str, label: &str) -> Result<String, AppError> {
 }
 
 fn write_error(error: sqlx::Error) -> AppError {
-    AppError::on_foreign_key(error, AppError::validation("Lô đã chọn không còn tồn tại"))
+    AppError::on_foreign_key(error, AppError::validation("Đồi đã chọn không còn tồn tại"))
 }
 
 async fn record(

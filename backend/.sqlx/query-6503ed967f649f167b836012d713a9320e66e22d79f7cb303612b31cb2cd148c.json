@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM plots WHERE id = $1",
+  "query": "DELETE FROM plots WHERE hill_id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -10,5 +10,5 @@
     },
     "nullable": []
   },
-  "hash": "161b85978421ef88fd60dcda8f7e089cb07be66696fbfe7bd82d5f6cacf0991c"
+  "hash": "6503ed967f649f167b836012d713a9320e66e22d79f7cb303612b31cb2cd148c"
 }

@@ -84,7 +84,7 @@ test('Xem chi tiết, lọc và hủy nhật ký', async ({ page }) => {
   await expectAccessible(page);
 
   const filtered = page.waitForRequest((request) => request.url().includes('plotId=plot-1'));
-  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1, Lô 1');
+  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1');
   await filtered;
 
   await page.getByText('Xịt ngừa nấm').click();
@@ -104,7 +104,7 @@ test('Ghi phun thuốc: tự điền ngày cách ly lớn nhất, gửi vật t�
   });
   await page.goto('/farm/farm-logs/process');
 
-  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1, Lô 1');
+  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1');
   await expect(page.getByLabel('Số ngày cách ly')).toHaveCount(0);
   await page.getByLabel('Loại việc').selectOption('Phun thuốc');
   await page.getByLabel('Ghi chú').fill('Ngừa nấm');
@@ -152,7 +152,7 @@ test('Tưới thì không gửi ngày cách ly, thiếu hàng thì báo lỗi m�
   await expect(page.locator('app-field-error', { hasText: /./ })).toHaveCount(2);
   expect(body).toEqual({});
 
-  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1, Lô 1');
+  await page.getByRole('combobox', { name: /^Đồi/ }).selectOption('Đồi 1');
   await page.getByLabel('Loại việc').selectOption('Tưới');
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByRole('alert')).toContainText('trong kho chỉ còn 1 chai');

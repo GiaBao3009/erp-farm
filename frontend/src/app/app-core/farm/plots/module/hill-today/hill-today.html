@@ -10,11 +10,6 @@
         <strong>
           {{ job.task }}
         </strong>
-        @if (job.plotName; as plotName) {
-          <span class="hint">
-            {{ plotName }}
-          </span>
-        }
         @if (job.isLate) {
           <span class="badge badge--danger">
             {{ text.late }}

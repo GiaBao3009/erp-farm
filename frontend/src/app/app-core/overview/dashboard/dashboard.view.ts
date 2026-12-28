@@ -11,7 +11,6 @@ export function groupJobs(items: readonly DayWork[], today: string): Job[] {
     const job = jobs.get(key) ?? {
       key,
       taskName: item.taskName,
-      plotName: item.plotName,
       hillName: item.hillName,
       endDate: item.endDate,
       due: jobDue(item, today),

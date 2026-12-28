@@ -54,7 +54,7 @@ export class GetList {
     this.diagnoses.hasValue()
       ? this.diagnoses.value().items.map((item) => ({
           ...item,
-          place: item.plotName ? `${item.hillName}, ${item.plotName}` : VI.pests.noPlot,
+          place: item.hillName ?? VI.pests.noPlot,
           thumbnailUrl: jpegUrl(item.thumbnail),
         }))
       : [],

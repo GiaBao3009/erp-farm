@@ -14,7 +14,7 @@ import { PlotsService } from '../plots.service';
 
 const LIST_URL = '/farm/plots/get-list';
 
-// Màn hình thêm, sửa lô
+// Màn hình thêm, sửa đồi
 @Component({
   imports: [DeleteBox, FieldError, FormField, FormRoot, RouterLink],
   selector: 'app-plots-process',
@@ -35,34 +35,28 @@ export class Process {
   protected readonly loadError = computed(() => {
     const error = this.hills.error();
     if (error) return apiErrorMessage(error);
-    return this.id() && !this.hills.isLoading() && !this.savedPlot()
+    return this.id() && !this.hills.isLoading() && !this.savedHill()
       ? VI.common.notFound
       : undefined;
   });
-  private readonly savedPlot = computed(() =>
-    this.hills.hasValue()
-      ? this.hills
-          .value()
-          .flatMap((hill) => hill.plots)
-          .find((plot) => plot.id === this.id())
-      : undefined,
+  private readonly savedHill = computed(() =>
+    this.hills.hasValue() ? this.hills.value().find((hill) => hill.id === this.id()) : undefined,
   );
 
   protected readonly serverError = signal<string | undefined>(undefined);
-  protected readonly plotForm = form(
+  protected readonly hillForm = form(
     linkedSignal(() => {
-      const plot = this.savedPlot();
+      const hill = this.savedHill();
+      const plot = hill?.plots[0];
       return {
-        hillId: plot?.hillId ?? '',
-        name: plot?.name ?? '',
-        areaHa: decimalInputText(plot?.areaHa ?? null),
+        name: hill?.name ?? '',
+        areaHa: decimalInputText(hill?.areaHa ?? null),
         treeCount: plot?.treeCount ?? null,
         plantingYear: plot?.plantingYear ?? null,
         isActive: plot?.isActive ?? true,
       };
     }),
     (path) => {
-      required(path.hillId, { message: VI.common.required });
       required(path.name, { message: VI.common.required });
       pattern(path.areaHa, DECIMAL_PATTERN, { message: VI.common.quantityInvalid });
       min(path.treeCount, 0, { message: VI.farm.countInvalid });
@@ -77,11 +71,11 @@ export class Process {
   );
   protected readonly deleteError = signal<string | undefined>(undefined);
 
-  protected async deletePlot(): Promise<void> {
+  protected async deleteHill(): Promise<void> {
     const id = this.id();
     if (!id) return;
     try {
-      await this.plotsService.deletePlot(id);
+      await this.plotsService.deleteHill(id);
       await this.router.navigateByUrl(LIST_URL);
     } catch (error) {
       this.deleteError.set(apiErrorMessage(error));
@@ -89,10 +83,12 @@ export class Process {
   }
 
   private async save(): Promise<void> {
-    const value = this.plotForm().value();
+    const value = this.hillForm().value();
     // Bước 1: Lưu. Diện tích để trống nghĩa là chưa biết
-    const areaHa = value.areaHa.trim() ? parseDecimal(value.areaHa) : null;
-    await this.plotsService.savePlot(this.id(), { ...value, areaHa });
+    await this.plotsService.saveHill(this.id(), {
+      ...value,
+      areaHa: value.areaHa.trim() ? parseDecimal(value.areaHa) : null,
+    });
     // Bước 2: Về danh sách
     await this.router.navigateByUrl(LIST_URL);
   }

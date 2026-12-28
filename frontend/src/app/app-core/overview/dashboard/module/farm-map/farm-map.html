@@ -132,7 +132,7 @@
           {{ text.openHill }}
         </a>
       }
-      <!-- Đồi còn là đất rừng thì chưa có lô để giao việc -->
+      <!-- Đồi còn là đất rừng thì chưa giao việc được -->
       @if (canAssign() && hill.status !== 'forest') {
         <a
           class="button button--primary"

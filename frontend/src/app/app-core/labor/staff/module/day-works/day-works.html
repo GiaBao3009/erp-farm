@@ -11,7 +11,7 @@
       @for (work of day().works; track work.id) {
         <li class="work">
           <span>
-            {{ work.hillName }}, {{ work.plotName }}: {{ kindNames[work.kind] }}
+            {{ work.hillName }}: {{ kindNames[work.kind] }}
             @if (work.note; as note) {
               <span class="hint"> ({{ note }}) </span>
             }
@@ -21,7 +21,7 @@
               class="button"
               type="button"
               [disabled]="isBusy()"
-              [attr.aria-label]="text.removeWork + ' ' + work.hillName + ', ' + work.plotName"
+              [attr.aria-label]="text.removeWork + ' ' + work.hillName"
               (click)="removed.emit(work.id)"
             >
               {{ text.removeWork }}
@@ -43,7 +43,7 @@
               {{ text.choosePlot }}
             </option>
             @for (plot of plots(); track plot.id) {
-              <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+              <option [value]="plot.id">{{ plot.hillName }}</option>
             }
           </select>
           <app-field-error [field]="workForm.plotId" />

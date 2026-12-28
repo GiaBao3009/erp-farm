@@ -74,7 +74,6 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     '/finance/capital/get-list',
     '/finance/capital/process',
     '/farm/plots/process',
-    '/farm/plots/hill',
     '/farm/farm-logs/get-list',
     '/farm/farm-logs/process',
     '/warehouse/stock/supply',

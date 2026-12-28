@@ -68,7 +68,6 @@ export interface Movement {
   quantity: string;
   unitPrice: string | null;
   movedOn: string;
-  plotName: string | null;
   hillName: string | null;
   note: string;
   createdByName: string;

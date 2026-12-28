@@ -1,6 +1,5 @@
 export interface Diagnosis {
   id: string;
-  plotName: string | null;
   hillName: string | null;
   note: string;
   // Ảnh nhỏ, JPEG dạng base64

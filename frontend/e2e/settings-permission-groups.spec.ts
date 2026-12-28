@@ -29,8 +29,8 @@ test('tạo nhóm quyền: chọn người, tick quyền, lưu kèm x-screen-cod
 
   await page.getByLabel('Tên nhóm').fill('Tổ trưởng');
   await page.getByLabel('Tổ trưởng A').check();
-  await page.getByLabel('Đồi canh tác: đồi và lô: Sửa').check();
-  await expect(page.getByLabel('Đồi canh tác: đồi và lô: Xem')).toBeChecked();
+  await page.getByLabel('Đồi canh tác: các đồi: Sửa').check();
+  await expect(page.getByLabel('Đồi canh tác: các đồi: Xem')).toBeChecked();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

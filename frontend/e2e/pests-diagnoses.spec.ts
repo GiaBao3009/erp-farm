@@ -44,7 +44,7 @@ test('chụp ảnh rồi lưu, mất sóng thì bấm Lưu lại vẫn một mã
   });
 
   await expect(page.getByText('Chưa có ảnh nào')).toBeVisible();
-  await page.getByLabel('Chụp ở đồi nào').selectOption({ label: 'Đồi 1, Lô 1' });
+  await page.getByLabel('Chụp ở đồi nào').selectOption({ label: 'Đồi 1' });
   await page.getByLabel('Chụp / chọn ảnh').setInputFiles(FILE);
   await expect(page.getByRole('img', { name: 'Ảnh vừa chọn' })).toBeVisible();
   await page.getByLabel('Dấu hiệu nhìn thấy').fill('Đốm nâu');
@@ -88,7 +88,7 @@ test('xem lại ảnh lớn, lọc theo thời gian, xóa có hỏi lại', asyn
   });
 
   const item = page.getByRole('button', { name: /Lá vàng từ mép/ });
-  await expect(item).toContainText('Đồi 1, Lô 1');
+  await expect(item).toContainText('Đồi 1');
   await expect(item).toContainText('08:15 28/12/2026');
   await item.click();
   await expect(page.getByRole('img', { name: 'Ảnh chụp chỗ nghi bị sâu bệnh' })).toBeVisible();

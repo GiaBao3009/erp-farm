@@ -3,7 +3,6 @@ import { FarmLogKind, SuppliesUsed, SupplyOption } from '~/shared/farm-work';
 export interface FarmLog {
   id: string;
   kind: FarmLogKind;
-  plotName: string;
   hillName: string;
   doneOn: string;
   // Ngày hết cách ly

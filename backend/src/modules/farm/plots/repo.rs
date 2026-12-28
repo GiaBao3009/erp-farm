@@ -1,7 +1,10 @@
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{Hill, HillInput, Plot, PlotInput};
+use super::model::{Hill, HillInput, Plot};
+
+/// Tên lô ngầm của mỗi đồi, không hiện trên màn hình.
+const PLOT_NAME: &str = "Lô 1";
 
 pub async fn list_hills(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Hill>> {
     sqlx::query_as!(
@@ -34,16 +37,16 @@ pub async fn lock_hill(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option
     .await
 }
 
-pub async fn lock_plot(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Plot>> {
+pub async fn list_hill_plots(db: impl PgExecutor<'_>, hill_id: Uuid) -> sqlx::Result<Vec<Plot>> {
     sqlx::query_as!(
         Plot,
         "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active
          FROM plots
-         WHERE id = $1
-         FOR UPDATE",
-        id
+         WHERE hill_id = $1
+         ORDER BY is_active DESC, name, id",
+        hill_id
     )
-    .fetch_optional(db)
+    .fetch_all(db)
     .await
 }
 
@@ -83,39 +86,18 @@ pub async fn delete_hill(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> 
     Ok(())
 }
 
-pub async fn insert_plot(db: impl PgExecutor<'_>, input: &PlotInput) -> sqlx::Result<Plot> {
-    sqlx::query_as!(
-        Plot,
-        "INSERT INTO plots (hill_id, name, area_ha, tree_count, planting_year, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
-        input.hill_id,
-        input.name,
-        input.area_ha,
-        input.tree_count,
-        input.planting_year,
-        input.is_active
-    )
-    .fetch_one(db)
-    .await
-}
-
-pub async fn update_plot(
+pub async fn insert_plot(
     db: impl PgExecutor<'_>,
-    id: Uuid,
-    input: &PlotInput,
+    hill_id: Uuid,
+    input: &HillInput,
 ) -> sqlx::Result<Plot> {
     sqlx::query_as!(
         Plot,
-        "UPDATE plots
-         SET hill_id = $2, name = $3, area_ha = $4, tree_count = $5, planting_year = $6,
-             is_active = $7, updated_at = now()
-         WHERE id = $1
+        "INSERT INTO plots (hill_id, name, tree_count, planting_year, is_active)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
-        id,
-        input.hill_id,
-        input.name,
-        input.area_ha,
+        hill_id,
+        PLOT_NAME,
         input.tree_count,
         input.planting_year,
         input.is_active
@@ -124,8 +106,28 @@ pub async fn update_plot(
     .await
 }
 
-pub async fn delete_plot(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {
-    sqlx::query!("DELETE FROM plots WHERE id = $1", id)
+pub async fn update_plots(
+    db: impl PgExecutor<'_>,
+    hill_id: Uuid,
+    input: &HillInput,
+) -> sqlx::Result<Vec<Plot>> {
+    sqlx::query_as!(
+        Plot,
+        "UPDATE plots
+         SET tree_count = $2, planting_year = $3, is_active = $4, updated_at = now()
+         WHERE hill_id = $1
+         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+        hill_id,
+        input.tree_count,
+        input.planting_year,
+        input.is_active
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn delete_plots(db: impl PgExecutor<'_>, hill_id: Uuid) -> sqlx::Result<()> {
+    sqlx::query!("DELETE FROM plots WHERE hill_id = $1", hill_id)
         .execute(db)
         .await?;
     Ok(())

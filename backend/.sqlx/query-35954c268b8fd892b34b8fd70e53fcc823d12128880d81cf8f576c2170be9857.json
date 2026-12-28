@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE plots\n         SET hill_id = $2, name = $3, area_ha = $4, tree_count = $5, planting_year = $6,\n             is_active = $7, updated_at = now()\n         WHERE id = $1\n         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+  "query": "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active\n         FROM plots\n         WHERE hill_id = $1\n         ORDER BY is_active DESC, name, id",
   "describe": {
     "columns": [
       {
@@ -83,13 +83,7 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Uuid",
-        "Text",
-        "Numeric",
-        "Int4",
-        "Int4",
-        "Bool"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -102,5 +96,5 @@
       false
     ]
   },
-  "hash": "3e3d8cb56c6e491de24fce65e82b1f5c8a18bbb9fea626aef1fcff590b1b373b"
+  "hash": "35954c268b8fd892b34b8fd70e53fcc823d12128880d81cf8f576c2170be9857"
 }

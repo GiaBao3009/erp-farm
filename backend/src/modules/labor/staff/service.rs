@@ -165,7 +165,7 @@ pub async fn add_work(
     let saved = repo::save_work(&mut *tx, id, actor.id, &input)
         .await
         .map_err(|error| {
-            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+            AppError::on_foreign_key(error, AppError::validation("Đồi không còn tồn tại"))
         })?;
     let Some(work_id) = saved else {
         return Err(AppError::validation(

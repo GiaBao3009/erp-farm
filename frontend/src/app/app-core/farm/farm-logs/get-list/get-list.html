@@ -26,7 +26,7 @@
       {{ text.allPlots }}
     </option>
     @for (plot of plots(); track plot.id) {
-      <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+      <option [value]="plot.id">{{ plot.hillName }}</option>
     }
   </select>
 </label>
@@ -63,9 +63,7 @@
               <strong>
                 {{ log.note || text.kinds[log.kind] }}
               </strong>
-              <span class="hint">
-                {{ text.kinds[log.kind] }} · {{ log.hillName }}, {{ log.plotName }}
-              </span>
+              <span class="hint"> {{ text.kinds[log.kind] }} · {{ log.hillName }} </span>
             </span>
             <span class="summary__date">
               {{ log.doneOn | date: 'dd/MM/yyyy' }}

@@ -173,7 +173,7 @@ test('hủy phiếu ghi sai phải hỏi lại', async ({ page }) => {
   await page.goto('/warehouse/stock/get-list');
   await page.getByRole('link', { name: 'Sổ kho' }).click();
   await expect(page.getByText('−29,5 kg')).toBeVisible();
-  await expect(page.getByText('Đồi 1, Lô 1', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đồi 1', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Hủy phiếu' }).click();
   await expect(page.getByText('Hủy phiếu này?', { exact: false })).toBeVisible();
   await expectAccessible(page);

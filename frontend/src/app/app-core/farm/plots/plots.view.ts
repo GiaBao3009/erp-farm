@@ -14,22 +14,19 @@ export interface TodayPerson {
 export interface TodayJob {
   key: string;
   task: string;
-  // Chỉ ghi tên lô khi đồi có nhiều lô
-  plotName: string | undefined;
   isLate: boolean;
   people: TodayPerson[];
 }
 
 export function hillToday(hill: Hill, today: PlotsToday): TodayJob[] {
-  const plotNames = new Map(hill.plots.map(({ id, name }) => [id, name]));
+  const plotIds = new Set(hill.plots.map(({ id }) => id));
   const jobs = new Map<string, TodayJob>();
   const addPerson = (plotId: string, task: string, isLate: boolean, person: TodayPerson) => {
-    if (!plotNames.has(plotId)) return;
-    const key = `${plotId}|${task.toLowerCase()}`;
+    if (!plotIds.has(plotId)) return;
+    const key = task.toLowerCase();
     const job = jobs.get(key) ?? {
       key,
       task,
-      plotName: hill.plots.length > 1 ? plotNames.get(plotId) : undefined,
       isLate: false,
       people: [],
     };

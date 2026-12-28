@@ -25,10 +25,9 @@ async fn send(
     app.send(method, uri, Some(caller), Some(body)).await
 }
 
-fn plot(hill_id: &Value, name: &str) -> Value {
+fn hill(name: &str) -> Value {
     json!({
-        "hillId": hill_id, "name": name, "areaHa": "1.25",
-        "treeCount": 180, "plantingYear": 2024, "isActive": true,
+        "name": name, "areaHa": "2.5", "treeCount": 180, "plantingYear": 2024, "isActive": true,
     })
 }
 
@@ -48,61 +47,64 @@ async fn starts_with_five_hills_of_one_plot(db: PgPool) {
 }
 
 #[sqlx::test]
-async fn hills_and_plots_can_be_added_edited_and_removed(db: PgPool) {
+async fn hill_can_be_added_edited_and_removed(db: PgPool) {
     let (app, admin) = setup(db).await;
 
-    // Đồi mới, trùng tên thì báo
-    let body = json!({ "name": "Đồi Bắc", "areaHa": "2.5" });
-    let hill = send(&app, &admin, Method::POST, HILLS, body.clone()).await;
-    assert_eq!(hill.status, StatusCode::CREATED, "{}", hill.body);
-    let duplicate = send(&app, &admin, Method::POST, HILLS, body).await;
-    assert_eq!(duplicate.status, StatusCode::CONFLICT);
-    let hill_uri = format!("{HILLS}/{}", hill.body["id"].as_str().unwrap());
-
-    // Thêm lô, sửa lô
-    let created = send(
-        &app,
-        &admin,
-        Method::POST,
-        PLOTS,
-        plot(&hill.body["id"], "Lô A"),
-    )
-    .await;
+    // Đồi mới có sẵn một lô ngầm để giao việc. Trùng tên thì báo
+    let created = send(&app, &admin, Method::POST, HILLS, hill("Đồi Bắc")).await;
     assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
-    assert_eq!(created.body["areaHa"], "1.250");
-    let plot_uri = format!("{PLOTS}/{}", created.body["id"].as_str().unwrap());
-    let mut hidden = plot(&hill.body["id"], "Lô B");
-    hidden["isActive"] = json!(false);
-    let updated = send(&app, &admin, Method::PUT, &plot_uri, hidden).await;
-    assert_eq!(updated.body["name"], "Lô B");
-    assert_eq!(updated.body["isActive"], false);
+    assert_eq!(created.body["areaHa"], "2.500");
+    assert_eq!(created.body["plots"].as_array().unwrap().len(), 1);
+    assert_eq!(created.body["plots"][0]["treeCount"], 180);
+    let duplicate = send(&app, &admin, Method::POST, HILLS, hill("Đồi Bắc")).await;
+    assert_eq!(duplicate.status, StatusCode::CONFLICT);
+    let options = app
+        .get(
+            "/api/labor/attendance/options",
+            &admin.on("labor.attendance"),
+        )
+        .await;
+    let names = options.body["plots"].as_array().unwrap();
+    assert!(names.iter().any(|plot| plot["hillName"] == "Đồi Bắc"));
 
-    // Đồi còn lô thì không xóa được, hết lô mới xóa được
-    let blocked = send(&app, &admin, Method::DELETE, &hill_uri, Value::Null).await;
-    assert_eq!(blocked.status, StatusCode::CONFLICT);
-    for uri in [plot_uri, hill_uri] {
-        let removed = send(&app, &admin, Method::DELETE, &uri, Value::Null).await;
-        assert_eq!(removed.status, StatusCode::NO_CONTENT);
-    }
+    // Sửa: vẫn là lô cũ
+    let uri = format!("{HILLS}/{}", created.body["id"].as_str().unwrap());
+    let mut resting = hill("Đồi Nam");
+    resting["isActive"] = json!(false);
+    resting["treeCount"] = Value::Null;
+    let updated = send(&app, &admin, Method::PUT, &uri, resting).await;
+    assert_eq!(updated.body["name"], "Đồi Nam");
+    assert_eq!(
+        updated.body["plots"][0]["id"],
+        created.body["plots"][0]["id"]
+    );
+    assert_eq!(updated.body["plots"][0]["isActive"], false);
+    assert_eq!(updated.body["plots"][0]["treeCount"], Value::Null);
+
+    // Chưa có dữ liệu thì xóa được
+    let removed = send(&app, &admin, Method::DELETE, &uri, Value::Null).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT);
+    let missing = send(&app, &admin, Method::DELETE, &uri, Value::Null).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
 }
 
 #[sqlx::test]
-async fn plot_with_data_can_only_be_hidden(db: PgPool) {
+async fn hill_with_data_can_only_be_hidden(db: PgPool) {
     let (app, admin) = setup(db).await;
-    let plot_id = app.get(PLOTS, &admin).await.body[0]["plots"][0]["id"].clone();
+    let used = app.get(PLOTS, &admin).await.body[0].clone();
     let order = json!({
         "workers": [{
             "requestId": "0b7f3c1e-58f5-4d0c-9a51-0f7f0d3f1a01",
             "workerName": "Tuấn",
         }],
-        "taskName": "Cắt cỏ", "taskKind": "mowing", "plotId": plot_id,
+        "taskName": "Cắt cỏ", "taskKind": "mowing", "plotId": used["plots"][0]["id"],
         "startDate": "2026-12-14", "endDate": "2026-12-14",
     });
     let labor = admin.on("labor.attendance");
     let created = send(&app, &labor, Method::POST, "/api/labor/attendance", order).await;
     assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
 
-    let uri = format!("{PLOTS}/{}", plot_id.as_str().unwrap());
+    let uri = format!("{HILLS}/{}", used["id"].as_str().unwrap());
     let removed = send(&app, &admin, Method::DELETE, &uri, Value::Null).await;
 
     assert_eq!(removed.status, StatusCode::CONFLICT);
@@ -111,18 +113,16 @@ async fn plot_with_data_can_only_be_hidden(db: PgPool) {
 #[sqlx::test]
 async fn invalid_input_and_missing_rights_are_rejected(db: PgPool) {
     let (app, admin) = setup(db).await;
-    let hill_id = app.get(PLOTS, &admin).await.body[0]["id"].clone();
     for (field, value) in [
         ("name", json!(" ")),
         ("areaHa", json!("0")),
         ("areaHa", json!("1.2345")),
         ("treeCount", json!(-1)),
         ("plantingYear", json!(24)),
-        ("hillId", json!("0b7f3c1e-58f5-4d0c-9a51-0f7f0d3f1aff")),
     ] {
-        let mut body = plot(&hill_id, "Lô mới");
+        let mut body = hill("Đồi mới");
         body[field] = value;
-        let response = send(&app, &admin, Method::POST, PLOTS, body).await;
+        let response = send(&app, &admin, Method::POST, HILLS, body).await;
         assert_eq!(
             response.status,
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -137,6 +137,6 @@ async fn invalid_input_and_missing_rights_are_rejected(db: PgPool) {
         .await;
     let staff = app.caller("0911111111").await.on("farm.plots");
     assert_eq!(app.get(PLOTS, &staff).await.status, StatusCode::OK);
-    let denied = send(&app, &staff, Method::POST, PLOTS, plot(&hill_id, "X")).await;
+    let denied = send(&app, &staff, Method::POST, HILLS, hill("X")).await;
     assert_eq!(denied.status, StatusCode::FORBIDDEN);
 }

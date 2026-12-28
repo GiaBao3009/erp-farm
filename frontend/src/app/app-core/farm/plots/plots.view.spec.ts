@@ -2,8 +2,6 @@ import { Hill, PlotsToday, WorkerToday } from './plots.type';
 import { hillToday } from './plots.view';
 
 const PLOT = {
-  hillId: 'hill-1',
-  areaHa: null,
   treeCount: null,
   plantingYear: null,
   isActive: true,
@@ -12,7 +10,7 @@ const HILL: Hill = {
   id: 'hill-1',
   name: 'Đồi 1',
   areaHa: null,
-  plots: [{ ...PLOT, id: 'plot-1', name: 'Lô 1' }],
+  plots: [{ ...PLOT, id: 'plot-1' }],
 };
 
 function worker(values: Partial<WorkerToday>): WorkerToday {
@@ -21,7 +19,6 @@ function worker(values: Partial<WorkerToday>): WorkerToday {
     workerName: 'An',
     taskName: 'Cắt cỏ',
     plotId: 'plot-1',
-    plotName: 'Lô 1',
     status: 'in_progress',
     isLate: false,
     entries: [],
@@ -42,9 +39,9 @@ describe('hillToday', () => {
 
     const jobs = hillToday(HILL, today);
 
-    expect(jobs.map(({ task, plotName, isLate }) => [task, plotName, isLate])).toEqual([
-      ['Cắt cỏ', undefined, true],
-      ['Sửa bơm', undefined, false],
+    expect(jobs.map(({ task, isLate }) => [task, isLate])).toEqual([
+      ['Cắt cỏ', true],
+      ['Sửa bơm', false],
     ]);
     expect(jobs[0].people.map(({ name, state }) => [name, state])).toEqual([
       ['An', 'working'],

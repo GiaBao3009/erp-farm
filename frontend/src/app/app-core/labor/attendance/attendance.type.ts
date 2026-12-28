@@ -9,7 +9,6 @@ export interface Assignment {
   taskName: string;
   taskKind: FarmLogKind;
   plotId: string;
-  plotName: string;
   hillName: string;
   startDate: string;
   endDate: string;

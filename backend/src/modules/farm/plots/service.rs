@@ -1,10 +1,9 @@
 use rust_decimal::Decimal;
-use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput, PlotsToday},
+    model::{HillInput, HillWithPlots, PlotsToday},
     repo,
 };
 use crate::{
@@ -18,7 +17,6 @@ use crate::{
 };
 
 const DUPLICATE_HILL: &str = "Đã có đồi tên này";
-const DUPLICATE_PLOT: &str = "Đồi này đã có lô tên này";
 
 pub async fn list(db: &PgPool) -> Result<Vec<HillWithPlots>, AppError> {
     let hills = repo::list_hills(db).await?;
@@ -46,25 +44,23 @@ pub async fn create_hill(
     db: &PgPool,
     actor: &CurrentUser,
     input: HillInput,
-) -> Result<Hill, AppError> {
+) -> Result<HillWithPlots, AppError> {
     // Bước 1: Validate
     let input = validate_hill(input)?;
 
-    // Bước 2: Lưu và ghi nhật ký
+    // Bước 2: Lưu đồi kèm lô ngầm, và ghi lịch sử
     let mut tx = db.begin().await?;
     let hill = repo::insert_hill(&mut *tx, &input)
         .await
         .map_err(|error| AppError::on_unique(error, DUPLICATE_HILL))?;
-    record(
-        &mut tx,
-        actor,
-        ("create", "hills", hill.id),
-        None,
-        Some(&hill),
-    )
-    .await?;
+    let plot = repo::insert_plot(&mut *tx, hill.id, &input).await?;
+    let created = HillWithPlots {
+        hill,
+        plots: vec![plot],
+    };
+    record(&mut tx, actor, "create", None, Some(&created)).await?;
     tx.commit().await?;
-    Ok(hill)
+    Ok(created)
 }
 
 pub async fn update_hill(
@@ -72,141 +68,51 @@ pub async fn update_hill(
     actor: &CurrentUser,
     id: Uuid,
     input: HillInput,
-) -> Result<Hill, AppError> {
+) -> Result<HillWithPlots, AppError> {
     // Bước 1: Validate
     let input = validate_hill(input)?;
 
-    // Bước 2: Lưu và ghi nhật ký
+    // Bước 2: Lưu và ghi lịch sử
     let mut tx = db.begin().await?;
-    let before = repo::lock_hill(&mut *tx, id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    let after = repo::update_hill(&mut *tx, id, &input)
+    let before = lock_hill(&mut tx, id).await?;
+    let hill = repo::update_hill(&mut *tx, id, &input)
         .await
         .map_err(|error| AppError::on_unique(error, DUPLICATE_HILL))?;
-    record(
-        &mut tx,
-        actor,
-        ("update", "hills", id),
-        Some(&before),
-        Some(&after),
-    )
-    .await?;
+    let plots = repo::update_plots(&mut *tx, id, &input).await?;
+    let after = HillWithPlots { hill, plots };
+    record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
     tx.commit().await?;
     Ok(after)
 }
 
+/// Đồi đã có dữ liệu thì không xóa được, chỉ bỏ "Đang canh tác". Khóa ngoại ở DB là nơi chặn.
 pub async fn remove_hill(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
-    let before = repo::lock_hill(&mut *tx, id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    repo::delete_hill(&mut *tx, id).await.map_err(|error| {
-        AppError::on_foreign_key(
-            error,
-            AppError::Conflict("Đồi còn lô nên không xóa được".into()),
-        )
-    })?;
-    record(
-        &mut tx,
-        actor,
-        ("delete", "hills", id),
-        Some(&before),
-        None::<&Hill>,
-    )
-    .await?;
-    tx.commit().await?;
-    Ok(())
-}
-
-pub async fn create_plot(
-    db: &PgPool,
-    actor: &CurrentUser,
-    input: PlotInput,
-) -> Result<Plot, AppError> {
-    // Bước 1: Validate
-    let input = validate_plot(input)?;
-
-    // Bước 2: Lưu và ghi nhật ký
-    let mut tx = db.begin().await?;
-    let plot = repo::insert_plot(&mut *tx, &input)
-        .await
-        .map_err(plot_write_error)?;
-    record(
-        &mut tx,
-        actor,
-        ("create", "plots", plot.id),
-        None,
-        Some(&plot),
-    )
-    .await?;
-    tx.commit().await?;
-    Ok(plot)
-}
-
-pub async fn update_plot(
-    db: &PgPool,
-    actor: &CurrentUser,
-    id: Uuid,
-    input: PlotInput,
-) -> Result<Plot, AppError> {
-    // Bước 1: Validate
-    let input = validate_plot(input)?;
-
-    // Bước 2: Lưu và ghi nhật ký
-    let mut tx = db.begin().await?;
-    let before = repo::lock_plot(&mut *tx, id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    let after = repo::update_plot(&mut *tx, id, &input)
-        .await
-        .map_err(plot_write_error)?;
-    record(
-        &mut tx,
-        actor,
-        ("update", "plots", id),
-        Some(&before),
-        Some(&after),
-    )
-    .await?;
-    tx.commit().await?;
-    Ok(after)
-}
-
-/// Lô đã có dữ liệu thì không xóa được, chỉ ẩn. Khóa ngoại ở DB là nơi chặn.
-pub async fn remove_plot(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
-    let mut tx = db.begin().await?;
-    let before = repo::lock_plot(&mut *tx, id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    repo::delete_plot(&mut *tx, id).await.map_err(|error| {
+    let before = lock_hill(&mut tx, id).await?;
+    repo::delete_plots(&mut *tx, id).await.map_err(|error| {
         AppError::on_foreign_key(
             error,
             AppError::Conflict(
-                "Lô đã có dữ liệu nên không xóa được. Bỏ tick \"Đang dùng\" để ẩn lô".into(),
+                "Đồi đã có dữ liệu nên không xóa được. Bỏ tick \"Đang canh tác\" để ẩn khi giao việc"
+                    .into(),
             ),
         )
     })?;
-    record(
-        &mut tx,
-        actor,
-        ("delete", "plots", id),
-        Some(&before),
-        None::<&Plot>,
-    )
-    .await?;
+    repo::delete_hill(&mut *tx, id).await?;
+    record(&mut tx, actor, "delete", Some(&before), None).await?;
     tx.commit().await?;
     Ok(())
 }
 
-fn validate_hill(input: HillInput) -> Result<HillInput, AppError> {
-    Ok(HillInput {
-        name: validate_name(&input.name)?,
-        area_ha: validate_area(input.area_ha)?,
-    })
+async fn lock_hill(connection: &mut PgConnection, id: Uuid) -> Result<HillWithPlots, AppError> {
+    let hill = repo::lock_hill(&mut *connection, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let plots = repo::list_hill_plots(connection, id).await?;
+    Ok(HillWithPlots { hill, plots })
 }
 
-fn validate_plot(input: PlotInput) -> Result<PlotInput, AppError> {
+fn validate_hill(input: HillInput) -> Result<HillInput, AppError> {
     if input.tree_count.is_some_and(|count| count < 0) {
         return Err(AppError::validation("Số cây không được âm"));
     }
@@ -216,7 +122,7 @@ fn validate_plot(input: PlotInput) -> Result<PlotInput, AppError> {
     {
         return Err(AppError::validation("Năm trồng không hợp lệ"));
     }
-    Ok(PlotInput {
+    Ok(HillInput {
         name: validate_name(&input.name)?,
         area_ha: validate_area(input.area_ha)?,
         ..input
@@ -236,27 +142,21 @@ fn validate_area(area: Option<Decimal>) -> Result<Option<Decimal>, AppError> {
         .transpose()
 }
 
-fn plot_write_error(error: sqlx::Error) -> AppError {
-    match AppError::on_unique(error, DUPLICATE_PLOT) {
-        AppError::Database(error) => {
-            AppError::on_foreign_key(error, AppError::validation("Đồi không còn tồn tại"))
-        }
-        other => other,
-    }
-}
-
-async fn record<T: Serialize>(
+async fn record(
     connection: &mut PgConnection,
     actor: &CurrentUser,
-    (action, entity, entity_id): (&str, &str, Uuid),
-    before: Option<&T>,
-    after: Option<&T>,
+    action: &str,
+    before: Option<&HillWithPlots>,
+    after: Option<&HillWithPlots>,
 ) -> Result<(), AppError> {
+    let Some(saved) = after.or(before) else {
+        return Ok(());
+    };
     let entry = AuditEntry {
         user_id: actor.id,
         action,
-        entity,
-        entity_id,
+        entity: "hills",
+        entity_id: saved.hill.id,
         before: before.map(audit::snapshot).transpose()?.flatten(),
         after: after.map(audit::snapshot).transpose()?.flatten(),
     };

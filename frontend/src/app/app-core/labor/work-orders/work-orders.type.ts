@@ -11,7 +11,6 @@ export interface WorkOrder {
   workerName: string;
   taskName: string;
   plotId: string;
-  plotName: string;
   hillName: string;
   startDate: string;
   endDate: string;

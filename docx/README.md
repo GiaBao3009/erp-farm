@@ -25,7 +25,7 @@
 | [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |
 | [knowledge/chi-phi-tai-chinh.md](knowledge/chi-phi-tai-chinh.md) | Chi phí, Nhân công, Tài chính: cấu trúc, quyền cổ đông | Sửa menu Chi phí |
 | [knowledge/sau-benh.md](knowledge/sau-benh.md) | AI Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa menu AI Sâu bệnh, nối AI |
-| [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô, luật ẩn thay vì xóa | Sửa màn hình Vườn, thêm bảng nối tới lô |
+| [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô ngầm, luật ẩn thay vì xóa | Sửa màn hình Đồi canh tác, thêm bảng nối tới `plots` |
 | [knowledge/ai-workflow.md](knowledge/ai-workflow.md) | Cấu trúc `.agents/`, cách Claude/Codex/Antigravity dùng chung rule/skill, quy trình docx/test/debug/archify | Sửa rule/skill, thêm agent mới, onboard dev |
 | [knowledge/_TEMPLATE.md](knowledge/_TEMPLATE.md) | Mẫu tài liệu feature/module | Viết tài liệu mới |
 

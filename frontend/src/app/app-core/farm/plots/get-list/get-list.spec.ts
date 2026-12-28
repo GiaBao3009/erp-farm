@@ -8,7 +8,7 @@ import { VI } from '~/shared/i18n/vi';
 import { Hill } from '../plots.type';
 import { GetList } from './get-list';
 
-describe('GetList (Đồi và lô)', () => {
+describe('GetList (Các đồi)', () => {
   async function render(hills: Hill[]): Promise<string> {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -22,22 +22,27 @@ describe('GetList (Đồi và lô)', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  it('hiện đồi, lô và nhãn lô đã ẩn', async () => {
-    const plot = { hillId: 'h', areaHa: '1.250', treeCount: 0, plantingYear: 2024 };
+  it('hiện số liệu của đồi và nhãn chưa canh tác', async () => {
+    const plot = { id: 'p', treeCount: 0, plantingYear: 2024, isActive: false };
     const content = await render([
       {
         id: 'h',
         name: 'Đồi Bắc',
-        areaHa: null,
-        plots: [{ ...plot, id: 'p', name: 'Lô A', isActive: false }],
+        areaHa: '1.250',
+        plots: [plot],
       },
     ]);
 
     expect(content).toContain('Đồi Bắc');
-    expect(content).toContain(VI.farm.areaUnknown);
     expect(content).toContain('1,25 ha');
     expect(content).toContain('0 cây');
-    expect(content).toContain(VI.farm.hidden);
+    expect(content).toContain(VI.farm.notFarmed);
+  });
+
+  it('chưa đo thì báo chưa có diện tích', async () => {
+    const hill = { id: 'h', name: 'Đồi Bắc', areaHa: null, plots: [] };
+
+    expect(await render([hill])).toContain(VI.farm.areaUnknown);
   });
 
   it('chưa có đồi thì hiện hướng dẫn', async () => {

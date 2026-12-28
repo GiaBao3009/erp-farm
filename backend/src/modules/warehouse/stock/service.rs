@@ -361,7 +361,7 @@ async fn insert_once(
     let inserted = repo::insert_movement(&mut *connection, request_id, actor.id, movement)
         .await
         .map_err(|error| {
-            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+            AppError::on_foreign_key(error, AppError::validation("Đồi không còn tồn tại"))
         })?;
     if let Some(id) = inserted {
         record_movement(connection, actor, "create", id, movement).await?;
