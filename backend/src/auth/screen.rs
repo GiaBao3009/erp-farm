@@ -32,6 +32,8 @@ pub const OVERVIEW_DASHBOARD: Screen = screen("overview.dashboard", VIEW_ONLY);
 pub const FARM_PLOTS: Screen = screen("farm.plots", ALL);
 /// Quyền Thêm gồm cả tự trừ kho, quyền Xóa gồm cả trả hàng lại kho.
 pub const FARM_FARM_LOGS: Screen = screen("farm.farm-logs", NO_UPDATE);
+/// Cẩm nang. Sửa gồm cả đổi giai đoạn của đồi.
+pub const FARM_GUIDES: Screen = screen("farm.guides", ALL);
 pub const WEATHER_FORECAST: Screen = screen("weather.forecast", VIEW_ONLY);
 /// Kho vật tư. Không có quyền `WAREHOUSE_PRICES` thì API không trả về tiền. Quyền Xóa gồm cả hủy phiếu nhập, xuất.
 pub const WAREHOUSE_STOCK: Screen = screen("warehouse.stock", ALL);
@@ -62,6 +64,7 @@ pub const SCREENS: &[Screen] = &[
     OVERVIEW_DASHBOARD,
     FARM_PLOTS,
     FARM_FARM_LOGS,
+    FARM_GUIDES,
     WEATHER_FORECAST,
     WAREHOUSE_STOCK,
     WAREHOUSE_PRICES,

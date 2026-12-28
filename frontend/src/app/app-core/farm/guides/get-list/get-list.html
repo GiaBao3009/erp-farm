@@ -1,0 +1,120 @@
+<!-- Tiêu đề -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+</header>
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (guide.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (view(); as hill) {
+  <!-- Chọn đồi -->
+  <nav class="segmented hills" [attr.aria-label]="text.chooseHill">
+    @for (item of hills(); track item.hillId) {
+      <a
+        class="segmented__item"
+        [class.active]="item.hillId === hill.hillId"
+        [attr.aria-current]="item.hillId === hill.hillId ? 'true' : null"
+        routerLink="."
+        [queryParams]="{ hillId: item.hillId }"
+      >
+        {{ item.hillName }}
+      </a>
+    }
+  </nav>
+
+  <div class="layout">
+    <!-- Giai đoạn đồi đang ở, nút đổi giai đoạn -->
+    <section class="card stage">
+      <p class="hint">{{ hill.hillName }} {{ text.inStage }}</p>
+      <h2>
+        {{ hill.stage?.name ?? text.noStage }}
+      </h2>
+      @if (startedText()) {
+        <p class="hint">
+          {{ startedText() }}
+        </p>
+      }
+      @if (hill.nextStage; as next) {
+        <p class="hint">{{ text.nextStage }}: {{ next.name }}</p>
+      }
+      @if (canUpdate()) {
+        <a class="button" [routerLink]="['../stage', hill.hillId]">
+          {{ hill.stage ? text.changeStage : text.chooseStage }}
+        </a>
+      }
+    </section>
+
+    @if (hill.stage; as stage) {
+      <!-- Việc nên làm trong giai đoạn này -->
+      <section class="card tasks">
+        <header class="tasks__header">
+          <h2>
+            {{ text.tasks }}
+          </h2>
+          @if (canCreate()) {
+            <a class="button" routerLink="../process" [queryParams]="{ stageId: stage.id }">
+              <app-icon name="add" />
+              {{ text.addTask }}
+            </a>
+          }
+        </header>
+        <ul class="list">
+          @for (task of rows(); track task.id) {
+            <!-- Một việc: tên, hướng dẫn, đã làm chưa, nút giao việc -->
+            <li class="task">
+              <div class="task__text">
+                @if (canUpdate()) {
+                  <a class="list__link" [routerLink]="['../process', task.id]">
+                    {{ task.name }}
+                  </a>
+                } @else {
+                  <strong>
+                    {{ task.name }}
+                  </strong>
+                }
+                @if (task.note) {
+                  <span>
+                    {{ task.note }}
+                  </span>
+                }
+                <span class="hint" [class.task__done]="task.isDone">
+                  {{ task.statusText }}
+                </span>
+              </div>
+              @if (canAssign() && !task.isAssigned) {
+                <a
+                  class="button"
+                  [class.button--primary]="!task.isDone"
+                  routerLink="/labor/attendance/process"
+                  [queryParams]="{ hillId: hill.hillId, taskName: task.name, taskKind: task.kind }"
+                >
+                  {{ task.isDone ? text.assignAgain : text.assign }}
+                </a>
+              }
+            </li>
+          } @empty {
+            <!-- Giai đoạn chưa có việc nào -->
+            <li class="hint">
+              {{ text.noTasks }}
+            </li>
+          }
+        </ul>
+        <!-- Nguồn nội dung, nhắc xem lại trước khi làm theo -->
+        <p class="hint source">
+          {{ text.source }}
+        </p>
+      </section>
+    }
+  </div>
+} @else {
+  <!-- Chưa có đồi nào đang canh tác -->
+  <app-empty-state icon="farm" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+}

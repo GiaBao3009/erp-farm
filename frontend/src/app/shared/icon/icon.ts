@@ -22,7 +22,8 @@ export type IconName =
   | 'receive'
   | 'issue'
   | 'camera'
-  | 'more';
+  | 'more'
+  | 'guide';
 
 const ICON_PATHS: Record<IconName, string> = {
   overview: 'M3 11l9-7 9 7v9H3z M9 20v-6h6v6',
@@ -47,6 +48,7 @@ const ICON_PATHS: Record<IconName, string> = {
   receive: 'M12 3v11 M7.5 9.5L12 14l4.5-4.5 M4 15v5h16v-5',
   issue: 'M12 14V3 M7.5 7.5L12 3l4.5 4.5 M4 15v5h16v-5',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4z M8.5 13a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0',
+  guide: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z M12 6v14',
   more: 'M4 6h16 M4 12h16 M4 18h16',
   list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1',
 };

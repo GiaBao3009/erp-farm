@@ -33,7 +33,19 @@ export class Main {
         !isOnPhone && modules.some(({ screenCode }) => this.auth.can(screenCode, 'view')),
     ).map(({ icon, title, note = '', link }) => ({ icon, title, note, link }));
 
-    // Bước 2: Thêm Thời tiết và Cài đặt, hai mục không nằm trong menu
+    // Bước 2: Cẩm nang nằm trong Đồi canh tác, đặt thêm lối vào ở đây cho dễ thấy
+    const guides: MoreItem[] = this.auth.can('farm.guides', 'view')
+      ? [
+          {
+            icon: 'guide',
+            title: VI.guides.title,
+            note: this.text.guides,
+            link: '/farm/guides/get-list',
+          },
+        ]
+      : [];
+
+    // Bước 3: Thêm Thời tiết và Cài đặt, hai mục không nằm trong menu
     const weather: MoreItem[] = this.auth.can('weather.forecast', 'view')
       ? [
           {
@@ -50,6 +62,6 @@ export class Main {
       note: this.text.settings,
       link: SETTINGS_LINK,
     };
-    return [...areas, ...weather, settings];
+    return [...guides, ...areas, ...weather, settings];
   });
 }

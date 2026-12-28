@@ -1,3 +1,5 @@
+import { FarmLogKind } from '~/shared/farm-work';
+
 export interface HillSummary {
   id: string;
   name: string;
@@ -35,6 +37,14 @@ export interface LowSupply {
   minQuantity: string;
 }
 
+export interface Suggestion {
+  hillId: string;
+  hillName: string;
+  stageName: string;
+  taskName: string;
+  kind: FarmLogKind;
+}
+
 export interface FarmLocation {
   latitude: number;
   longitude: number;
@@ -49,6 +59,8 @@ export interface Dashboard {
   labor: { today: DayWork[] } | null;
   payroll: PayrollSummary | null;
   lowSupplies: LowSupply[] | null;
+  // Việc nên làm theo Cẩm nang, mỗi đồi một việc
+  suggestions: Suggestion[] | null;
 }
 
 // Hạn của một việc: đã trễ, hết hạn hôm nay, còn hạn

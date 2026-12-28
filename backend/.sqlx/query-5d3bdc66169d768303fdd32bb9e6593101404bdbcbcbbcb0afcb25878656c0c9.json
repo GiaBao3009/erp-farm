@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT stage_id, started_on FROM hill_stages WHERE hill_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stage_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "hill_stages",
+            "name": "stage_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "started_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "hill_stages",
+            "name": "started_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "5d3bdc66169d768303fdd32bb9e6593101404bdbcbcbbcb0afcb25878656c0c9"
+}

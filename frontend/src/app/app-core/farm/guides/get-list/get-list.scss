@@ -1,0 +1,67 @@
+.hills {
+  margin-bottom: 1rem;
+  overflow-x: auto;
+
+  .segmented__item {
+    flex: none;
+  }
+}
+
+.layout {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+
+  // Máy tính: giai đoạn bên trái, việc bên phải
+  @media (min-width: 64rem) {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+.card {
+  margin: 0;
+}
+
+.stage {
+  gap: 0.25rem;
+  background: var(--color-primary-soft);
+
+  .button {
+    justify-self: start;
+    margin-top: 0.75rem;
+  }
+}
+
+.tasks__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.task__text {
+  display: grid;
+
+  .list__link {
+    min-height: 2.75rem;
+  }
+}
+
+.task__done {
+  color: var(--color-link);
+  font-weight: 600;
+}
+
+.source {
+  font-size: 0.8125rem;
+}

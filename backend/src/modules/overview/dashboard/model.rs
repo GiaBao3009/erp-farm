@@ -3,8 +3,8 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::modules::{
-    labor::attendance::model::DayItem, warehouse::stock::model::Supply,
-    weather::forecast::client::Location,
+    farm::guides::model::Suggestion, labor::attendance::model::DayItem,
+    warehouse::stock::model::Supply, weather::forecast::client::Location,
 };
 
 /// Số liệu màn hình Tổng quan. Phần người dùng không được xem thì trống.
@@ -22,6 +22,8 @@ pub struct Dashboard {
     /// Vật tư sắp hết, cần quyền xem Kho
     #[serde(rename = "lowSupplies")]
     pub low_supplies: Option<Vec<Supply>>,
+    /// Việc nên làm theo Cẩm nang, cần quyền xem Cẩm nang
+    pub suggestions: Option<Vec<Suggestion>>,
 }
 
 #[derive(Debug, Serialize)]

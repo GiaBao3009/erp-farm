@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE guide_tasks\n           SET stage_id = $2, name = $3, kind = $4, note = $5, updated_at = now()\n           WHERE id = $1\n           RETURNING id, stage_id, name, kind AS \"kind: FarmLogKind\", note",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "stage_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8f2e3f63fa33f70f1b708d8e90c3b9bc5c6e7824e11c272662ff8a8171fdacda"
+}

@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -63,6 +64,11 @@ async fn with_supplies(db: &PgPool, rows: Vec<FarmLogRow>) -> Result<Vec<FarmLog
             is_cancelled: row.is_cancelled,
         })
         .collect())
+}
+
+/// Hôm nay theo giờ Việt Nam.
+pub async fn today(db: &PgPool) -> Result<NaiveDate, AppError> {
+    Ok(repo::today(db).await?)
 }
 
 pub async fn options(db: &PgPool) -> Result<FarmLogOptions, AppError> {

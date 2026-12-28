@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO hill_stages (hill_id, stage_id, started_on)\n         VALUES ($1, $2, $3)\n         ON CONFLICT (hill_id) DO UPDATE\n         SET stage_id = $2, started_on = $3, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "045711818dd0a94543e5c8c7e66b8085a1ae3e8f2d43922817087ff164130f20"
+}

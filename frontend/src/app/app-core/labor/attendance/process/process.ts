@@ -32,6 +32,9 @@ export class Process {
   readonly id = input<string>();
   // Giao việc từ bản đồ vườn thì có sẵn đồi: ?hillId=...
   readonly hillId = input<string>();
+  // Giao việc từ Cẩm nang thì có sẵn thêm tên và loại việc
+  readonly taskName = input<string>();
+  readonly taskKind = input<string>();
 
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
@@ -63,7 +66,13 @@ export class Process {
   protected readonly typedName = signal('');
   protected readonly serverError = signal<string | undefined>(undefined);
   protected readonly taskForm = form(
-    linkedSignal<CreateInput>(() => toForm(this.saved(), this.plotOfHill())),
+    linkedSignal<CreateInput>(() =>
+      toForm(this.saved(), {
+        plotId: this.plotOfHill(),
+        taskName: this.taskName() ?? '',
+        taskKind: FARM_LOG_KINDS.find((kind) => kind === this.taskKind()) ?? '',
+      }),
+    ),
     (path) => {
       validate(path.workers, ({ value }) =>
         this.id() || value().length > 0 || this.typedName().trim()
@@ -123,13 +132,16 @@ export class Process {
   }
 }
 
-function toForm(saved: Assignment | undefined, plotId: string): CreateInput {
+function toForm(
+  saved: Assignment | undefined,
+  preset: Pick<CreateInput, 'plotId' | 'taskName' | 'taskKind'>,
+): CreateInput {
   const today = vnToday();
   return {
     workers: [],
-    taskName: saved?.taskName ?? '',
-    taskKind: saved?.taskKind ?? '',
-    plotId: saved?.plotId ?? plotId,
+    taskName: saved?.taskName ?? preset.taskName,
+    taskKind: saved?.taskKind ?? preset.taskKind,
+    plotId: saved?.plotId ?? preset.plotId,
     startDate: saved?.startDate ?? today,
     endDate: saved?.endDate ?? today,
     note: saved?.note ?? '',

@@ -53,6 +53,7 @@
 
   --radius: 0.5rem;
   --radius-small: 0.5rem;
+  --radius-pill: 99rem;
   --shadow: 0 1px 2px rgb(23 33 26 / 4%);
   --shadow-raised: 0 1px 4px rgb(33 56 28 / 16%);
   --shadow-nav: 0 8px 28px rgb(33 56 28 / 18%);
@@ -340,7 +341,7 @@ input[type='radio'] {
   min-height: var(--control);
   padding: 0 1rem;
   border: 1px solid var(--color-border);
-  border-radius: 99rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-strong);
   color: var(--color-text);
   font-weight: 600;
@@ -348,21 +349,20 @@ input[type='radio'] {
 
   &[aria-pressed='true'],
   &:has(input:checked) {
-    border-color: var(--color-link);
-    background: var(--color-primary-soft);
-    color: var(--color-primary-strong);
+    border-color: var(--color-primary-strong);
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
   }
 }
 
-// Thanh chuyển: các nút dính liền, mục đang chọn nổi lên nền trắng
+// Thanh chuyển kiểu viên thuốc (Hy chọn 28/12/2026): mục đang chọn tô xanh đậm
 .segmented {
   display: inline-flex;
   max-width: 100%;
   padding: 0.25rem;
   border: 1px solid var(--color-edge);
-  border-radius: var(--radius-small);
-  background: var(--color-surface);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
 }
 
 .segmented__item {
@@ -373,7 +373,7 @@ input[type='radio'] {
   min-height: var(--control);
   padding: 0 1rem;
   border: 0;
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--color-text-muted);
   font-weight: 600;
@@ -387,9 +387,9 @@ input[type='radio'] {
 
   &.active,
   &[aria-pressed='true'] {
-    background: var(--color-raised);
+    background: var(--color-primary-strong);
     box-shadow: var(--shadow-raised);
-    color: var(--color-text);
+    color: var(--color-on-primary);
   }
 
   app-icon {

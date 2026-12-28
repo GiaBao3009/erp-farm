@@ -18,4 +18,10 @@ export const farmRoutes: Routes = [
     canActivate: [screenGuard],
     loadChildren: () => import('./farm-logs/farm-logs.routes').then((m) => m.farmLogsRoutes),
   },
+  {
+    path: 'guides',
+    data: { screenCode: 'farm.guides' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./guides/guides.routes').then((m) => m.guidesRoutes),
+  },
 ];

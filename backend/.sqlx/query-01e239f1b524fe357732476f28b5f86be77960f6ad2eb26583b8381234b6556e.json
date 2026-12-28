@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO guide_tasks (stage_id, name, kind, note, position)\n           VALUES ($1, $2, $3, $4, (\n               SELECT COALESCE(MAX(position), 0) + 1 FROM guide_tasks WHERE stage_id = $1\n           ))\n           RETURNING id, stage_id, name, kind AS \"kind: FarmLogKind\", note",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "stage_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "guide_tasks",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "01e239f1b524fe357732476f28b5f86be77960f6ad2eb26583b8381234b6556e"
+}

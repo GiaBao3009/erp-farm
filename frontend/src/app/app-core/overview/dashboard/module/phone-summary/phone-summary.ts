@@ -8,7 +8,7 @@ import { QuantityPipe } from '~/shared/quantity-pipe';
 import { skyText } from '~/shared/weather/sky-text';
 import { Forecast } from '~/shared/weather/weather.type';
 
-import { HillView, Job } from '../../dashboard.type';
+import { HillView, Job, Suggestion } from '../../dashboard.type';
 
 // Đầu trang Tổng quan trên điện thoại: thời tiết, 3 con số, mỗi đồi một dòng.
 // Máy tính và máy tính bảng không hiện khối này.
@@ -28,6 +28,9 @@ export class PhoneSummary {
   // Quyền mở trang Thời tiết, Đồi canh tác
   readonly canOpenWeather = input.required<boolean>();
   readonly canOpenHill = input.required<boolean>();
+
+  readonly suggestions = input.required<Suggestion[]>();
+  readonly canAssign = input.required<boolean>();
 
   protected readonly text = VI.overview.phone;
   protected readonly sky = computed(() => {

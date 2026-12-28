@@ -45,7 +45,8 @@ export const MENU: readonly MenuArea[] = [
     phoneTitle: VI.nav.farmPhone,
     modules: [
       { link: '/farm/plots', title: VI.farm.tab, screenCode: 'farm.plots' },
-      { link: '/farm/farm-logs', title: VI.farmLogs.title, screenCode: 'farm.farm-logs' },
+      { link: '/farm/farm-logs', title: VI.farmLogs.tab, screenCode: 'farm.farm-logs' },
+      { link: '/farm/guides', title: VI.guides.title, screenCode: 'farm.guides' },
     ],
   },
   {

@@ -32,6 +32,8 @@
       [lowSupplyCount]="data.lowSupplies ? data.lowSupplies.length : null"
       [canOpenWeather]="canOpenWeather()"
       [canOpenHill]="canOpenHill()"
+      [suggestions]="data.suggestions ?? []"
+      [canAssign]="canAssign()"
     />
 
     <!-- Máy tính: hàng thẻ số -->

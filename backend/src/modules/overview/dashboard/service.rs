@@ -7,10 +7,12 @@ use super::{
 use crate::{
     auth::{
         model::CurrentUser,
-        screen::{Action, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
+        screen::{Action, FARM_GUIDES, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
     },
     error::AppError,
-    modules::{labor::attendance, warehouse::stock, weather::forecast::client::Location},
+    modules::{
+        farm::guides, labor::attendance, warehouse::stock, weather::forecast::client::Location,
+    },
 };
 
 pub async fn get(
@@ -39,6 +41,12 @@ pub async fn get(
         None
     };
 
+    let suggestions = if can_view(FARM_GUIDES.code) {
+        Some(guides::service::suggestions(db).await?)
+    } else {
+        None
+    };
+
     Ok(Dashboard {
         date,
         hills: repo::list_hills(db).await?,
@@ -46,5 +54,6 @@ pub async fn get(
         labor,
         payroll,
         low_supplies,
+        suggestions,
     })
 }

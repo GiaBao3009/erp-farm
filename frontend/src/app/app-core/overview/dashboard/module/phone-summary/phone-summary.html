@@ -80,3 +80,37 @@
     }
   </ul>
 </section>
+
+@if (suggestions().length > 0) {
+  <!-- Việc nên làm theo Cẩm nang, mỗi đồi một việc -->
+  <section class="card suggestions">
+    <h2>
+      {{ text.suggestions }}
+    </h2>
+    <ul class="list">
+      @for (item of suggestions(); track item.hillId) {
+        <li class="suggestion">
+          <a routerLink="/farm/guides/get-list" [queryParams]="{ hillId: item.hillId }">
+            <strong> {{ item.hillName }}: {{ item.taskName }} </strong>
+            <span class="hint">
+              {{ item.stageName }}
+            </span>
+          </a>
+          @if (canAssign()) {
+            <a
+              class="button button--primary"
+              routerLink="/labor/attendance/process"
+              [queryParams]="{
+                hillId: item.hillId,
+                taskName: item.taskName,
+                taskKind: item.kind,
+              }"
+            >
+              {{ text.assign }}
+            </a>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

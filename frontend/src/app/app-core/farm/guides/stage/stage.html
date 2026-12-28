@@ -1,0 +1,57 @@
+<!-- Tiêu đề -->
+<h1>{{ text.chooseStage }} {{ hill()?.hillName }}</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (guide.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Form chọn giai đoạn -->
+  <form class="card form" [formRoot]="stageForm">
+    @for (item of groups(); track item.group) {
+      <!-- Cây con hoặc cây đã cho trái -->
+      <fieldset class="group">
+        <legend>
+          {{ text.groups[item.group] }}
+        </legend>
+        @for (stage of item.stages; track stage.id) {
+          <label class="check">
+            <input type="radio" [value]="stage.id" [formField]="stageForm.stageId" />
+            {{ stage.name }}
+          </label>
+        }
+      </fieldset>
+    }
+    <app-field-error [field]="stageForm.stageId" />
+
+    <!-- Ngày bắt đầu: nhật ký từ ngày này mới tính là đã làm -->
+    <label class="field">
+      {{ text.startedOn }}
+      <input type="date" [max]="today" [formField]="stageForm.startedOn" />
+      <span class="hint">
+        {{ text.startedOnHint }}
+      </span>
+      <app-field-error [field]="stageForm.startedOn" />
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/farm/guides/get-list" [queryParams]="{ hillId: hillId() }">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="stageForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

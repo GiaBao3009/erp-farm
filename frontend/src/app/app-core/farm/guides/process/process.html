@@ -1,0 +1,93 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ id() ? text.editTask : text.addTask }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (guide.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Form việc nên làm -->
+  <form class="card form" [formRoot]="taskForm">
+    <p class="hint">
+      {{ text.sharedHint }}
+    </p>
+
+    <!-- Giai đoạn -->
+    <label class="field">
+      {{ text.stage }}
+      <select [formField]="taskForm.stageId">
+        <option value="">
+          {{ text.chooseStageOption }}
+        </option>
+        @for (stage of guide.value()?.stages; track stage.id) {
+          <option [value]="stage.id">
+            {{ stage.name }}
+          </option>
+        }
+      </select>
+      <app-field-error [field]="taskForm.stageId" />
+    </label>
+
+    <!-- Tên việc -->
+    <label class="field">
+      {{ text.name }}
+      <input type="text" autocomplete="off" [formField]="taskForm.name" />
+      <app-field-error [field]="taskForm.name" />
+    </label>
+
+    <!-- Loại việc, để biết nhật ký nào là việc này -->
+    <label class="field">
+      {{ text.kind }}
+      <select [formField]="taskForm.kind">
+        <option value="">
+          {{ text.chooseKind }}
+        </option>
+        @for (kind of kinds; track kind) {
+          <option [value]="kind">
+            {{ kindNames[kind] }}
+          </option>
+        }
+      </select>
+      <app-field-error [field]="taskForm.kind" />
+    </label>
+
+    <!-- Hướng dẫn -->
+    <label class="field">
+      {{ text.note }}
+      <textarea rows="3" [formField]="taskForm.note"></textarea>
+      <app-field-error [field]="taskForm.note" />
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/farm/guides/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="taskForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Khối xóa việc -->
+  @if (canDelete()) {
+    <app-delete-box
+      [label]="text.deleteTask"
+      [question]="text.deleteTaskConfirm"
+      [error]="deleteError()"
+      (confirmed)="deleteTask()"
+    />
+  }
+}

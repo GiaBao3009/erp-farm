@@ -1,8 +1,8 @@
 // Điện thoại: tên app ở trên, menu nổi ở dưới
 :host {
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-  grid-template-areas: 'brand' 'main' 'menu';
+  grid-template: auto 1fr auto / minmax(0, 1fr) auto;
+  grid-template-areas: 'brand brand' 'main main' 'menu add';
   min-height: 100dvh;
 }
 
@@ -52,13 +52,14 @@
   bottom: max(0.5rem, env(safe-area-inset-bottom));
   z-index: 1;
   display: grid;
-  // Các cột đều nhau, nhãn dài thì xuống 2 dòng để không dính nhãn bên cạnh
+  // Mục đang mở rộng hơn vì biểu tượng và chữ nằm ngang
   grid-auto-flow: column;
-  grid-auto-columns: minmax(auto, 1fr);
-  margin: 0 0.5rem;
+  grid-auto-columns: auto;
+  justify-content: space-between;
+  margin: 0 0.375rem 0 0.5rem;
   padding: 0.25rem;
   border: 1px solid var(--color-edge);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   background: var(--color-nav);
   box-shadow: var(--shadow-nav);
 
@@ -66,14 +67,44 @@
     flex-direction: column;
     gap: 0.125rem;
     min-width: 3rem;
-    min-height: 3.5rem;
-    font-size: 0.8125rem;
+    min-height: 3.25rem;
+    padding: 0 0.1875rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
     line-height: 1.25;
     text-align: center;
-    white-space: normal;
-    // Nhãn dài xuống 2 dòng thì các biểu tượng vẫn thẳng hàng
-    justify-content: start;
-    padding-top: 0.5rem;
+  }
+}
+
+// Điện thoại: mục đang mở là viên thuốc xanh đậm, nút tròn Giao việc nằm bên phải
+@media (max-width: 47.99rem) {
+  .menu a.active {
+    flex-direction: row;
+    gap: 0.375rem;
+    padding: 0 0.75rem;
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .add {
+    grid-area: add;
+    position: sticky;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    z-index: 1;
+    display: grid;
+    align-self: end;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-text);
+    box-shadow: var(--shadow-nav);
+    color: var(--color-raised);
+
+    --icon-size: 1.75rem;
   }
 }
 
@@ -107,7 +138,8 @@ main {
 }
 
 @media (min-width: 48rem) {
-  .menu .phone-only {
+  .menu .phone-only,
+  .add {
     display: none;
   }
 }

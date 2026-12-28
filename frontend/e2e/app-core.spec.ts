@@ -67,7 +67,7 @@ test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', asyn
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
 
-  const links = page.getByRole('banner').getByRole('link');
+  const links = page.getByRole('navigation', { name: 'Menu chính' }).getByRole('link');
   await expect(links).toHaveText([/Tổng quan/, /Đồi/, /Chấm công/, /Thêm/]);
   for (const link of await links.all()) {
     const fits = await link.evaluate((element) => element.scrollWidth <= element.clientWidth);
@@ -89,6 +89,8 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     '/farm/plots/process',
     '/farm/farm-logs/get-list',
     '/farm/farm-logs/process',
+    '/farm/guides/get-list',
+    '/farm/guides/process',
     '/warehouse/stock/supply',
     '/warehouse/stock/receive',
     '/warehouse/stock/issue',
@@ -118,7 +120,14 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
 test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng thấy', async ({ page }) => {
   await page.goto('/settings/more/main');
   const items = page.getByRole('main').getByRole('link');
-  await expect(items).toHaveText([/Kho/, /Chi phí/, /AI Sâu bệnh/, /Thời tiết/, /Cài đặt/]);
+  await expect(items).toHaveText([
+    /Cẩm nang/,
+    /Kho/,
+    /Chi phí/,
+    /AI Sâu bệnh/,
+    /Thời tiết/,
+    /Cài đặt/,
+  ]);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // Tổ trưởng chỉ có Chấm công
