@@ -36,9 +36,16 @@ export interface LowSupply {
   minQuantity: string;
 }
 
+export interface FarmLocation {
+  latitude: number;
+  longitude: number;
+}
+
 export interface Dashboard {
   date: string;
   hills: HillSummary[];
+  // Tọa độ vườn. null là chưa khai báo ở máy chủ
+  location: FarmLocation | null;
   // null là không có quyền xem
   labor: { today: DayWork[] } | null;
   payroll: PayrollSummary | null;

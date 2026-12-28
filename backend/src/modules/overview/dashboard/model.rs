@@ -2,7 +2,10 @@ use chrono::NaiveDate;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::modules::{labor::attendance::model::DayItem, warehouse::stock::model::Supply};
+use crate::modules::{
+    labor::attendance::model::DayItem, warehouse::stock::model::Supply,
+    weather::forecast::client::Location,
+};
 
 /// Số liệu màn hình Tổng quan. Phần người dùng không được xem thì trống.
 #[derive(Debug, Serialize)]
@@ -10,6 +13,8 @@ pub struct Dashboard {
     /// Hôm nay theo giờ Việt Nam
     pub date: NaiveDate,
     pub hills: Vec<HillSummary>,
+    /// Tọa độ vườn để chỉ đường. Trống là chưa khai báo trong `.env`
+    pub location: Option<Location>,
     /// Cần quyền xem Danh sách ngày
     pub labor: Option<LaborSummary>,
     /// Cần quyền xem Tiền khoán

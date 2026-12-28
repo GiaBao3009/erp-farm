@@ -34,6 +34,7 @@ export const VI = {
       northLabel: 'Hướng Bắc nằm phía dưới bản đồ',
       showAll: 'Xem cả vườn',
       hint: 'Bấm vào một đồi để xem việc, mở đồi hoặc giao việc.',
+      directions: 'Chỉ đường',
       openHill: 'Đồi canh tác',
       assign: 'Giao việc',
       jobs: 'việc',

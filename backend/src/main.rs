@@ -40,6 +40,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState {
         db,
         cookie_secure: config.cookie_secure,
+        farm_location: config.farm_location,
         weather: Arc::new(weather),
     };
     axum::serve(listener, app(state)).await?;

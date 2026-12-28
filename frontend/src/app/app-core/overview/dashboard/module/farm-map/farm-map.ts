@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 
-import { HillStatus, HillView } from '../../dashboard.type';
+import { FarmLocation, HillStatus, HillView } from '../../dashboard.type';
 import { HILL_SHAPES, MAP_HEIGHT, MAP_WIDTH } from './farm-shapes';
 
 const LEGEND: readonly HillStatus[] = ['late', 'today', 'onTime', 'idle', 'forest'];
@@ -20,6 +20,7 @@ const CONTOURS: readonly number[] = [0.82, 0.64, 0.46, 0.28];
 })
 export class FarmMap {
   readonly hills = input.required<HillView[]>();
+  readonly location = input.required<FarmLocation | null>();
   readonly selectedId = input.required<string | undefined>();
   // Quyền xem màn hình Đồi canh tác, quyền thêm người vào Danh sách ngày
   readonly canOpenHill = input.required<boolean>();
@@ -29,6 +30,13 @@ export class FarmMap {
 
   protected readonly text = VI.overview.map;
   protected readonly legend = LEGEND;
+  // Máy có app Google Maps thì mở app, không có thì mở trang web. Không cần khóa API
+  protected readonly directionsUrl = computed(() => {
+    const location = this.location();
+    if (!location) return undefined;
+    const destination = encodeURIComponent(`${location.latitude},${location.longitude}`);
+    return `https://www.google.com/maps/dir/?api=1&destination=${destination}&dir_action=navigate`;
+  });
   protected readonly shapes = computed(() =>
     this.hills().flatMap((hill) => {
       const shape = HILL_SHAPES[hill.mapNumber ?? 0];

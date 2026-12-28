@@ -64,6 +64,10 @@ async fn counts_people_and_unfinished_payments(db: PgPool) {
     let body = labor.app.get(DASHBOARD, &labor.admin.on(SCREEN)).await.body;
 
     assert_eq!(body["date"], vn_day(0));
+    assert_eq!(
+        body["location"],
+        json!({ "latitude": 10.5, "longitude": 106.25 })
+    );
     assert_eq!(body["labor"]["today"].as_array().unwrap().len(), 2);
     assert_eq!(
         body["payroll"],

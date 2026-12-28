@@ -7,7 +7,11 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode, header},
 };
-use farm_erp_api::{app, auth, modules::weather::forecast::client::WeatherClient, state::AppState};
+use farm_erp_api::{
+    app, auth,
+    modules::weather::forecast::client::{Location, WeatherClient},
+    state::AppState,
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -47,6 +51,11 @@ impl TestApp {
         let router = app(AppState {
             db: db.clone(),
             cookie_secure: true,
+            // Tọa độ giả, chỉ dùng cho nút chỉ đường
+            farm_location: Some(Location {
+                latitude: 10.5,
+                longitude: 106.25,
+            }),
             // Test không gọi ra ngoài: chưa có tọa độ thì không có thời tiết
             weather: Arc::new(WeatherClient::new(None, None).unwrap()),
         });

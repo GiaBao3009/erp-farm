@@ -13,7 +13,7 @@ const CACHE_TIME: Duration = Duration::from_secs(30 * 60);
 const RETRY_AFTER: Duration = Duration::from_secs(60);
 const TIMEOUT: Duration = Duration::from_secs(8);
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct Location {
     pub latitude: f64,
     pub longitude: f64,

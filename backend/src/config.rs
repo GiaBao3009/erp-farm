@@ -10,7 +10,7 @@ pub struct Config {
     pub cookie_secure: bool,
     /// Số điện thoại và mật khẩu của quản trị đầu tiên, chỉ dùng khi chưa có người dùng nào
     pub first_admin: Option<(String, String)>,
-    /// Tọa độ vườn để lấy thời tiết. Trống thì chưa có thời tiết
+    /// Tọa độ vườn để lấy thời tiết và chỉ đường. Trống thì chưa có hai phần này
     pub farm_location: Option<Location>,
     /// Email hoặc trang web gửi kèm cho MET Norway
     pub weather_contact: Option<String>,

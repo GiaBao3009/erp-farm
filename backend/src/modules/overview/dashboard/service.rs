@@ -10,10 +10,14 @@ use crate::{
         screen::{Action, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK},
     },
     error::AppError,
-    modules::{labor::attendance, warehouse::stock},
+    modules::{labor::attendance, warehouse::stock, weather::forecast::client::Location},
 };
 
-pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError> {
+pub async fn get(
+    db: &PgPool,
+    actor: &CurrentUser,
+    location: Option<Location>,
+) -> Result<Dashboard, AppError> {
     let can_view = |code| actor.permissions.allows(code, Action::View);
     let date = repo::today(db).await?;
 
@@ -38,6 +42,7 @@ pub async fn get(db: &PgPool, actor: &CurrentUser) -> Result<Dashboard, AppError
     Ok(Dashboard {
         date,
         hills: repo::list_hills(db).await?,
+        location,
         labor,
         payroll,
         low_supplies,

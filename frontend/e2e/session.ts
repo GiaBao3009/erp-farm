@@ -31,6 +31,7 @@ export const EMPTY_DASHBOARD = {
     // Đồi 5 chưa canh tác
     activePlotCount: number === 5 ? 0 : 1,
   })),
+  location: null as object | null,
   labor: {
     today: [] as object[],
   },

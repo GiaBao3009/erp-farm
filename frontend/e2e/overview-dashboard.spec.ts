@@ -49,7 +49,11 @@ async function openDashboard(page: Page): Promise<void> {
   await mockSession(page);
   await page.route('**/api/overview/dashboard', (route) =>
     route.fulfill({
-      json: { ...EMPTY_DASHBOARD, labor: { ...EMPTY_DASHBOARD.labor, today: TODAY } },
+      json: {
+        ...EMPTY_DASHBOARD,
+        location: { latitude: 10.5, longitude: 106.25 },
+        labor: { ...EMPTY_DASHBOARD.labor, today: TODAY },
+      },
     }),
   );
   await page.route('**/api/weather/forecast', (route) => route.fulfill({ json: FORECAST }));
@@ -118,9 +122,9 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
   const map = page.locator('app-dashboard-farm-map');
 
   // Chưa chọn đồi thì chưa có nút. Đất rừng thì không giao việc
-  await expect(map.getByRole('link')).toHaveCount(0);
+  await expect(map.getByRole('link')).toHaveText([/Chỉ đường/]);
   await map.getByRole('button', { name: /Đồi 5/ }).click();
-  await expect(map.getByRole('link')).toHaveText([/Đồi canh tác/]);
+  await expect(map.getByRole('link')).toHaveText([/Chỉ đường/, /Đồi canh tác/]);
 
   // Mở đồi 2 trong Đồi canh tác, rồi xem mọi đồi
   await map.getByRole('button', { name: /Đồi 2/ }).click();
@@ -136,6 +140,23 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
   await map.getByRole('button', { name: /Đồi 2/ }).click();
   await map.getByRole('link', { name: 'Giao việc' }).click();
   await expect(page.getByRole('combobox', { name: 'Làm ở lô nào' })).toHaveValue('plot-2');
+});
+
+test('nút chỉ đường mở Google Maps tới vườn, chưa có tọa độ thì ẩn', async ({ page }) => {
+  await openDashboard(page);
+  const link = page.getByRole('link', { name: 'Chỉ đường' });
+  await expect(link).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&destination=10.5%2C106.25&dir_action=navigate',
+  );
+  await expect(link).toHaveAttribute('target', '_blank');
+
+  await page.route('**/api/overview/dashboard', (route) =>
+    route.fulfill({ json: EMPTY_DASHBOARD }),
+  );
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Bản đồ vườn' })).toBeVisible();
+  await expect(link).toHaveCount(0);
 });
 
 test('hiện thời tiết tại vườn, kèm nguồn', async ({ page }) => {
