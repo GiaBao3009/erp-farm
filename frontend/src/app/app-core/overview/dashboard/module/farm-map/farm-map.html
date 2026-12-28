@@ -1,4 +1,4 @@
-<!-- Tên khối, chú thích màu, nút chỉ đường tới vườn -->
+<!-- Tên khối, chú thích màu -->
 <header class="head">
   <h2>
     {{ text.title }}
@@ -12,12 +12,6 @@
       </li>
     }
   </ul>
-  @if (directionsUrl(); as url) {
-    <a class="button directions" target="_blank" rel="noopener noreferrer" [href]="url">
-      <app-icon name="place" />
-      {{ text.directions }}
-    </a>
-  }
 </header>
 
 <!-- Bản đồ -->
@@ -107,6 +101,14 @@
   <span class="compass" role="img" [attr.aria-label]="text.northLabel">
     {{ text.north }}
   </span>
+
+  <!-- Nút chỉ đường tới vườn, đè lên góc trên bên phải bản đồ -->
+  @if (directionsUrl(); as url) {
+    <a class="button directions" target="_blank" rel="noopener noreferrer" [href]="url">
+      <app-icon name="place" />
+      {{ text.directions }}
+    </a>
+  }
 </div>
 
 <!-- Đồi đang chọn: tình trạng, mở Đồi canh tác, giao việc. Chưa chọn thì hướng dẫn -->

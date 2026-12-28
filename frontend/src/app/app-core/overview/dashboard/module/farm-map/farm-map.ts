@@ -30,12 +30,12 @@ export class FarmMap {
 
   protected readonly text = VI.overview.map;
   protected readonly legend = LEGEND;
-  // Máy có app Google Maps thì mở app, không có thì mở trang web. Không cần khóa API
+  // Mở Apple Maps: ảnh vệ tinh ở vùng vườn mới hơn Google Maps. Không cần khóa API
   protected readonly directionsUrl = computed(() => {
     const location = this.location();
     if (!location) return undefined;
     const destination = encodeURIComponent(`${location.latitude},${location.longitude}`);
-    return `https://www.google.com/maps/dir/?api=1&destination=${destination}&dir_action=navigate`;
+    return `https://maps.apple.com/directions?destination=${destination}&mode=driving`;
   });
   protected readonly shapes = computed(() =>
     this.hills().flatMap((hill) => {

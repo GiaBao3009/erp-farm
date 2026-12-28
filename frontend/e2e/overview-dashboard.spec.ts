@@ -142,12 +142,12 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
   await expect(page.getByRole('combobox', { name: 'Làm ở lô nào' })).toHaveValue('plot-2');
 });
 
-test('nút chỉ đường mở Google Maps tới vườn, chưa có tọa độ thì ẩn', async ({ page }) => {
+test('nút chỉ đường mở Apple Maps tới vườn, chưa có tọa độ thì ẩn', async ({ page }) => {
   await openDashboard(page);
   const link = page.getByRole('link', { name: 'Chỉ đường' });
   await expect(link).toHaveAttribute(
     'href',
-    'https://www.google.com/maps/dir/?api=1&destination=10.5%2C106.25&dir_action=navigate',
+    'https://maps.apple.com/directions?destination=10.5%2C106.25&mode=driving',
   );
   await expect(link).toHaveAttribute('target', '_blank');
 
@@ -195,5 +195,19 @@ test('vừa mọi cỡ màn hình, đạt trợ năng, nút đủ to để chạ
   for (const width of [360, 768, 1024, 1152, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await horizontalOverflow(page), `${width}px`).toBe(0);
+  }
+});
+
+test('điện thoại: nút chỉ đường không che nhãn đồi', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openDashboard(page);
+  const button = await page.getByRole('link', { name: 'Chỉ đường' }).boundingBox();
+  const labels = page.locator('app-dashboard-farm-map button.label');
+  await expect(labels).not.toHaveCount(0);
+  for (const label of await labels.all()) {
+    const box = await label.boundingBox();
+    const isBelow = box!.y >= button!.y + button!.height;
+    const isLeft = box!.x + box!.width <= button!.x;
+    expect(isBelow || isLeft).toBe(true);
   }
 });

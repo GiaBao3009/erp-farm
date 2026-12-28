@@ -2,7 +2,8 @@
 // Chỉ là hình vẽ, không có tọa độ thật. `mapNumber` của đồi trong database là khóa ở đây.
 export interface HillShape {
   points: string;
-  // Chỗ đặt nhãn: máy tính, và điện thoại vì bản đồ nhỏ hơn
+  // Chỗ đặt nhãn: máy tính, và điện thoại vì bản đồ nhỏ hơn.
+  // Trên điện thoại góc trên bên phải có nút Chỉ đường, nhãn phải nằm dưới nút
   label: readonly [number, number];
   phoneLabel: readonly [number, number];
 }
@@ -15,7 +16,7 @@ export const HILL_SHAPES: Readonly<Record<number, HillShape>> = {
     points:
       '512,17 545,30 570,65 578,100 572,170 562,230 543,268 548,295 578,320 540,338 478,357 440,345 412,310 390,275 392,240 440,228 461,205 450,190 425,170 413,140 420,95 440,60 475,30',
     label: [494, 185],
-    phoneLabel: [494, 185],
+    phoneLabel: [494, 205],
   },
   2: {
     points:
@@ -38,6 +39,6 @@ export const HILL_SHAPES: Readonly<Record<number, HillShape>> = {
     points:
       '625,36 645,45 665,80 695,112 710,155 700,185 668,235 668,300 640,310 600,303 585,270 585,200 595,140 605,60',
     label: [648, 165],
-    phoneLabel: [662, 130],
+    phoneLabel: [650, 215],
   },
 };

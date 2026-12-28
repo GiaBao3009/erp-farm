@@ -28,10 +28,6 @@
   }
 }
 
-.directions {
-  margin-left: auto;
-}
-
 .swatch {
   flex: none;
   width: 0.625rem;
@@ -260,6 +256,14 @@ svg {
 
 .panel__name {
   display: grid;
+}
+
+.directions {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised);
 }
 
 .compass {

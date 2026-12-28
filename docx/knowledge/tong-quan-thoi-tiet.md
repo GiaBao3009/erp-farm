@@ -41,7 +41,7 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 ## 4. Lưu ý cho người sau
 
 - Hy đã cho bỏ biểu đồ số người mỗi ngày, khối Nhật ký canh tác và nút Thêm người khỏi Tổng quan (28/12/2026), đừng thêm lại.
-- **Nút Chỉ đường** mở Google Maps bằng [Maps URL](https://developers.google.com/maps/documentation/urls/get-started), không cần khóa API. Tọa độ lấy từ `FARM_LATITUDE`, `FARM_LONGITUDE` qua API Tổng quan (`location`), trống thì ẩn nút. Ai có quyền xem Tổng quan đều thấy vị trí vườn.
+- **Nút Chỉ đường** nằm đè góc trên bên phải bản đồ, mở Apple Maps bằng [Maps URL](https://developer.apple.com/documentation/mapkit/unified-map-urls), không cần khóa API. Hy chọn Apple thay Google ngày 28/12/2026 vì ảnh vệ tinh Google ở vườn chưa cập nhật. Tọa độ lấy từ `FARM_LATITUDE`, `FARM_LONGITUDE` qua API Tổng quan (`location`), trống thì ẩn nút. Ai có quyền xem Tổng quan đều thấy vị trí vườn.
 - **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
 - Bắt buộc ghi nguồn MET Norway (CC BY 4.0).
 - Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại (Hy hỏi lại 28/12/2026, đồng ý giữ hình vẽ). Muốn có ảnh thật thì chụp bằng drone.
