@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { horizontalOverflow, mockSession } from './session';
+import { ADMIN, horizontalOverflow, mockSession } from './session';
 
 const SCREENS = [
   { path: '/overview/dashboard/main', link: 'Tổng quan', heading: 'Tổng quan' },
@@ -13,19 +13,31 @@ const SCREENS = [
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
 ];
 
+// Điện thoại: các mục không có nút dưới đáy, phải vào từ trang Thêm
+const IN_MORE = ['Kho', 'Chi phí', 'AI Sâu bệnh', 'Cài đặt'];
+
 test.beforeEach(({ page }) => mockSession(page));
 
 for (const screen of SCREENS) {
-  test(`mở "${screen.link}" từ menu`, async ({ page }) => {
+  test(`mở "${screen.link}" từ menu`, async ({ page, isMobile }) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
     await page.goto('/');
 
-    // Bấm menu thì sang đúng màn hình
-    const link = page.getByRole('link', { name: screen.link, exact: true }).first();
+    // Bấm menu thì sang đúng màn hình. Điện thoại: tên Đồi ngắn hơn, mục ít dùng nằm trong Thêm
+    const menu = page.getByRole('banner');
+    const isInMore = isMobile && IN_MORE.includes(screen.link);
+    const name = isInMore ? 'Thêm' : isMobile ? screen.link.replace(' canh tác', '') : screen.link;
+    const link = menu.getByRole('link', { name, exact: true });
     await link.click();
+    if (isInMore) {
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: new RegExp(`^${screen.link}`) })
+        .click();
+    }
     await expect(page).toHaveURL(screen.path);
     await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
     await expect(link).toHaveAttribute('aria-current', 'page');
@@ -55,8 +67,8 @@ test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', asyn
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
 
-  const links = page.getByRole('navigation').getByRole('link');
-  await expect(links).toHaveCount(6);
+  const links = page.getByRole('banner').getByRole('link');
+  await expect(links).toHaveText([/Tổng quan/, /Đồi/, /Chấm công/, /Thêm/]);
   for (const link of await links.all()) {
     const fits = await link.evaluate((element) => element.scrollWidth <= element.clientWidth);
     expect(fits, await link.innerText()).toBe(true);
@@ -69,6 +81,7 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
   const paths = [
     ...SCREENS.map(({ path }) => path),
     '/weather/forecast/main',
+    '/settings/more/main',
     '/finance/expenses/process',
     '/finance/labor-costs/get-list',
     '/finance/capital/get-list',
@@ -100,4 +113,17 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
       expect(await horizontalOverflow(page), `${path} ở ${width}px`).toBe(0);
     }
   }
+});
+
+test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng thấy', async ({ page }) => {
+  await page.goto('/settings/more/main');
+  const items = page.getByRole('main').getByRole('link');
+  await expect(items).toHaveText([/Kho/, /Chi phí/, /AI Sâu bệnh/, /Thời tiết/, /Cài đặt/]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Tổ trưởng chỉ có Chấm công
+  const permissions = { 'labor.attendance': ADMIN.permissions['labor.attendance'] };
+  await mockSession(page, { ...ADMIN, permissions });
+  await page.reload();
+  await expect(items).toHaveText([/Cài đặt/]);
 });

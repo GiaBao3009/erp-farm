@@ -23,7 +23,18 @@
 
 @if (data(); as data) {
   <div class="layout">
-    <!-- Hàng thẻ số -->
+    <!-- Điện thoại: thời tiết, 3 con số, mỗi đồi một dòng -->
+    <app-dashboard-phone-summary
+      [hills]="hills()"
+      [jobs]="allJobs()"
+      [forecast]="weather()"
+      [peopleCount]="data.labor ? data.labor.today.length : null"
+      [lowSupplyCount]="data.lowSupplies ? data.lowSupplies.length : null"
+      [canOpenWeather]="canOpenWeather()"
+      [canOpenHill]="canOpenHill()"
+    />
+
+    <!-- Máy tính: hàng thẻ số -->
     <app-stat-cards class="stats" [cards]="cards()" />
 
     <!-- Bản đồ vườn -->
@@ -44,8 +55,8 @@
         <app-dashboard-job-list class="card jobs" [jobs]="jobs()" [place]="place()" />
       }
 
-      <!-- Thời tiết tại vườn, bấm chỗ nào trong khối cũng mở trang Thời tiết -->
-      <section class="card weather">
+      <!-- Máy tính: thời tiết tại vườn, bấm chỗ nào trong khối cũng mở trang Thời tiết -->
+      <section class="card weather" [class.weather--loaded]="weather()">
         <h2>
           @if (canOpenWeather()) {
             <a class="weather__link" routerLink="/weather/forecast/main">

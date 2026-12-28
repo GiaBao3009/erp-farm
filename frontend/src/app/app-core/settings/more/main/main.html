@@ -1,0 +1,27 @@
+<!-- Tiêu đề màn hình -->
+<header class="page-header">
+  <div>
+    <h1>
+      {{ text.title }}
+    </h1>
+    <p class="hint">
+      {{ text.description }}
+    </p>
+  </div>
+</header>
+
+<!-- Các mục còn lại của app -->
+<nav class="items" [attr.aria-label]="text.title">
+  @for (item of items(); track item.link) {
+    <!-- Một mục: biểu tượng, tên, trong đó có gì -->
+    <a class="card item" [routerLink]="item.link">
+      <app-icon [name]="item.icon" />
+      <strong>
+        {{ item.title }}
+      </strong>
+      <span class="hint">
+        {{ item.note }}
+      </span>
+    </a>
+  }
+</nav>

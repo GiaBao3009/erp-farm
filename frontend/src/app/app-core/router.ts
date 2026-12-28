@@ -17,6 +17,12 @@ export interface MenuArea {
   icon: IconName;
   title: string;
   link: string;
+  // Nằm sẵn dưới đáy màn hình điện thoại. Không có thì vào từ trang Thêm
+  isOnPhone?: true;
+  // Tên ngắn trên menu điện thoại, không có thì dùng title
+  phoneTitle?: string;
+  // Một dòng nói trong mục có gì, hiện ở trang Thêm
+  note?: string;
   modules: readonly MenuModule[];
 }
 
@@ -28,12 +34,15 @@ export const MENU: readonly MenuArea[] = [
     icon: 'overview',
     title: VI.nav.overview,
     link: '/overview',
+    isOnPhone: true,
     modules: [{ link: '/overview/dashboard', screenCode: 'overview.dashboard' }],
   },
   {
     icon: 'farm',
     title: VI.nav.farm,
     link: '/farm',
+    isOnPhone: true,
+    phoneTitle: VI.nav.farmPhone,
     modules: [
       { link: '/farm/plots', title: VI.farm.tab, screenCode: 'farm.plots' },
       { link: '/farm/farm-logs', title: VI.farmLogs.title, screenCode: 'farm.farm-logs' },
@@ -43,12 +52,14 @@ export const MENU: readonly MenuArea[] = [
     icon: 'stock',
     title: VI.nav.warehouse,
     link: '/warehouse',
+    note: VI.more.warehouse,
     modules: [{ link: '/warehouse/stock', screenCode: 'warehouse.stock' }],
   },
   {
     icon: 'labor',
     title: VI.nav.labor,
     link: '/labor',
+    isOnPhone: true,
     modules: [
       {
         link: '/labor/attendance',
@@ -68,6 +79,7 @@ export const MENU: readonly MenuArea[] = [
     icon: 'finance',
     title: VI.nav.finance,
     link: '/finance',
+    note: VI.more.finance,
     modules: [
       { link: '/finance/expenses', title: VI.expenses.title, screenCode: 'finance.expenses' },
       {
@@ -83,11 +95,15 @@ export const MENU: readonly MenuArea[] = [
     icon: 'camera',
     title: VI.nav.pests,
     link: '/pests',
+    note: VI.more.pests,
     modules: [{ link: '/pests/diagnoses', screenCode: 'pests.diagnoses' }],
   },
 ];
 
-// Nằm ở góc trên, tách khỏi menu chính để điện thoại chỉ còn 6 mục. Ai đăng nhập cũng vào được.
+// Hy chốt 28/12/2026: menu điện thoại chỉ còn 4 nút, các mục còn lại nằm trong trang Thêm.
+export const MORE_LINK = '/settings/more/main';
+
+// Máy tính: nằm cuối cột trái. Điện thoại: nằm trong trang Thêm. Ai đăng nhập cũng vào được.
 export const SETTINGS_LINK = '/settings/menu/main';
 
 // Mở app: vào module đầu tiên được xem.

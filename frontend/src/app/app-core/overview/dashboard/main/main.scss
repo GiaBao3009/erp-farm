@@ -20,9 +20,12 @@ h1 {
   padding: 0;
 }
 
-// Điện thoại: bản đồ lên đầu rồi mới tới thẻ số
-.map {
-  order: -1;
+// Điện thoại: khối tóm tắt đã có thời tiết và các con số, không hiện hai lần
+@media (max-width: 47.99rem) {
+  .stats,
+  .weather--loaded {
+    display: none;
+  }
 }
 
 // Máy tính bảng: các thẻ bên phải và bên dưới xếp 2 cột
@@ -31,10 +34,6 @@ h1 {
   .side,
   .bottom {
     gap: 1rem;
-  }
-
-  .map {
-    order: 0;
   }
 
   .side {

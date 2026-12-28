@@ -1,8 +1,8 @@
-// Điện thoại: tên app và Cài đặt ở trên, menu nổi ở dưới
+// Điện thoại: tên app ở trên, menu nổi ở dưới
 :host {
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr) auto;
-  grid-template-areas: 'brand settings' 'main main' 'menu menu';
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  grid-template-areas: 'brand' 'main' 'menu';
   min-height: 100dvh;
 }
 
@@ -46,15 +46,6 @@
   }
 }
 
-.settings-link {
-  grid-area: settings;
-  align-self: end;
-  gap: 0.375rem;
-  min-height: 3rem;
-  margin-right: 0.5rem;
-  padding: 0 0.75rem;
-}
-
 .menu {
   grid-area: menu;
   position: sticky;
@@ -76,7 +67,7 @@
     gap: 0.125rem;
     min-width: 3rem;
     min-height: 3.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.25;
     text-align: center;
     white-space: normal;
@@ -104,6 +95,20 @@ main {
       padding: 0 0.4375rem;
       font-size: 0.875rem;
     }
+  }
+}
+
+// Phần chỉ hiện trên một cỡ màn hình
+@media (max-width: 47.99rem) {
+  .menu .not-phone,
+  .settings-link {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .menu .phone-only {
+    display: none;
   }
 }
 
@@ -172,8 +177,6 @@ main {
 
   .settings-link {
     align-self: center;
-    margin: 0;
-    padding: 0;
   }
 
   main {

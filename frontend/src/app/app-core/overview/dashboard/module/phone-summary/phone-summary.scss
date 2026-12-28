@@ -1,0 +1,108 @@
+:host {
+  display: grid;
+  gap: 0.75rem;
+
+  @media (min-width: 48rem) {
+    display: none;
+  }
+}
+
+.card {
+  margin: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.weather {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+
+  app-icon:first-child {
+    --icon-size: 1.75rem;
+
+    color: var(--color-link);
+  }
+
+  strong,
+  .hint {
+    display: block;
+  }
+}
+
+.numbers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+}
+
+.number {
+  align-content: start;
+  gap: 0;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+
+  strong {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+}
+
+.number--danger strong {
+  color: var(--color-danger);
+}
+
+.hills {
+  gap: 0;
+  padding-bottom: 0.25rem;
+}
+
+.hill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.hill__text {
+  display: grid;
+}
+
+.hill__status {
+  white-space: nowrap;
+}
+
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+// Cùng màu với bản đồ vườn
+.dot--late {
+  background: var(--color-map-late);
+}
+
+.dot--today {
+  background: var(--color-map-today);
+}
+
+.dot--onTime {
+  background: var(--color-map-on-time);
+}
+
+.dot--idle {
+  background: var(--color-map-idle);
+}
+
+.dot--forest {
+  background: var(--color-map-forest);
+}

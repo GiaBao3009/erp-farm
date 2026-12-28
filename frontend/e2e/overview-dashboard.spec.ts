@@ -212,14 +212,52 @@ test('điện thoại: nút chỉ đường không che nhãn đồi', async ({ p
   }
 });
 
-test('bấm khối thời tiết thì mở trang Thời tiết, có nút về Tổng quan', async ({ page }) => {
+test('bấm khối thời tiết thì mở trang Thời tiết, có nút về Tổng quan', async ({
+  page,
+  isMobile,
+}) => {
   await openDashboard(page);
-  // Bấm vào giữa khối, không cần trúng chữ
-  await page.locator('app-weather-card').scrollIntoViewIfNeeded();
-  const card = (await page.locator('app-weather-card').boundingBox())!;
+  // Bấm vào giữa khối, không cần trúng chữ. Điện thoại chỉ có một dòng thời tiết
+  const block = isMobile
+    ? page.locator('app-dashboard-phone-summary .weather')
+    : page.locator('app-weather-card');
+  await block.scrollIntoViewIfNeeded();
+  const card = (await block.boundingBox())!;
   await page.mouse.click(card.x + card.width / 2, card.y + 40);
   await expect(page).toHaveURL('/weather/forecast/main');
   await expect(page.getByRole('heading', { level: 1, name: 'Thời tiết' })).toBeVisible();
   await page.getByRole('link', { name: 'Về Tổng quan' }).click();
   await expect(page).toHaveURL('/overview/dashboard/main');
+});
+
+test('điện thoại: mở app là thấy thời tiết, 3 con số và từng đồi', async ({ page, isMobile }) => {
+  await openDashboard(page);
+  const summary = page.locator('app-dashboard-phone-summary');
+  if (!isMobile) {
+    // Máy tính giữ thẻ số và khối thời tiết như cũ
+    await expect(page.locator('app-stat-cards')).toBeVisible();
+    await expect(summary).toBeHidden();
+    return;
+  }
+
+  await expect(summary.locator('.weather')).toContainText('21°C');
+  await expect(summary.locator('.weather')).toContainText('Mưa 24 giờ tới: 1,5 mm');
+  await expect(summary.locator('.number')).toHaveText([
+    /3\s*Người làm/,
+    /1\s*Việc trễ/,
+    /0\s*Sắp hết/,
+  ]);
+  await expect(summary.locator('.hill')).toHaveText([
+    /Đồi 1\s*Cắt cỏ: Tuấn, An\s*Trễ hạn/,
+    /Đồi 2\s*Tưới nước: Bình\s*Hết hạn hôm nay/,
+    /Đồi 3\s*Chưa có việc/,
+    /Đồi 4\s*Chưa có việc/,
+    /Đồi 5\s*Chưa canh tác/,
+  ]);
+  // Không lặp lại thẻ số và khối thời tiết lớn
+  await expect(page.locator('app-stat-cards')).toBeHidden();
+  await expect(page.locator('app-weather-card')).toBeHidden();
+
+  await summary.locator('.hill').nth(1).click();
+  await expect(page).toHaveURL('/farm/plots/get-list?hillId=hill-2');
 });

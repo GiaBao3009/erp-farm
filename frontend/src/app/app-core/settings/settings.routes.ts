@@ -10,6 +10,11 @@ export const settingsRoutes: Routes = [
     loadChildren: () => import('./menu/menu.routes').then((m) => m.menuRoutes),
   },
   {
+    // Ai đăng nhập cũng vào được: chỉ hiện mục được xem
+    path: 'more',
+    loadChildren: () => import('./more/more.routes').then((m) => m.moreRoutes),
+  },
+  {
     path: 'users',
     data: { screenCode: 'settings.users' },
     canActivate: [screenGuard],

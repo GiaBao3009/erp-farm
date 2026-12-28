@@ -18,6 +18,7 @@ import { JobList } from '../module/job-list/job-list';
 import { LowSupplies } from '../module/low-supplies/low-supplies';
 import { PayrollLinks } from '../module/payroll-links/payroll-links';
 import { PeopleDonut } from '../module/people-donut/people-donut';
+import { PhoneSummary } from '../module/phone-summary/phone-summary';
 
 @Component({
   imports: [
@@ -27,6 +28,7 @@ import { PeopleDonut } from '../module/people-donut/people-donut';
     LowSupplies,
     PayrollLinks,
     PeopleDonut,
+    PhoneSummary,
     RouterLink,
     StatCards,
     WeatherCard,
@@ -63,7 +65,7 @@ export class Main {
   });
 
   private readonly allItems = computed(() => this.data()?.labor?.today ?? []);
-  private readonly allJobs = computed(() => groupJobs(this.allItems(), this.data()?.date ?? ''));
+  protected readonly allJobs = computed(() => groupJobs(this.allItems(), this.data()?.date ?? ''));
   protected readonly hills = computed(() => hillViews(this.data()?.hills ?? [], this.allJobs()));
 
   // Đồi đang chọn trên bản đồ, trống là cả vườn

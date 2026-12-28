@@ -1,0 +1,82 @@
+@if (forecast(); as forecast) {
+  <!-- Thời tiết một dòng, bấm để mở trang Thời tiết -->
+  <a class="card weather" [routerLink]="canOpenWeather() ? '/weather/forecast/main' : null">
+    <app-icon name="weather" />
+    <span>
+      <strong> {{ forecast.now.temperature | number: '1.0-0' }}°C, {{ sky() }} </strong>
+      <span class="hint">
+        {{ text.rain }}: {{ forecast.now.rainNext24h | quantity }} mm · {{ text.source }}
+      </span>
+    </span>
+    @if (canOpenWeather()) {
+      <app-icon name="next" />
+    }
+  </a>
+}
+
+<!-- 3 con số, bấm để mở chi tiết -->
+<div class="numbers">
+  @if (peopleCount() !== null) {
+    <!-- Người làm hôm nay -->
+    <a class="card number" routerLink="/labor/attendance">
+      <strong>
+        {{ peopleCount() }}
+      </strong>
+      {{ text.people }}
+    </a>
+    <!-- Việc trễ hạn -->
+    <a class="card number" [class.number--danger]="lateCount() > 0" routerLink="/labor/attendance">
+      <strong>
+        {{ lateCount() }}
+      </strong>
+      {{ text.late }}
+    </a>
+  }
+  @if (lowSupplyCount() !== null) {
+    <!-- Vật tư sắp hết -->
+    <a
+      class="card number"
+      [class.number--danger]="lowSupplyCount()! > 0"
+      routerLink="/warehouse/stock"
+    >
+      <strong>
+        {{ lowSupplyCount() }}
+      </strong>
+      {{ text.lowSupplies }}
+    </a>
+  }
+</div>
+
+<!-- Mỗi đồi một dòng -->
+<section class="card hills">
+  <h2>
+    {{ text.hills }}
+  </h2>
+  <ul class="list">
+    @for (hill of rows(); track hill.id) {
+      <!-- Một đồi: chấm màu, tên, ai đang làm gì, tình trạng -->
+      <li>
+        <a
+          class="hill"
+          [routerLink]="canOpenHill() ? '/farm/plots/get-list' : null"
+          [queryParams]="{ hillId: hill.id }"
+        >
+          <span class="dot" [class]="'dot--' + hill.status" aria-hidden="true"></span>
+          <span class="hill__text">
+            <strong>
+              {{ hill.name }}
+            </strong>
+            @if (hill.note) {
+              <span class="hint">
+                {{ hill.note }}
+              </span>
+            }
+          </span>
+          <span class="hint hill__status">
+            {{ hill.statusText }}
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+</section>

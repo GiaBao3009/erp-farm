@@ -13,17 +13,42 @@
   <!-- Menu chính -->
   <nav class="menu" [attr.aria-label]="text.nav.label">
     @for (item of menu(); track item.link) {
-      <!-- Một mục menu: biểu tượng + chữ -->
-      <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <!-- Một mục menu: biểu tượng + chữ. Điện thoại chỉ hiện mục chính, tên có thể ngắn hơn -->
+      <a
+        [class.not-phone]="!item.isOnPhone"
+        [routerLink]="item.link"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
         <app-icon [name]="item.icon" />
-        {{ item.title }}
+        @if (item.phoneTitle) {
+          <span class="not-phone">
+            {{ item.title }}
+          </span>
+          <span class="phone-only">
+            {{ item.phoneTitle }}
+          </span>
+        } @else {
+          {{ item.title }}
+        }
       </a>
     }
+
+    <!-- Điện thoại: mở trang chứa các mục còn lại -->
+    <a
+      class="phone-only"
+      [class.active]="isInMore()"
+      [attr.aria-current]="isInMore() ? 'page' : null"
+      [routerLink]="moreLink"
+    >
+      <app-icon name="more" />
+      {{ text.nav.more }}
+    </a>
   </nav>
 
-  <!-- Lối vào Cài đặt và tài khoản -->
+  <!-- Máy tính: lối vào Cài đặt và tài khoản. Điện thoại vào từ trang Thêm -->
   <a
-    class="settings-link"
+    class="settings-link not-phone"
     routerLink="/settings"
     routerLinkActive="active"
     ariaCurrentWhenActive="page"
