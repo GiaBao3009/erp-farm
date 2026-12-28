@@ -4,7 +4,7 @@
     <h1>
       {{ text.title }}
     </h1>
-    <p class="hint">
+    <p class="hint date-text">
       {{ dateText() }}
     </p>
   </div>
@@ -25,6 +25,7 @@
   <div class="layout">
     <!-- Điện thoại: thời tiết, 3 con số, mỗi đồi một dòng -->
     <app-dashboard-phone-summary
+      [date]="data.date"
       [hills]="hills()"
       [jobs]="allJobs()"
       [forecast]="weather()"

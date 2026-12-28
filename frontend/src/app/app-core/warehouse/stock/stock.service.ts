@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 
 import {
   IssueInput,
+  LabelReading,
+  MoaIngredient,
   MovementPage,
   PlotOption,
   ReceiptInput,
+  SaveSupplyInput,
   StockOverview,
-  SupplyInput,
 } from './stock.type';
 
 const URL = '/api/warehouse/stock';
@@ -33,7 +35,19 @@ export class StockService {
     );
   }
 
-  async saveSupply(id: string | undefined, input: SupplyInput): Promise<void> {
+  // Bảng nhóm thuốc, chỉ tải khi đang khai báo thuốc
+  getMoaIngredients(isNeeded: () => boolean) {
+    return httpResource<MoaIngredient[]>(
+      () => (isNeeded() ? `${URL}/moa-ingredients` : undefined),
+      { defaultValue: [] },
+    );
+  }
+
+  readLabel(photo: string): Promise<LabelReading> {
+    return firstValueFrom(this.http.post<LabelReading>('/api/ai/assistant/labels', { photo }));
+  }
+
+  async saveSupply(id: string | undefined, input: SaveSupplyInput): Promise<void> {
     await firstValueFrom(
       id ? this.http.put(`${URL}/supplies/${id}`, input) : this.http.post(`${URL}/supplies`, input),
     );

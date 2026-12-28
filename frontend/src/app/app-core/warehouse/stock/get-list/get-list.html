@@ -58,6 +58,38 @@
       }
     </div>
 
+    <!-- Riêng thuốc: lọc tiếp theo sâu bệnh, theo nhóm IRAC, FRAC -->
+    @if (medicineFilters(); as filters) {
+      @if (filters.pests.length > 0) {
+        <div class="chips" role="group" [attr.aria-label]="text.pestLabel">
+          @for (code of filters.pests; track code) {
+            <button
+              class="chip chip--small"
+              type="button"
+              [attr.aria-pressed]="pest() === code"
+              (click)="pest.set(pest() === code ? undefined : code)"
+            >
+              {{ pestNames[code] }}
+            </button>
+          }
+        </div>
+      }
+      @if (filters.groups.length > 0) {
+        <div class="chips" role="group" [attr.aria-label]="text.groupLabel">
+          @for (name of filters.groups; track name) {
+            <button
+              class="chip chip--small"
+              type="button"
+              [attr.aria-pressed]="group() === name"
+              (click)="group.set(group() === name ? undefined : name)"
+            >
+              {{ name }}
+            </button>
+          }
+        </div>
+      }
+    }
+
     <!-- Danh sách vật tư -->
     <div class="card rows" [class.rows--money]="data.value">
       <!-- Tên các cột -->
@@ -83,8 +115,13 @@
 
       <ul class="list">
         @for (supply of supplies(); track supply.id) {
-          <!-- Một vật tư: tên, nhãn -->
+          <!-- Một vật tư: ảnh, tên, nhãn -->
           <li class="supply">
+            <app-photo
+              class="supply__photo"
+              [url]="photoUrl(supply.id, supply.photoAt)"
+              [icon]="icons[supply.category]"
+            />
             <div class="supply__name">
               @if (canUpdate()) {
                 <a class="list__link" [routerLink]="['../supply', supply.id]">
@@ -108,7 +145,16 @@
 
             <!-- Nhóm -->
             <p class="supply__category hint">
-              {{ text.categories[supply.category] }}
+              @if (supply.pests.length > 0) {
+                {{ text.cures }} {{ pestText(supply) }}
+              } @else {
+                {{ text.categories[supply.category] }}
+              }
+              @for (name of supply.moaGroups; track name) {
+                <span class="badge badge--info">
+                  {{ name }}
+                </span>
+              }
             </p>
 
             <!-- Số còn lại -->

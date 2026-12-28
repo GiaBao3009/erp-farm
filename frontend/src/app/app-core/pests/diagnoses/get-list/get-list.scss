@@ -9,29 +9,6 @@
   }
 }
 
-.capture__button {
-  position: relative;
-  justify-self: stretch;
-
-  // Ô chọn file trong suốt nằm phủ lên nút: bấm và dùng bàn phím đều được
-  &:focus-within {
-    outline: 3px solid var(--color-link);
-    outline-offset: 2px;
-  }
-}
-
-.capture__file {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-
-  &::file-selector-button {
-    cursor: pointer;
-  }
-}
-
 .draft {
   display: grid;
   gap: 1rem;

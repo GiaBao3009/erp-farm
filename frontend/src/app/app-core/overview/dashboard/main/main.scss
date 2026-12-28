@@ -22,6 +22,7 @@ h1 {
 
 // Điện thoại: khối tóm tắt đã có thời tiết và các con số, không hiện hai lần
 @media (max-width: 47.99rem) {
+  .date-text,
   .stats,
   .weather--loaded {
     display: none;

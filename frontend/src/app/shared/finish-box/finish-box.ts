@@ -3,7 +3,9 @@ import { apply, form, FormRoot } from '@angular/forms/signals';
 
 import { FinishQuestion, SuppliesUsed, usesPesticide } from '~/shared/farm-work';
 import { VI } from '~/shared/i18n/vi';
+import { decimalInputText } from '~/shared/number-input';
 import {
+  longestQuarantine,
   SuppliesForm,
   suppliesSchema,
   SuppliesUsedField,
@@ -27,16 +29,8 @@ export class FinishBox {
   protected readonly text = VI.farmLogs;
   protected readonly supplies = computed(() => this.question().supplies ?? []);
   protected readonly hasQuarantine = computed(() => usesPesticide(this.question().kind));
-  // Có sẵn một ô trống để không quên nhập. Không dùng gì thì bấm Bỏ
   protected readonly finishForm = form(
-    linkedSignal<SuppliesForm>(() => ({
-      supplies: this.supplies().some(
-        ({ category, quantity }) => category !== 'tool' && Number(quantity) > 0,
-      )
-        ? [{ supplyId: '', quantity: '' }]
-        : [],
-      quarantineDays: null,
-    })),
+    linkedSignal<SuppliesForm>(() => firstValue(this.question())),
     (path) => apply(path, suppliesSchema),
     { submission: { action: async () => this.finish() } },
   );
@@ -44,4 +38,22 @@ export class FinishBox {
   private finish(): void {
     this.finished.emit(toSuppliesUsed(this.finishForm().value(), this.hasQuarantine()));
   }
+}
+
+// Có lượng dự kiến thì điền sẵn để chỉ việc sửa. Không có thì để một ô trống cho khỏi quên,
+// không dùng gì thì bấm Bỏ
+function firstValue({ kind, supplies, planned }: FinishQuestion): SuppliesForm {
+  if (planned.length === 0) {
+    const hasStock = supplies?.some(
+      ({ category, quantity }) => category !== 'tool' && Number(quantity) > 0,
+    );
+    return { supplies: hasStock ? [{ supplyId: '', quantity: '' }] : [], quarantineDays: null };
+  }
+  return {
+    supplies: planned.map(({ supplyId, quantity }) => ({
+      supplyId,
+      quantity: decimalInputText(quantity),
+    })),
+    quarantineDays: usesPesticide(kind) ? longestQuarantine(supplies ?? [], planned) : null,
+  };
 }

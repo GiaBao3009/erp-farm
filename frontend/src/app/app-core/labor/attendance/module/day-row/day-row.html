@@ -53,6 +53,40 @@
   }
 </div>
 
+<!-- Vật tư mang theo có ảnh từng loại, ảnh kèm theo việc -->
+@if (item().supplies.length > 0 || item().photoId) {
+  <ul class="list extras">
+    @for (supply of item().supplies; track supply.supplyId) {
+      <li class="extras__item">
+        <app-photo [url]="supplyPhotoUrl(supply.supplyId, supply.photoAt)" />
+        <span>
+          <strong>{{ supply.quantity | quantity }} {{ supply.unit }}</strong>
+          {{ supply.name }}
+        </span>
+      </li>
+    }
+    @if (photoUrl(); as url) {
+      <!-- Ảnh kèm theo việc, bấm để xem lớn -->
+      <li>
+        <button
+          class="extras__photo"
+          type="button"
+          [attr.aria-expanded]="isPhotoOpen()"
+          [attr.aria-label]="text.taskPhoto"
+          (click)="isPhotoOpen.set(!isPhotoOpen())"
+        >
+          <app-photo [url]="url" icon="camera" />
+        </button>
+      </li>
+      @if (isPhotoOpen()) {
+        <li class="extras__large">
+          <app-photo [url]="largePhotoUrl()" [alt]="text.taskPhoto" icon="camera" />
+        </li>
+      }
+    }
+  </ul>
+}
+
 <!-- Nhãn tình trạng và các lần vào làm, về trong ngày -->
 <div class="times">
   <p class="times__badges">
@@ -115,6 +149,13 @@
 
 <!-- Nút xong việc, rồi vào làm hoặc về ngoài cùng bên phải -->
 <div class="actions">
+  <!-- Việc đã xong: giao lại y như cũ, chỉ đổi ngày -->
+  @if (canCreate() && item().status !== 'in_progress') {
+    <a class="button" routerLink="/labor/attendance/process" [queryParams]="{ fromId: item().id }">
+      <app-icon name="repeat" />
+      {{ text.repeat }}
+    </a>
+  }
   @if (isEditable()) {
     @if (item().status === 'in_progress') {
       <button class="button" type="button" [disabled]="isBusy()" (click)="doneChanged.emit(true)">

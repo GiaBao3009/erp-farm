@@ -3,7 +3,7 @@
   @if (id()) {
     {{ text.editTitle }} {{ saved()?.workerName }}
   } @else {
-    {{ text.addTitle }}
+    {{ fromId() ? text.repeatTitle : text.addTitle }}
   }
 </h1>
 
@@ -118,6 +118,33 @@
         <p class="hint">
           {{ text.endDateHint }}
         </p>
+
+        <!-- Vật tư mang theo và lượng dự kiến, xong việc mới trừ kho -->
+        @if (canPlan()) {
+          <app-supplies-used
+            [field]="taskForm.planned"
+            [supplies]="options.value().supplies"
+            [hint]="text.planHint"
+            [lastSpray]="lastSpray()"
+            [hasQuarantine]="false"
+            [isPlan]="true"
+          />
+        }
+
+        <!-- Ảnh kèm theo, để thợ biết làm chỗ nào -->
+        <div class="photo">
+          @if (newPhotoUrl(); as url) {
+            <img [src]="url" [alt]="text.taskPhoto" />
+          } @else if (savedPhotoUrl()) {
+            <app-photo [url]="savedPhotoUrl()" [alt]="text.taskPhoto" icon="camera" />
+          }
+          <app-photo-picker [label]="text.addPhoto" (picked)="newPhoto.set($event)" />
+          @if (newPhotoUrl() || savedPhotoUrl()) {
+            <button class="button" type="button" (click)="newPhoto.set(null)">
+              {{ photoText.remove }}
+            </button>
+          }
+        </div>
 
         <!-- Ghi chú -->
         <label class="field">

@@ -28,7 +28,7 @@
 <ul class="list">
   @for (job of rows(); track job.key) {
     <!-- Một việc: tên, hạn, chỗ làm, những ai làm -->
-    <li class="job">
+    <li class="strip job" [class]="'job--' + job.due">
       <strong>
         {{ job.taskName }}
       </strong>

@@ -35,6 +35,12 @@
   --color-left-soft: #dcebf8;
   --color-left-text: #1b5587;
 
+  // Các phần của tổng chi phí, luôn đi kèm chữ
+  --color-cost-labor: #1f7a37;
+  --color-cost-salaries: #2b7fc4;
+  --color-cost-supplies: #d98a00;
+  --color-cost-other: #8a4fa3;
+
   // Tình trạng của đồi trên bản đồ, luôn đi kèm chữ
   --color-map-late: #e2483d;
   --color-map-today: #f2a531;
@@ -51,9 +57,14 @@
   --color-map-field: #cfd9a8;
   --color-map-pond: #7fb9d6;
 
-  --radius: 0.5rem;
-  --radius-small: 0.5rem;
+  --radius: 1.25rem;
+  --radius-small: 0.875rem;
   --radius-pill: 99rem;
+  // Cỡ chữ: con số chính của trang, con số trong thẻ, tên một dòng, dòng phụ
+  --text-hero: clamp(2rem, 9vw, 2.75rem);
+  --text-number: 1.75rem;
+  --text-item: 1.0625rem;
+  --text-note: 0.875rem;
   --shadow: 0 1px 2px rgb(23 33 26 / 4%);
   --shadow-raised: 0 1px 4px rgb(33 56 28 / 16%);
   --shadow-nav: 0 8px 28px rgb(33 56 28 / 18%);
@@ -100,9 +111,9 @@ p {
 
 h1 {
   margin-bottom: 1.25rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
@@ -181,7 +192,7 @@ input[type='radio'] {
   min-height: var(--control);
   padding: 0 1.125rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-strong);
   color: var(--color-text);
   font-weight: 600;
@@ -269,6 +280,73 @@ input[type='radio'] {
   }
 }
 
+// Ô màu chứa biểu tượng, mỗi loại nội dung một màu
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+
+  app-icon {
+    --icon-size: 1.25rem;
+  }
+}
+
+.tile--info {
+  background: var(--color-left-soft);
+  color: var(--color-left-text);
+}
+
+.tile--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.tile--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.tile--neutral {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-muted);
+}
+
+// Tên khối: ô biểu tượng, chữ xám vừa, để con số bên dưới nổi lên
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+// Một dòng việc: vạch màu bên trái cho biết tình trạng, nền xám nhạt
+.strip {
+  --strip-color: var(--color-waiting);
+
+  position: relative;
+  padding: 0.75rem 0.875rem 0.75rem 1.625rem;
+  border-radius: var(--radius-small);
+  background: var(--color-bg);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0.75rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    width: 0.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--strip-color);
+  }
+}
+
 .form {
   max-width: 44rem;
 }
@@ -353,6 +431,13 @@ input[type='radio'] {
     background: var(--color-primary-strong);
     color: var(--color-on-primary);
   }
+}
+
+// Hàng lọc phụ, nằm dưới hàng lọc chính
+.chip--small {
+  padding: 0 0.875rem;
+  background: var(--color-neutral-soft);
+  font-size: var(--text-note);
 }
 
 // Thanh chuyển kiểu viên thuốc (Hy chọn 28/12/2026): mục đang chọn tô xanh đậm

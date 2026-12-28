@@ -25,6 +25,8 @@ const ITEM = {
   status: 'in_progress',
   isLate: false,
   note: '',
+  photoId: null as string | null,
+  supplies: [] as object[],
   entries: [] as Entry[],
 };
 const LATE = {
@@ -48,6 +50,27 @@ const OPTIONS = {
     { id: 'plot-2', name: 'Lô cũ', hillName: 'Đồi 2', isActive: false },
   ],
   tasks: [{ name: 'Cắt cỏ', kind: 'mowing' }],
+  supplies: [
+    {
+      id: 'supply-1',
+      name: 'Thuốc A',
+      category: 'pesticide',
+      unit: 'chai',
+      quantity: '0.000',
+      quarantineDays: 7,
+      moaGroups: ['IRAC 4A'],
+      photoAt: null,
+    },
+  ],
+  lastSprays: [{ plotId: 'plot-1', doneOn: '2026-12-01', moaGroups: ['IRAC 4A'] }],
+};
+const PLANNED = {
+  supplyId: 'supply-1',
+  name: 'Thuốc A',
+  unit: 'chai',
+  quantity: '2.500',
+  moaGroups: ['IRAC 4A'],
+  photoAt: null,
 };
 
 // BE giả giữ giờ vào, giờ về để thử cả luồng trong ngày
@@ -133,8 +156,70 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
     startDate: '2026-12-15',
     endDate: '2026-12-17',
     note: '',
+    supplies: [],
   });
   await expect(page).toHaveURL('/labor/attendance/get-list');
+});
+
+test('Giao lại việc cũ: đủ người, đồi, vật tư, ngày là hôm nay', async ({ page }) => {
+  const old = {
+    ...ITEM,
+    taskName: 'Phun rầy',
+    taskKind: 'spraying',
+    status: 'paid',
+    note: 'Phun sáng sớm',
+    supplies: [PLANNED],
+  };
+  await page.route(`${API}?*`, (route) => route.fulfill({ json: [old] }));
+  await page.route(`${API}/options`, (route) => route.fulfill({ json: OPTIONS }));
+  // Thợ Bình đã ẩn nên không có trong danh sách chọn, giao lại thì bỏ qua
+  await page.route(`${API}/work-1`, (route) =>
+    route.fulfill({
+      json: {
+        ...old,
+        coworkers: [
+          { id: 'worker-2', name: 'An' },
+          { id: 'worker-9', name: 'Bình' },
+          { id: 'worker-1', name: 'Tuấn' },
+        ],
+      },
+    }),
+  );
+  await page.route(API, (route) => route.fulfill({ status: 201 }));
+  await page.goto('/labor/attendance/get-list');
+  await expect(page.getByText('2,5 chai')).toBeVisible();
+  await page.getByRole('link', { name: 'Giao lại' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Giao lại việc' })).toBeVisible();
+  await expect(page.getByText('Đã chọn (2)')).toBeVisible();
+  await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-15');
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2,5');
+  await expect(page.getByText('Trùng nhóm IRAC 4A')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  await page.getByLabel('Kèm ảnh').setInputFiles({
+    name: 'cho-lam.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await expect(page.getByRole('img', { name: 'Ảnh kèm theo việc' })).toBeVisible();
+
+  const saving = page.waitForRequest((request) => request.method() === 'POST');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  expect((await saving).postDataJSON()).toMatchObject({
+    workers: [{ workerId: 'worker-2' }, { workerId: 'worker-1' }],
+    taskName: 'Phun rầy',
+    taskKind: 'spraying',
+    plotId: 'plot-1',
+    startDate: '2026-12-15',
+    endDate: '2026-12-15',
+    note: 'Phun sáng sớm',
+    supplies: [{ supplyId: 'supply-1', quantity: '2.5' }],
+    photo: { replace: { photo: expect.stringMatching(/^\/9j\//) as string } },
+  });
 });
 
 test('vào làm, về, quay lại làm, rồi tất cả về', async ({ page }) => {
@@ -330,14 +415,22 @@ test('sửa tên thợ gõ sai', async ({ page }) => {
 test('xong việc: cắt cỏ báo xong luôn, bón phân phải nhập lượng đã dùng', async ({ page }) => {
   await mockDay(page);
   await page.route(`${API}/work-1/finish-question`, (route) =>
-    route.fulfill({ json: { kind: 'mowing', supplies: null } }),
+    route.fulfill({ json: { kind: 'mowing', supplies: null, planned: [], lastSpray: null } }),
   );
-  const supply = { category: 'fertilizer', unit: 'kg', quarantineDays: null };
+  const supply = {
+    category: 'fertilizer',
+    unit: 'kg',
+    quarantineDays: null,
+    moaGroups: [],
+    photoAt: null,
+  };
   await page.route(`${API}/work-2/finish-question`, (route) =>
     route.fulfill({
       json: {
         kind: 'fertilizing',
         supplies: [{ ...supply, id: 'npk', name: 'Phân NPK', quantity: '100.000' }],
+        planned: [],
+        lastSpray: null,
       },
     }),
   );
@@ -380,5 +473,36 @@ test('xong việc: cắt cỏ báo xong luôn, bón phân phải nhập lượng
   expect(sent[2]).toEqual({
     isDone: true,
     suppliesUsed: { quarantineDays: null, supplies: [{ supplyId: 'npk', quantity: '12.5' }] },
+  });
+});
+
+test('xong việc có vật tư mang theo: điền sẵn lượng dự kiến, sửa rồi mới trừ kho', async ({
+  page,
+}) => {
+  await mockDay(page);
+  await page.route(`${API}/work-1/finish-question`, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'spraying',
+        supplies: OPTIONS.supplies,
+        planned: [PLANNED],
+        lastSpray: OPTIONS.lastSprays[0],
+      },
+    }),
+  );
+  await page.route(`${API}/work-1/done`, (route) => route.fulfill({ status: 204 }));
+  await page.goto('/labor/attendance/get-list');
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  await tuan.getByRole('button', { name: 'Xong việc' }).click();
+
+  await expect(tuan.getByLabel('Số lượng (chai)')).toHaveValue('2,5');
+  await expect(tuan.getByLabel('Số ngày cách ly')).toHaveValue('7');
+  await expect(tuan.getByText('Trùng nhóm IRAC 4A')).toBeVisible();
+  await tuan.getByLabel('Số lượng (chai)').fill('3');
+  const saving = page.waitForRequest(`${API}/work-1/done`);
+  await tuan.getByRole('button', { name: 'Lưu, xong việc' }).click();
+  expect((await saving).postDataJSON()).toEqual({
+    isDone: true,
+    suppliesUsed: { quarantineDays: 7, supplies: [{ supplyId: 'supply-1', quantity: '3' }] },
   });
 });

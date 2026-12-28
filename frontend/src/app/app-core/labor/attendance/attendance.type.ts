@@ -1,4 +1,5 @@
-import { FarmLogKind } from '~/shared/farm-work';
+import { FarmLogKind, LastSpray, PlannedSupply, SupplyOption, SupplyUse } from '~/shared/farm-work';
+import { ShrunkPhoto } from '~/shared/shrink-photo';
 
 export type AssignmentStatus = 'in_progress' | 'done' | 'paid';
 
@@ -15,6 +16,15 @@ export interface Assignment {
   status: AssignmentStatus;
   isLate: boolean;
   note: string;
+  // null là không có ảnh. Mọi người làm chung việc dùng một ảnh
+  photoId: string | null;
+  // Vật tư dự kiến cho cả việc
+  supplies: PlannedSupply[];
+}
+
+// Một việc kèm những người làm chung, cho form sửa và nút Giao lại
+export interface AssignmentDetail extends Assignment {
+  coworkers: { id: string; name: string }[];
 }
 
 // Một lần vào làm rồi về
@@ -44,6 +54,9 @@ export interface TaskInput {
   startDate: string;
   endDate: string;
   note: string;
+  // Không gửi thì giữ như cũ
+  supplies?: SupplyUse[];
+  photo?: 'keep' | 'remove' | { replace: ShrunkPhoto };
 }
 
 // Thợ được chọn trong form. workerId null là tên mới, BE sẽ tạo
@@ -87,6 +100,9 @@ export interface AttendanceOptions {
   plots: PlotOption[];
   // Việc gần đây, bấm vào thì điền cả tên và loại
   tasks: { name: string; kind: FarmLogKind }[];
+  supplies: SupplyOption[];
+  // Lần dùng thuốc gần nhất của từng đồi
+  lastSprays: LastSpray[];
 }
 
 // Lượt chấm nằm chờ gửi trên máy

@@ -42,6 +42,7 @@ export class GetList {
   protected readonly store = inject(AttendanceStore);
 
   protected readonly text = VI.attendance;
+  protected readonly stateOf = dayState;
   protected readonly common = VI.common;
   protected readonly canCreate = computed(() => this.auth.can('labor.attendance', 'create'));
   protected readonly canUpdate = computed(() => this.auth.can('labor.attendance', 'update'));

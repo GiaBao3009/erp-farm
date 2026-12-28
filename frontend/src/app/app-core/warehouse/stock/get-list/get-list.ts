@@ -1,11 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
+import { PEST_CODES, PestCode, supplyPhotoUrl } from '~/shared/farm-work';
 import { VI } from '~/shared/i18n/vi';
-import { Icon } from '~/shared/icon/icon';
+import { Icon, IconName } from '~/shared/icon/icon';
+import { Photo } from '~/shared/photo/photo';
 import { QuantityPipe } from '~/shared/quantity-pipe';
 import { StatCard, StatCards } from '~/shared/stat-cards/stat-cards';
 import { VndPipe } from '~/shared/vnd-pipe';
@@ -15,9 +17,17 @@ import { StockOverview, Supply, SUPPLY_CATEGORIES, SupplyCategory } from '../sto
 
 type Filter = 'all' | 'low' | SupplyCategory;
 
+// Hình thay ảnh khi vật tư chưa có ảnh
+const CATEGORY_ICONS: Record<SupplyCategory, IconName> = {
+  fertilizer: 'farm',
+  pesticide: 'spray',
+  tool: 'tool',
+  other: 'stock',
+};
+
 // Kho: số còn lại của từng vật tư
 @Component({
-  imports: [EmptyState, Icon, QuantityPipe, RouterLink, StatCards, VndPipe],
+  imports: [EmptyState, Icon, Photo, QuantityPipe, RouterLink, StatCards, VndPipe],
   selector: 'app-stock-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',
@@ -45,15 +55,48 @@ export class GetList {
   protected readonly canCreate = computed(() => this.auth.can('warehouse.stock', 'create'));
   protected readonly canUpdate = computed(() => this.auth.can('warehouse.stock', 'update'));
 
+  protected readonly icons = CATEGORY_ICONS;
+  protected readonly pestNames = VI.pestNames;
+  protected readonly photoUrl = supplyPhotoUrl;
+
   protected readonly filter = signal<Filter>('all');
+  // Đổi nhóm vật tư thì bỏ lọc theo sâu bệnh, nhóm thuốc
+  protected readonly pest = linkedSignal<Filter, PestCode | undefined>({
+    source: this.filter,
+    computation: () => undefined,
+  });
+  protected readonly group = linkedSignal<Filter, string | undefined>({
+    source: this.filter,
+    computation: () => undefined,
+  });
   protected readonly supplies = computed(() => {
     const filter = this.filter();
-    return (this.data()?.supplies ?? []).filter((supply) => matches(supply, filter));
+    const pest = this.pest();
+    const group = this.group();
+    return (this.data()?.supplies ?? []).filter(
+      (supply) =>
+        matches(supply, filter) &&
+        (!pest || supply.pests.includes(pest)) &&
+        (!group || supply.moaGroups.includes(group)),
+    );
+  });
+  // Chỉ hiện loại sâu bệnh, nhóm thuốc đang có trong kho
+  protected readonly medicineFilters = computed(() => {
+    if (this.filter() !== 'pesticide') return undefined;
+    const supplies = this.data()?.supplies ?? [];
+    return {
+      pests: PEST_CODES.filter((code) => supplies.some(({ pests }) => pests.includes(code))),
+      groups: [...new Set(supplies.flatMap(({ moaGroups }) => moaGroups))].sort(),
+    };
   });
   protected readonly cards = computed(() => {
     const data = this.data();
     return data ? toCards(data) : [];
   });
+
+  protected pestText(supply: Supply): string {
+    return supply.pests.map((code) => VI.pestNames[code].toLowerCase()).join(', ');
+  }
 
   protected isEmpty(supply: Supply): boolean {
     return Number(supply.quantity) === 0;

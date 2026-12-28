@@ -20,6 +20,11 @@ export async function shrinkPhoto(file: Blob): Promise<ShrunkPhoto> {
   }
 }
 
+// Ảnh nhỏ hiện thẳng trên trang
+export function jpegUrl(base64: string): string {
+  return `data:image/jpeg;base64,${base64}`;
+}
+
 function toJpeg(image: ImageBitmap, size: number): string {
   const scale = Math.min(1, size / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');

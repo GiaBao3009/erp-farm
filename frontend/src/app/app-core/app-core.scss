@@ -116,6 +116,13 @@ main {
   .settings-link {
     display: none;
   }
+
+  // Bỏ dòng tên app để nội dung lên sát đầu màn hình
+  .brand {
+    height: env(safe-area-inset-top);
+    padding: 0;
+    overflow: hidden;
+  }
 }
 
 @media (min-width: 48rem) {

@@ -13,23 +13,75 @@
   text-decoration: none;
 }
 
+.today {
+  gap: 0;
+  padding: 0.875rem 1rem;
+}
+
+.today__date {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding-bottom: 0.75rem;
+}
+
+// Ô ngày như tờ lịch
+.day {
+  display: grid;
+  place-content: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 1rem;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+
+  strong {
+    font-size: var(--text-number);
+    font-weight: 800;
+    line-height: 1.05;
+  }
+}
+
+.today__name {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
 .weather {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+}
 
-  app-icon:first-child {
-    --icon-size: 1.75rem;
+.weather__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
 
-    color: var(--color-link);
+  strong {
+    font-size: var(--text-number);
+    font-weight: 800;
+    line-height: 1.2;
   }
 
-  strong,
   .hint {
-    display: block;
+    flex-basis: 100%;
+    font-size: var(--text-note);
   }
+}
+
+.weather__sky {
+  font-weight: 600;
 }
 
 .numbers {
@@ -39,72 +91,91 @@
   gap: 0.75rem;
 }
 
+// Mỗi con số một nền màu: xanh trời là người, đỏ là trễ, vàng là sắp hết. Bằng 0 thì nền xanh lá
 .number {
+  display: grid;
   align-content: start;
-  gap: 0;
-  padding: 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+  font-size: var(--text-note);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
 
   strong {
-    font-size: 1.75rem;
-    line-height: 1.25;
+    font-size: var(--text-hero);
+    font-weight: 800;
+    line-height: 1.15;
   }
 }
 
-.number--danger strong {
+.number--info {
+  background: var(--color-left-soft);
+  color: var(--color-left-text);
+}
+
+.number--danger {
+  background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 
+.number--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
 .hills {
-  gap: 0;
-  padding-bottom: 0.25rem;
+  padding: 1rem;
+
+  .list {
+    display: grid;
+    gap: 0.5rem;
+  }
 }
 
 .hill {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.5rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--color-border);
   color: inherit;
   text-decoration: none;
 }
 
 .hill__text {
   display: grid;
-}
 
-.hill__status {
-  white-space: nowrap;
-}
+  strong {
+    font-size: var(--text-item);
+  }
 
-.dot {
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
+  .hint {
+    font-size: var(--text-note);
+  }
 }
 
 // Cùng màu với bản đồ vườn
-.dot--late {
-  background: var(--color-map-late);
+.strip--late {
+  --strip-color: var(--color-map-late);
 }
 
-.dot--today {
-  background: var(--color-map-today);
+.strip--today {
+  --strip-color: var(--color-map-today);
 }
 
-.dot--onTime {
-  background: var(--color-map-on-time);
+.strip--onTime {
+  --strip-color: var(--color-map-on-time);
 }
 
-.dot--idle {
-  background: var(--color-map-idle);
+.strip--idle {
+  --strip-color: var(--color-map-idle);
 }
 
-.dot--forest {
-  background: var(--color-map-forest);
+.strip--forest {
+  --strip-color: var(--color-map-idle);
 }
 
 .suggestions {

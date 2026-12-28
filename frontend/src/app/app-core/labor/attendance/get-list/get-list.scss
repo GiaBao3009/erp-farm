@@ -55,8 +55,36 @@
   gap: 0.75rem;
 }
 
+// Vạch màu bên trái cho biết tình trạng: xám, nắng, trời, cỏ
 .person {
+  --strip-color: var(--color-waiting);
+
+  position: relative;
+  padding-left: 1.75rem;
   background: var(--color-surface-strong);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    bottom: 1rem;
+    left: 0.75rem;
+    width: 0.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--strip-color);
+  }
+}
+
+.person--working {
+  --strip-color: var(--color-working);
+}
+
+.person--left {
+  --strip-color: var(--color-left);
+}
+
+.person--done {
+  --strip-color: var(--color-done);
 }
 
 // Ô chữ cái, người, việc, ở đâu, ngày, giờ, tình trạng, tiền khoán, nút
@@ -67,7 +95,12 @@
 
 @container table (min-width: 70rem) {
   .person {
+    padding-left: 0;
     background: none;
+
+    &::before {
+      content: none;
+    }
   }
 }
 

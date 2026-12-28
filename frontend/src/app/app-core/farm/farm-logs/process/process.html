@@ -62,6 +62,7 @@
     <app-supplies-used
       [field]="logForm.used"
       [supplies]="options.value()?.supplies ?? []"
+      [lastSpray]="lastSpray()"
       [hasQuarantine]="usesPesticide(logForm.kind().value())"
     />
 

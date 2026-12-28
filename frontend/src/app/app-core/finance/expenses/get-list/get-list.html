@@ -32,7 +32,7 @@
   </p>
 } @else {
   <!-- Tổng, nhân công, vật tư, chi khác -->
-  <app-stat-cards [cards]="cards()" />
+  <app-expenses-cost-summary [summary]="summary.value()" />
 
   <!-- Phiếu nhập kho thiếu giá -->
   @if (unpricedCount() > 0) {

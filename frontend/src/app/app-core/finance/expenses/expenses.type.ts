@@ -20,6 +20,10 @@ export interface ExpenseSummary {
   supplies: { amount: string; count: number; unpricedCount: number };
   otherAmount: string;
   otherCount: number;
+  // Kỳ liền trước cùng loại. null là khoảng ngày không có kỳ trước
+  previousTotal: string | null;
+  // Phần trăm tăng giảm do BE tính. null là kỳ trước không chi gì
+  changePercent: string | null;
 }
 
 export interface ExpenseInput {

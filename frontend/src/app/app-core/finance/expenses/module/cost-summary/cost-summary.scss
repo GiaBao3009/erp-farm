@@ -1,0 +1,98 @@
+.card {
+  margin: 0;
+}
+
+.total {
+  color: var(--color-danger);
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.total__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.total__note {
+  font-size: var(--text-note);
+}
+
+.bar {
+  display: flex;
+  gap: 0.1875rem;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+
+  span {
+    flex-basis: 0;
+    // Phần rất nhỏ vẫn thấy được
+    min-width: 0.375rem;
+  }
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin: 0;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+}
+
+.part {
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-note);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    padding-left: 1.125rem;
+  }
+}
+
+.part__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.part__amount {
+  font-size: var(--text-item);
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.part__note {
+  font-size: 0.8125rem;
+}
+
+.color--labor {
+  background: var(--color-cost-labor);
+}
+
+.color--salaries {
+  background: var(--color-cost-salaries);
+}
+
+.color--supplies {
+  background: var(--color-cost-supplies);
+}
+
+.color--other {
+  background: var(--color-cost-other);
+}

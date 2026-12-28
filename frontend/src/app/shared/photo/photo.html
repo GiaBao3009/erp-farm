@@ -1,0 +1,7 @@
+@if (source(); as source) {
+  <!-- Ảnh đã tải xong -->
+  <img [src]="source" [alt]="alt()" />
+} @else {
+  <!-- Biểu tượng thay ảnh -->
+  <app-icon [name]="icon()" />
+}

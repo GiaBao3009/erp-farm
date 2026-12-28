@@ -15,6 +15,29 @@ const NPK = {
   quarantineDays: null,
   value: '1080000',
   hasUnpriced: false,
+  activeIngredients: '',
+  pests: [] as string[],
+  moaGroups: [] as string[],
+  photoAt: null as string | null,
+};
+const ABAMECTIN = {
+  ...NPK,
+  id: 'abamectin',
+  name: 'Abamectin 3.6EC',
+  category: 'pesticide',
+  unit: 'chai',
+  isLow: false,
+  activeIngredients: 'abamectin',
+  pests: ['mite', 'caterpillar'],
+  moaGroups: ['IRAC 6'],
+};
+const MANCOZEB = {
+  ...ABAMECTIN,
+  id: 'mancozeb',
+  name: 'Mancozeb 80WP',
+  activeIngredients: 'mancozeb',
+  pests: ['fungus'],
+  moaGroups: ['FRAC M03'],
 };
 const SPRAYER = {
   ...NPK,
@@ -48,6 +71,16 @@ const ISSUE = {
   createdByName: 'Quản trị',
   isReversed: false,
   isFromFarmLog: false,
+};
+
+// Ảnh PNG 1 x 1 điểm
+const LABEL = {
+  name: 'nhan.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  ),
 };
 
 async function mockStock(page: Page, stock: object = STOCK): Promise<void> {
@@ -111,8 +144,69 @@ test('thêm vật tư', async ({ page }) => {
     quarantineDays: null,
     minQuantity: null,
     isActive: true,
+    activeIngredients: '',
+    pests: [],
+    moaGroups: [],
   });
   await expect(page).toHaveURL('/warehouse/stock/get-list');
+});
+
+test('lọc thuốc theo sâu bệnh rồi theo nhóm', async ({ page }) => {
+  await mockStock(page, { ...STOCK, supplies: [NPK, ABAMECTIN, MANCOZEB] });
+  await page.goto('/warehouse/stock/get-list');
+  await expect(page.getByText('Trị nhện đỏ, sâu')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Thuốc', exact: true }).click();
+  await page.getByRole('button', { name: 'Nấm' }).click();
+  await expect(page.getByText(MANCOZEB.name)).toBeVisible();
+  await expect(page.getByText(ABAMECTIN.name)).toHaveCount(0);
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Nấm' }).click();
+  await page.getByRole('button', { name: 'IRAC 6' }).click();
+  await expect(page.getByText(ABAMECTIN.name)).toBeVisible();
+  await expect(page.getByText(MANCOZEB.name)).toHaveCount(0);
+});
+
+test('chụp nhãn thuốc: AI điền sẵn, app tra nhóm, người dùng sửa rồi mới lưu', async ({ page }) => {
+  await page.route('**/api/warehouse/stock/moa-ingredients', (route) =>
+    route.fulfill({
+      json: [
+        { name: 'abamectin', moaGroup: 'IRAC 6' },
+        { name: 'imidacloprid', moaGroup: 'IRAC 4A' },
+      ],
+    }),
+  );
+  await page.route('**/api/ai/assistant/labels', (route) =>
+    route.fulfill({
+      json: { name: 'Thuốc trừ sâu mẫu', activeIngredients: 'Abamectin 36 g/l', quarantineDays: 7 },
+    }),
+  );
+  await page.route('**/api/warehouse/stock/supplies', (route) =>
+    route.fulfill({ status: 201, json: {} }),
+  );
+  await page.goto('/warehouse/stock/supply');
+  await page.getByRole('combobox', { name: /^Nhóm/ }).selectOption('pesticide');
+  await page.getByLabel('Chụp nhãn, tự điền').setInputFiles(LABEL);
+
+  await expect(page.getByText('AI đã điền theo nhãn', { exact: false })).toBeVisible();
+  await expect(page.getByLabel('Nhóm IRAC, FRAC')).toHaveValue('IRAC 6');
+  await expect(page.getByLabel('Số ngày cách ly')).toHaveValue('7');
+  await page.getByRole('button', { name: 'Nhện đỏ' }).click();
+  await page.getByLabel('Đơn vị').fill('chai');
+  await expectAccessible(page);
+
+  const saving = page.waitForRequest('**/api/warehouse/stock/supplies');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  const sent = (await saving).postDataJSON();
+  expect(sent).toMatchObject({
+    name: 'Thuốc trừ sâu mẫu',
+    activeIngredients: 'Abamectin 36 g/l',
+    moaGroups: ['IRAC 6'],
+    pests: ['mite'],
+    quarantineDays: 7,
+  });
+  expect(sent.photo).toMatch(/^\/9j\//);
 });
 
 test('nhập kho có giá, gửi lại sau khi mất sóng vẫn dùng một mã', async ({ page }) => {

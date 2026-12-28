@@ -1,4 +1,4 @@
-import { FarmLogKind, SuppliesUsed, SupplyOption } from '~/shared/farm-work';
+import { FarmLogKind, LastSpray, SuppliesUsed, SupplyOption } from '~/shared/farm-work';
 
 export interface FarmLog {
   id: string;
@@ -9,7 +9,7 @@ export interface FarmLog {
   quarantineUntil: string | null;
   isQuarantined: boolean;
   note: string;
-  supplies: { name: string; unit: string; quantity: string }[];
+  supplies: { name: string; unit: string; quantity: string; moaGroups: string[] }[];
   // Tên thợ, chỉ có khi nhật ký tự ghi từ việc khoán
   workers: string[];
   createdByName: string;
@@ -24,6 +24,8 @@ export interface FarmLogPage {
 export interface FarmLogOptions {
   plots: { id: string; name: string; hillName: string }[];
   supplies: SupplyOption[];
+  // Mỗi đồi một dòng, chỉ đồi đã từng dùng thuốc
+  lastSprays: LastSpray[];
 }
 
 export interface FarmLogInput extends SuppliesUsed {

@@ -23,3 +23,19 @@ app-delete-box {
     font-weight: 600;
   }
 }
+
+.photo {
+  --photo-size: 5rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  img {
+    width: var(--photo-size);
+    height: var(--photo-size);
+    border-radius: 0.75rem;
+    object-fit: cover;
+  }
+}

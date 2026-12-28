@@ -17,7 +17,7 @@
   flex: 1;
   padding: 0 0.375rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-pill);
   background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: 0.8125rem;
@@ -32,16 +32,31 @@
   }
 }
 
-.job,
+.list {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .job__empty {
   padding-block: 0.625rem;
-  border-top: 1px solid var(--color-border);
 }
 
 .job {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 0.5rem;
+}
+
+.job--late {
+  --strip-color: var(--color-map-late);
+}
+
+.job--today {
+  --strip-color: var(--color-map-today);
+}
+
+.job--upcoming {
+  --strip-color: var(--color-map-on-time);
 }
 
 .job__detail {

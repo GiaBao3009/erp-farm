@@ -1,0 +1,57 @@
+<section class="card">
+  <!-- Tên khối -->
+  <h2 class="card-title">
+    <span class="tile tile--danger">
+      <app-icon name="finance" />
+    </span>
+    {{ text.total }}
+  </h2>
+
+  <!-- Số tổng, chữ to nhất trang -->
+  <div>
+    <div class="total__line">
+      <p class="total">
+        {{ summary().total | vnd }}
+      </p>
+      <!-- Tăng giảm so với kỳ trước: đỏ là tăng, xanh là giảm -->
+      @if (change(); as change) {
+        <p class="badge" [class]="change.badge">
+          {{ change.text }}
+        </p>
+      }
+    </div>
+    @if (change() && summary().previousTotal; as previous) {
+      <p class="hint total__note">{{ text.previous }}: {{ previous | vnd }}</p>
+    }
+    <p class="hint total__note">
+      {{ summary().salaries ? text.totalNote : text.totalNoteNoSalaries }}
+    </p>
+  </div>
+
+  <!-- Thanh màu chia phần, chỉ để nhìn. Số tiền ghi ở danh sách dưới -->
+  @if (bars().length > 0) {
+    <div class="bar" aria-hidden="true">
+      @for (part of bars(); track part.key) {
+        <span [class]="'color--' + part.key" [style.flex-grow]="part.amount"></span>
+      }
+    </div>
+  }
+
+  <!-- Từng phần: chấm màu, tên, số tiền, gồm mấy khoản -->
+  <dl class="parts">
+    @for (part of parts(); track part.key) {
+      <div class="part">
+        <dt>
+          <span class="part__dot" [class]="'color--' + part.key" aria-hidden="true"></span>
+          {{ part.label }}
+        </dt>
+        <dd class="part__amount">
+          {{ part.amount | vnd }}
+        </dd>
+        <dd class="hint part__note">
+          {{ part.note }}
+        </dd>
+      </div>
+    }
+  </dl>
+</section>

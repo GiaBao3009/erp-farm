@@ -1,4 +1,4 @@
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy::MidpointAwayFromZero};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -45,6 +45,26 @@ pub async fn summary(
     period: Period,
 ) -> Result<ExpenseSummary, AppError> {
     let period = period.validate()?;
+    let mut current = period_summary(db, actor, period).await?;
+    if let Some(previous) = period.previous() {
+        let previous = period_summary(db, actor, previous).await?.total;
+        current.previous_total = Some(previous);
+        current.change_percent = change_percent(current.total, previous);
+    }
+    Ok(current)
+}
+
+/// Công thức Hy chốt ngày 28/12/2026: (kỳ này - kỳ trước) / kỳ trước. Kỳ trước bằng 0 thì không tính.
+fn change_percent(current: Decimal, previous: Decimal) -> Option<Decimal> {
+    let ratio = (current - previous).checked_div(previous)?;
+    Some((ratio * Decimal::ONE_HUNDRED).round_dp_with_strategy(0, MidpointAwayFromZero))
+}
+
+async fn period_summary(
+    db: &PgPool,
+    actor: &CurrentUser,
+    period: Period,
+) -> Result<ExpenseSummary, AppError> {
     let labor = work_orders::service::paid_total(db, period).await?;
     let can_view_salaries = actor.permissions.allows(LABOR_SALARIES.code, Action::View);
     let salaries = if can_view_salaries {
@@ -62,6 +82,8 @@ pub async fn summary(
         supplies,
         other_amount: other.amount,
         other_count: other.count,
+        previous_total: None,
+        change_percent: None,
     })
 }
 

@@ -127,6 +127,12 @@ async fn expenses_add_up_paid_labor_bought_supplies_and_others(db: PgPool) {
     assert_eq!(summary["otherAmount"], "150000.00");
     assert_eq!(summary["otherCount"], 1);
     assert_eq!(summary["total"], "2200003.00");
+    // Tháng 11: phiếu nhập 800.000 và chi khác 990.000. Tăng 410.003 / 1.790.000
+    assert_eq!(summary["previousTotal"], "1790000.00");
+    assert_eq!(summary["changePercent"], "23");
+    let november = "from=2026-11-01&to=2026-11-30";
+    let first = read(app, &format!("{uri}/summary?{november}"), &caller).await;
+    assert_eq!(first["changePercent"], Value::Null); // Tháng 10 không chi gì
 
     let list = read(app, &format!("{uri}?{DECEMBER}"), &caller).await;
     assert_eq!(list["items"].as_array().unwrap().len(), 1);

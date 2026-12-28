@@ -2,7 +2,7 @@
 <dl class="stats">
   @for (stat of stats(); track stat.label) {
     <!-- Một thẻ: tên, số người, mỗi chấm là một người -->
-    <div class="card stat">
+    <div class="card stat" [class]="'stat--' + stat.color">
       <dt>
         {{ stat.label }}
       </dt>

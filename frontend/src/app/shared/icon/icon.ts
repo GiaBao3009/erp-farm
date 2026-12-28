@@ -23,7 +23,15 @@ export type IconName =
   | 'issue'
   | 'camera'
   | 'more'
-  | 'guide';
+  | 'guide'
+  | 'microphone'
+  | 'alert'
+  | 'repeat'
+  | 'spray'
+  | 'water'
+  | 'cut'
+  | 'tool'
+  | 'ai';
 
 const ICON_PATHS: Record<IconName, string> = {
   overview: 'M3 11l9-7 9 7v9H3z M9 20v-6h6v6',
@@ -49,6 +57,15 @@ const ICON_PATHS: Record<IconName, string> = {
   issue: 'M12 14V3 M7.5 7.5L12 3l4.5 4.5 M4 15v5h16v-5',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4z M8.5 13a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0',
   guide: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z M12 6v14',
+  microphone:
+    'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21',
+  alert: 'M12 4l9.5 16h-19z M12 10v4.5 M12 17v.5',
+  repeat: 'M4 11V9a3 3 0 0 1 3-3h12 M16 3l3 3-3 3 M20 13v2a3 3 0 0 1-3 3H5 M8 21l-3-3 3-3',
+  spray: 'M7 10h7v11H7z M8.5 10V6h4v4 M12.5 7H16 M19 4v.1 M19 7v.1 M19 10v.1',
+  water: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
+  cut: 'M4 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M4 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M8.5 8.5L20 17 M8.5 15.5L20 7',
+  tool: 'M14.5 6.5a4 4 0 0 1 5-2l-2.5 2.5 1.5 1.5L21 6a4 4 0 0 1-5.5 5L7 19.5 4.5 17 13 8.5a4 4 0 0 1 1.5-2z',
+  ai: 'M11 4l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z M19 3v4 M17 5h4',
   more: 'M4 6h16 M4 12h16 M4 18h16',
   list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1',
 };

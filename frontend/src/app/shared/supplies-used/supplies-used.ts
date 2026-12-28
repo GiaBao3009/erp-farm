@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import {
   applyEach,
@@ -11,10 +12,17 @@ import {
   validate,
 } from '@angular/forms/signals';
 
-import { SuppliesUsed, SupplyOption } from '~/shared/farm-work';
+import {
+  LastSpray,
+  repeatedGroups,
+  SuppliesUsed,
+  SupplyOption,
+  supplyPhotoUrl,
+} from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
 import { DECIMAL_PATTERN, parseDecimal } from '~/shared/number-input';
+import { Photo } from '~/shared/photo/photo';
 import { QuantityPipe } from '~/shared/quantity-pipe';
 
 export interface SuppliesForm {
@@ -45,9 +53,20 @@ export function toSuppliesUsed(value: SuppliesForm, hasQuarantine: boolean): Sup
   };
 }
 
+// Số ngày cách ly lớn nhất trong các thuốc đã chọn, null là không có
+export function longestQuarantine(
+  supplies: readonly SupplyOption[],
+  chosen: readonly { supplyId: string }[],
+): number | null {
+  const days = supplies
+    .filter(({ id }) => chosen.some(({ supplyId }) => supplyId === id))
+    .map(({ quarantineDays }) => quarantineDays ?? 0);
+  return Math.max(0, ...days) || null;
+}
+
 // Các ô nhập vật tư đã dùng và số ngày cách ly. Dùng ở form nhật ký và khi bấm Xong việc
 @Component({
-  imports: [FieldError, FormField, QuantityPipe],
+  imports: [DatePipe, FieldError, FormField, Photo, QuantityPipe],
   selector: 'app-supplies-used',
   styleUrl: './supplies-used.scss',
   templateUrl: './supplies-used.html',
@@ -57,15 +76,41 @@ export class SuppliesUsedField {
   readonly supplies = input.required<readonly SupplyOption[]>();
   readonly hasQuarantine = input.required<boolean>();
   readonly hint = input<string>(VI.farmLogs.suppliesHint);
+  // Lần phun trước ở đồi này, để nhắc khi trùng nhóm thuốc
+  readonly lastSpray = input<LastSpray | null>();
+  // Đang giao việc: chỉ là dự kiến, chưa trừ kho
+  readonly isPlan = input(false);
 
   protected readonly text = VI.farmLogs;
-  // Vật tư còn hàng trong kho. Nông cụ, máy dùng xong vẫn còn nên không trừ ở đây
-  protected readonly inStock = computed(() =>
-    this.supplies().filter(({ category, quantity }) => category !== 'tool' && Number(quantity) > 0),
+  protected readonly photoUrl = supplyPhotoUrl;
+  // Nông cụ, máy dùng xong vẫn còn nên không trừ ở đây. Lúc giao việc thì kho hết cũng chọn được,
+  // lúc trừ kho chỉ hiện loại còn hàng và loại đã điền sẵn
+  protected readonly choices = computed(() => {
+    const chosen = this.field()
+      .supplies()
+      .value()
+      .map(({ supplyId }) => supplyId);
+    return this.supplies().filter(
+      ({ id, category, quantity }) =>
+        category !== 'tool' && (this.isPlan() || Number(quantity) > 0 || chosen.includes(id)),
+    );
+  });
+  protected readonly repeated = computed(() =>
+    repeatedGroups(
+      this.field()
+        .supplies()
+        .value()
+        .flatMap(({ supplyId }) => this.find(supplyId) ?? []),
+      this.lastSpray(),
+    ),
   );
 
+  protected find(supplyId: string): SupplyOption | undefined {
+    return this.supplies().find((supply) => supply.id === supplyId);
+  }
+
   protected unitOf(supplyId: string): string {
-    return this.inStock().find((supply) => supply.id === supplyId)?.unit ?? '';
+    return this.find(supplyId)?.unit ?? '';
   }
 
   protected addSupply(): void {
@@ -85,13 +130,6 @@ export class SuppliesUsedField {
   protected fillQuarantineDays(): void {
     const quarantineDays = this.field().quarantineDays();
     if (quarantineDays.dirty()) return;
-    const chosen = this.field()
-      .supplies()
-      .value()
-      .map(({ supplyId }) => supplyId);
-    const days = this.inStock()
-      .filter(({ id }) => chosen.includes(id))
-      .map((supply) => supply.quarantineDays ?? 0);
-    quarantineDays.value.set(Math.max(0, ...days) || null);
+    quarantineDays.value.set(longestQuarantine(this.supplies(), this.field().supplies().value()));
   }
 }

@@ -36,12 +36,21 @@ pub struct Assignment {
     pub photo_id: Option<Uuid>,
 }
 
-/// Việc của một người kèm vật tư dự kiến, cho form sửa.
+/// Một người làm chung việc.
+#[derive(Debug, Serialize)]
+pub struct Coworker {
+    pub id: Uuid,
+    pub name: String,
+}
+
+/// Việc của một người kèm vật tư dự kiến, cho form sửa và nút Giao lại.
 #[derive(Debug, Serialize)]
 pub struct AssignmentDetail {
     #[serde(flatten)]
     pub assignment: Assignment,
     pub supplies: Vec<PlannedSupply>,
+    /// Những người làm chung việc này, kể cả người này
+    pub coworkers: Vec<Coworker>,
 }
 
 /// Một dòng trong danh sách của ngày.

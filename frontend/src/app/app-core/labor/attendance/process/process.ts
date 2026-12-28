@@ -1,24 +1,62 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { apply, form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { DeleteBox } from '~/shared/delete-box/delete-box';
-import { FARM_LOG_KINDS } from '~/shared/farm-work';
+import { FARM_LOG_KINDS, FarmLogKind, SupplyUse } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
+import { decimalInputText } from '~/shared/number-input';
+import { Photo } from '~/shared/photo/photo';
+import { PhotoPicker } from '~/shared/photo-picker/photo-picker';
+import { jpegUrl, ShrunkPhoto } from '~/shared/shrink-photo';
 import { submission } from '~/shared/submission';
+import {
+  SuppliesForm,
+  suppliesSchema,
+  SuppliesUsedField,
+  toSuppliesUsed,
+} from '~/shared/supplies-used/supplies-used';
+import { DraftStore, TaskDraft } from '~/shared/task-draft';
 import { vnToday } from '~/shared/vn-time';
 
-import { AttendanceService } from '../attendance.service';
-import { Assignment, AttendanceOptions, CreateInput } from '../attendance.type';
+import { AttendanceService, taskPhotoUrl } from '../attendance.service';
+import {
+  AssignmentDetail,
+  AttendanceOptions,
+  SelectedWorker,
+  WorkerOption,
+} from '../attendance.type';
 import { addByName, WorkerPicker } from '../module/worker-picker/worker-picker';
 
 const LIST_URL = '/labor/attendance/get-list';
 
+interface TaskForm {
+  workers: SelectedWorker[];
+  taskName: string;
+  taskKind: FarmLogKind | '';
+  plotId: string;
+  startDate: string;
+  endDate: string;
+  note: string;
+  // Vật tư dự kiến, số ngày cách ly không dùng ở đây
+  planned: SuppliesForm;
+}
+
 @Component({
-  imports: [DeleteBox, FieldError, FormField, FormRoot, RouterLink, WorkerPicker],
+  imports: [
+    DeleteBox,
+    FieldError,
+    FormField,
+    FormRoot,
+    Photo,
+    PhotoPicker,
+    RouterLink,
+    SuppliesUsedField,
+    WorkerPicker,
+  ],
   selector: 'app-attendance-process',
   styleUrl: './process.scss',
   templateUrl: './process.html',
@@ -35,16 +73,24 @@ export class Process {
   // Giao việc từ Cẩm nang thì có sẵn thêm tên và loại việc
   readonly taskName = input<string>();
   readonly taskKind = input<string>();
+  // Bấm Giao lại trên việc cũ: chép việc, đồi, người, vật tư của việc đó, ngày là hôm nay
+  readonly fromId = input<string>();
+  // Nói AI điền sẵn
+  private readonly draft = inject(DraftStore).takeTask();
 
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
+  protected readonly photoText = VI.photo;
   protected readonly kinds = FARM_LOG_KINDS;
   protected readonly kindNames = VI.farmLogs.kinds;
   protected readonly options = this.attendanceService.getOptions();
-  protected readonly assignment = this.attendanceService.getAssignment(this.id);
-  protected readonly saved = computed(() =>
+  protected readonly assignment = this.attendanceService.getAssignment(
+    () => this.id() ?? this.fromId(),
+  );
+  private readonly loaded = computed(() =>
     this.assignment.hasValue() ? this.assignment.value() : undefined,
   );
+  protected readonly saved = computed(() => (this.id() ? this.loaded() : undefined));
   protected readonly isPaid = computed(() => this.saved()?.status === 'paid');
   protected readonly isLoading = computed(
     () => this.assignment.isLoading() || this.options.isLoading(),
@@ -66,14 +112,22 @@ export class Process {
   protected readonly typedName = signal('');
   protected readonly serverError = signal<string | undefined>(undefined);
   protected readonly taskForm = form(
-    linkedSignal<CreateInput>(() =>
-      toForm(this.saved(), {
+    linkedSignal<TaskForm>(() => {
+      const loaded = this.loaded();
+      if (loaded)
+        return this.id() ? toForm(loaded) : toRepeat(loaded, this.options.value().workers);
+      if (this.draft) return fromDraft(this.draft, this.options.value().workers);
+      return {
+        ...EMPTY_FORM,
+        startDate: vnToday(),
+        endDate: vnToday(),
         plotId: this.plotOfHill(),
         taskName: this.taskName() ?? '',
         taskKind: FARM_LOG_KINDS.find((kind) => kind === this.taskKind()) ?? '',
-      }),
-    ),
+      };
+    }),
     (path) => {
+      apply(path.planned, suppliesSchema);
       validate(path.workers, ({ value }) =>
         this.id() || value().length > 0 || this.typedName().trim()
           ? undefined
@@ -91,6 +145,25 @@ export class Process {
       );
     },
     submission(this.serverError, () => this.save()),
+  );
+
+  // Việc đã xong thì kho đã trừ, không sửa vật tư dự kiến nữa
+  protected readonly canPlan = computed(
+    () => (this.saved()?.status ?? 'in_progress') === 'in_progress',
+  );
+  protected readonly lastSpray = computed(() => {
+    const plotId = this.taskForm.plotId().value();
+    return this.options.value().lastSprays.find((spray) => spray.plotId === plotId);
+  });
+
+  // Ảnh kèm theo việc: undefined là giữ ảnh cũ, null là bỏ ảnh
+  protected readonly newPhoto = signal<ShrunkPhoto | null | undefined>(undefined);
+  protected readonly newPhotoUrl = computed(() => {
+    const photo = this.newPhoto();
+    return photo ? jpegUrl(photo.thumbnail) : undefined;
+  });
+  protected readonly savedPhotoUrl = computed(() =>
+    this.newPhoto() === undefined ? taskPhotoUrl(this.saved()?.photoId ?? null, true) : null,
   );
 
   protected readonly canDelete = computed(
@@ -116,34 +189,88 @@ export class Process {
 
   private async save(): Promise<void> {
     const id = this.id();
-    if (id) {
-      // Bước 1: Sửa việc của một người
-      const { workers: _, ...task } = this.taskForm().value();
-      await this.attendanceService.updateAssignment(id, task);
-    } else {
-      // Bước 1: Tên gõ dở chưa bấm Thêm thì thêm luôn, rồi lưu cả danh sách
+    // Bước 1: Tên gõ dở chưa bấm Thêm thì thêm luôn
+    if (!id) {
       const workers = this.taskForm.workers().value;
       workers.set(addByName(workers(), this.options.value().workers, this.typedName()));
       this.typedName.set('');
-      await this.attendanceService.createAssignments(this.taskForm().value());
     }
-    // Bước 2: Về danh sách ngày
+    // Bước 2: Sửa việc đang có, hoặc giao việc mới cho cả danh sách
+    const { workers, planned, ...value } = this.taskForm().value();
+    const newPhoto = this.newPhoto();
+    const task = {
+      ...value,
+      supplies: this.canPlan() ? toSuppliesUsed(planned, false).supplies : undefined,
+      photo:
+        newPhoto === undefined ? undefined : newPhoto ? { replace: newPhoto } : ('remove' as const),
+    };
+    if (id) {
+      await this.attendanceService.updateAssignment(id, task);
+    } else {
+      await this.attendanceService.createAssignments({ ...task, workers });
+    }
+    // Bước 3: Về danh sách ngày
     await this.router.navigateByUrl(LIST_URL);
   }
 }
 
-function toForm(
-  saved: Assignment | undefined,
-  preset: Pick<CreateInput, 'plotId' | 'taskName' | 'taskKind'>,
-): CreateInput {
-  const today = vnToday();
+const EMPTY_FORM: TaskForm = {
+  workers: [],
+  taskName: '',
+  taskKind: '',
+  plotId: '',
+  startDate: '',
+  endDate: '',
+  note: '',
+  planned: { supplies: [], quarantineDays: null },
+};
+
+function toForm({
+  taskName,
+  taskKind,
+  plotId,
+  startDate,
+  endDate,
+  note,
+  supplies,
+}: AssignmentDetail): TaskForm {
+  const planned = toPlanned(supplies);
+  return { workers: [], taskName, taskKind, plotId, startDate, endDate, note, planned };
+}
+
+// Giao lại: giống việc cũ, đủ người làm chung (trừ ai đã ẩn), chỉ khác ngày
+function toRepeat(assignment: AssignmentDetail, workers: readonly WorkerOption[]): TaskForm {
+  const names = assignment.coworkers
+    .filter(({ id }) => workers.some((worker) => worker.id === id))
+    .map(({ name }) => name);
   return {
-    workers: [],
-    taskName: saved?.taskName ?? preset.taskName,
-    taskKind: saved?.taskKind ?? preset.taskKind,
-    plotId: saved?.plotId ?? preset.plotId,
-    startDate: saved?.startDate ?? today,
-    endDate: saved?.endDate ?? today,
-    note: saved?.note ?? '',
+    ...toForm(assignment),
+    workers: selectWorkers(names, workers),
+    startDate: vnToday(),
+    endDate: vnToday(),
+  };
+}
+
+function fromDraft(
+  { workerNames, supplies, ...task }: TaskDraft,
+  workers: readonly WorkerOption[],
+): TaskForm {
+  return { ...task, workers: selectWorkers(workerNames, workers), planned: toPlanned(supplies) };
+}
+
+function selectWorkers(
+  names: readonly string[],
+  workers: readonly WorkerOption[],
+): SelectedWorker[] {
+  return names.reduce<SelectedWorker[]>((selected, name) => addByName(selected, workers, name), []);
+}
+
+function toPlanned(supplies: readonly SupplyUse[]): SuppliesForm {
+  return {
+    supplies: supplies.map(({ supplyId, quantity }) => ({
+      supplyId,
+      quantity: decimalInputText(quantity),
+    })),
+    quarantineDays: null,
   };
 }

@@ -192,7 +192,7 @@
             <ul class="list" [class]="group.state ? 'column__list' : 'table__rows'">
               @for (item of group.items; track item.id) {
                 <!-- Một người -->
-                <li class="card table__row person">
+                <li class="card table__row person" [class]="'person--' + stateOf(item)">
                   <app-attendance-day-row
                     [item]="item"
                     [showState]="!group.state"

@@ -3,7 +3,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Assignment, Attendance, PlotOption, RecentTask, TimeInput, Worker, WorkerInput, WorkerOption,
+    Assignment, Attendance, Coworker, PlotOption, RecentTask, TimeInput, Worker, WorkerInput, WorkerOption,
 };
 use crate::modules::{
     farm::farm_logs::model::FarmLogKind, labor::work_orders::model::WorkOrderStatus,
@@ -311,5 +311,24 @@ pub async fn update_worker(
         input.is_active
     )
     .fetch_one(db)
+    .await
+}
+
+/// Cùng loại, cùng tên việc, cùng đồi, cùng ngày bắt đầu: giống `lock_group` của việc khoán.
+pub async fn list_coworkers(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Vec<Coworker>> {
+    sqlx::query_as!(
+        Coworker,
+        "SELECT DISTINCT p.id, p.name
+         FROM work_orders this
+         JOIN work_orders w ON w.task_kind = this.task_kind
+             AND lower(w.task_name) = lower(this.task_name)
+             AND w.plot_id = this.plot_id
+             AND w.start_date = this.start_date
+         JOIN workers p ON p.id = w.worker_id
+         WHERE this.id = $1
+         ORDER BY p.name, p.id",
+        id
+    )
+    .fetch_all(db)
     .await
 }

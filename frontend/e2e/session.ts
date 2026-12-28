@@ -66,7 +66,7 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
   await page.route('**/api/farm/farm-logs/options', (route) =>
-    route.fulfill({ json: { plots: [], supplies: [] } }),
+    route.fulfill({ json: { plots: [], supplies: [], lastSprays: [] } }),
   );
   await page.route('**/api/warehouse/stock', (route) =>
     route.fulfill({
@@ -77,6 +77,9 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
         supplies: [],
       },
     }),
+  );
+  await page.route('**/api/warehouse/stock/moa-ingredients', (route) =>
+    route.fulfill({ json: [] }),
   );
   await page.route('**/api/warehouse/stock/plots', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/warehouse/stock/movements?*', (route) =>
@@ -89,6 +92,8 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
     route.fulfill({
       json: {
         total: '0',
+        previousTotal: null,
+        changePercent: null,
         labor: { amount: '0', count: 0 },
         salaries: { amount: '0', count: 0 },
         supplies: { amount: '0', count: 0, unpricedCount: 0 },

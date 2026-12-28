@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { FinishQuestion, SuppliesUsed } from '~/shared/farm-work';
 
 import {
-  Assignment,
+  AssignmentDetail,
   AttendanceEntry,
   AttendanceOptions,
   CreateInput,
@@ -17,6 +17,12 @@ import {
 } from './attendance.type';
 
 const URL = '/api/labor/attendance';
+
+// Ảnh kèm theo việc, bản nhỏ hoặc bản lớn
+export function taskPhotoUrl(photoId: string | null, isSmall: boolean): string | null {
+  return photoId && `${URL}/photos/${photoId}?isSmall=${isSmall}`;
+}
+
 // Sóng yếu thì bỏ sau chừng này rồi gửi lại, không treo mãi
 const TICK_TIMEOUT = 15_000;
 
@@ -30,12 +36,12 @@ export class AttendanceService {
   }
 
   getAssignment(id: () => string | undefined) {
-    return httpResource<Assignment>(() => (id() ? `${URL}/${id()}` : undefined));
+    return httpResource<AssignmentDetail>(() => (id() ? `${URL}/${id()}` : undefined));
   }
 
   getOptions() {
     return httpResource<AttendanceOptions>(() => `${URL}/options`, {
-      defaultValue: { workers: [], plots: [], tasks: [] },
+      defaultValue: { workers: [], plots: [], tasks: [], supplies: [], lastSprays: [] },
     });
   }
 

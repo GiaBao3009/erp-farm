@@ -77,6 +77,7 @@ pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<AssignmentDetail, AppErr
             .await?
             .ok_or(AppError::NotFound)?,
         supplies: work_orders::service::list_planned(db, &[id]).await?,
+        coworkers: repo::list_coworkers(db, id).await?,
     })
 }
 

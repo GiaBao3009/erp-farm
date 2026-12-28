@@ -11,7 +11,8 @@
     [field]="finishForm"
     [supplies]="supplies()"
     [hasQuarantine]="hasQuarantine()"
-    [hint]="text.finishHint"
+    [hint]="question().planned.length > 0 ? text.finishPlannedHint : text.finishHint"
+    [lastSpray]="question().lastSpray"
   />
 
   <!-- Lỗi từ máy chủ, ví dụ trong kho không đủ -->

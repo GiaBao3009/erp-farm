@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.picker {
+  position: relative;
+  justify-self: stretch;
+
+  // Ô chọn file trong suốt nằm phủ lên nút: bấm và dùng bàn phím đều được
+  &:focus-within {
+    outline: 3px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}
+
+.picker__file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+
+  &::file-selector-button {
+    cursor: pointer;
+  }
+}

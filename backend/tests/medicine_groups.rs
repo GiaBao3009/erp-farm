@@ -194,8 +194,21 @@ async fn planned_supplies_are_shared_and_only_taken_when_work_is_done(db: PgPool
     let response = farm.labor.app.get(&photo, &farm.labor.admin).await;
     assert_eq!(response.status, StatusCode::OK);
 
-    // Sửa của một người thì cả nhóm đổi theo. Bỏ ảnh thì xóa ảnh
+    // Xem một việc thì có đủ người làm chung, để bấm Giao lại
     let an = farm.labor.work_id(&today, "An").await;
+    let detail = farm
+        .get("labor.attendance", &format!("/api/labor/attendance/{an}"))
+        .await;
+    let names: Vec<_> = detail["coworkers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|worker| worker["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["An", "Tuấn"]);
+    assert_eq!(detail["supplies"][0]["quantity"], "2.500");
+
+    // Sửa của một người thì cả nhóm đổi theo. Bỏ ảnh thì xóa ảnh
     task["supplies"] = json!([{ "supplyId": supply, "quantity": "3" }]);
     task["photo"] = json!("remove");
     let updated = farm

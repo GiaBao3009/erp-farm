@@ -59,6 +59,9 @@
         <details>
           <!-- Việc đã làm, loại việc và đồi, ngày -->
           <summary>
+            <span class="tile" [class]="'tile--' + log.kind" aria-hidden="true">
+              <app-icon [name]="icons[log.kind]" />
+            </span>
             <span class="summary__main">
               <strong>
                 {{ log.note || text.kinds[log.kind] }}
@@ -68,10 +71,15 @@
             <span class="summary__date">
               {{ log.doneOn | date: 'dd/MM/yyyy' }}
             </span>
-            <app-icon name="next" />
-            <!-- Đã hủy hoặc đang cách ly -->
-            @if (log.isCancelled || log.isQuarantined) {
+            <app-icon class="summary__arrow" name="next" />
+            <!-- Nhóm thuốc đã phun, đã hủy, đang cách ly -->
+            @if (log.isCancelled || log.isQuarantined || groupsOf(log).length > 0) {
               <span class="summary__state">
+                @for (group of groupsOf(log); track group) {
+                  <span class="badge badge--info">
+                    {{ group }}
+                  </span>
+                }
                 @if (log.isCancelled) {
                   <span class="badge badge--neutral">
                     {{ text.cancelled }}

@@ -1,3 +1,5 @@
+import { PestCode } from '~/shared/farm-work';
+
 export type SupplyCategory = 'fertilizer' | 'pesticide' | 'tool' | 'other';
 
 export const SUPPLY_CATEGORIES: readonly SupplyCategory[] = [
@@ -16,6 +18,28 @@ export interface SupplyInput {
   // Theo nhãn, chỉ có ở thuốc
   quarantineDays: number | null;
   isActive: boolean;
+  // Ba ô dưới chỉ có ở thuốc
+  activeIngredients: string;
+  pests: PestCode[];
+  moaGroups: string[];
+}
+
+export interface SaveSupplyInput extends SupplyInput {
+  // Ảnh JPEG nhỏ dạng base64. Không gửi thì giữ ảnh cũ, chuỗi trống thì bỏ ảnh
+  photo?: string;
+}
+
+// Một dòng trong bảng nhóm thuốc IRAC, FRAC của máy chủ
+export interface MoaIngredient {
+  name: string;
+  moaGroup: string;
+}
+
+// AI đọc nhãn thuốc, người dùng xem lại rồi mới lưu
+export interface LabelReading {
+  name: string;
+  activeIngredients: string;
+  quarantineDays: number | null;
 }
 
 export interface Supply extends SupplyInput {
@@ -25,6 +49,8 @@ export interface Supply extends SupplyInput {
   // null khi chưa ghi giá, hoặc không có quyền xem tiền
   value: string | null;
   hasUnpriced: boolean;
+  // null là chưa có ảnh
+  photoAt: string | null;
 }
 
 export interface StockOverview {

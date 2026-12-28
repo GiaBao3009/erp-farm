@@ -12,7 +12,7 @@ const SPRAYING = {
   quarantineUntil: '2027-01-04',
   isQuarantined: true,
   note: 'Xịt ngừa nấm',
-  supplies: [{ name: 'Thuốc A', unit: 'chai', quantity: '2.500' }],
+  supplies: [{ name: 'Thuốc A', unit: 'chai', quantity: '2.500', moaGroups: ['FRAC M03'] }],
   workers: ['An', 'Tuấn'],
   createdByName: 'Quản trị',
   isCancelled: false,
@@ -27,6 +27,8 @@ const OPTIONS = {
       unit: 'chai',
       quantity: '10.000',
       quarantineDays: 7,
+      moaGroups: ['FRAC M03'],
+      photoAt: null,
     },
     {
       id: 'b',
@@ -35,6 +37,8 @@ const OPTIONS = {
       unit: 'gói',
       quantity: '3.000',
       quarantineDays: 14,
+      moaGroups: ['IRAC 4A'],
+      photoAt: null,
     },
     {
       id: 'd',
@@ -43,6 +47,8 @@ const OPTIONS = {
       unit: 'cái',
       quantity: '1',
       quarantineDays: null,
+      moaGroups: [],
+      photoAt: null,
     },
     {
       id: 'c',
@@ -51,8 +57,11 @@ const OPTIONS = {
       unit: 'kg',
       quantity: '0.000',
       quarantineDays: null,
+      moaGroups: [],
+      photoAt: null,
     },
   ],
+  lastSprays: [{ plotId: 'plot-1', doneOn: '2026-12-20', moaGroups: ['FRAC M03'] }],
 };
 
 async function mockLogs(page: Page, items: object[] = [SPRAYING]): Promise<void> {
@@ -112,6 +121,8 @@ test('Ghi phun thuốc: tự điền ngày cách ly lớn nhất, gửi vật t�
   await expect(page.getByLabel('Tên vật tư').locator('option')).toHaveCount(3);
   await page.getByLabel('Tên vật tư').selectOption('a');
   await expect(page.getByLabel('Số ngày cách ly')).toHaveValue('7');
+  // Trùng nhóm với lần phun trước ở đồi này thì nhắc, vẫn lưu được
+  await expect(page.getByText('Trùng nhóm FRAC M03 với lần phun ngày 20/12/2026')).toBeVisible();
   await page.getByLabel('Số lượng').fill('2,5');
   await page.getByRole('button', { name: 'Thêm loại khác' }).click();
   await expect(page.getByLabel('Tên vật tư')).toHaveCount(2);

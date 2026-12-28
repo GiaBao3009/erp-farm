@@ -1,10 +1,10 @@
 <!-- Vật tư đã dùng, lưu xong tự trừ kho -->
 <fieldset class="group">
   <legend>
-    {{ text.supplies }}
+    {{ isPlan() ? text.plannedSupplies : text.supplies }}
   </legend>
   <p class="hint">
-    {{ inStock().length > 0 ? hint() : text.noSupplies }}
+    {{ choices().length > 0 ? hint() : isPlan() ? text.noPlanSupplies : text.noSupplies }}
   </p>
 
   @for (item of field().supplies; track item) {
@@ -16,7 +16,7 @@
           <option value="">
             {{ text.chooseSupply }}
           </option>
-          @for (supply of inStock(); track supply.id) {
+          @for (supply of choices(); track supply.id) {
             <option [value]="supply.id">
               {{ supply.name }} ({{ text.left }} {{ supply.quantity | quantity }} {{ supply.unit }})
             </option>
@@ -32,6 +32,17 @@
         <input type="text" inputmode="decimal" autocomplete="off" [formField]="item.quantity" />
         <app-field-error [field]="item.quantity" />
       </label>
+      <!-- Ảnh và nhóm thuốc của loại đang chọn -->
+      @if (find(item.supplyId().value()); as chosen) {
+        <p class="supply__info">
+          <app-photo [url]="photoUrl(chosen.id, chosen.photoAt)" />
+          @for (group of chosen.moaGroups; track group) {
+            <span class="badge badge--info">
+              {{ group }}
+            </span>
+          }
+        </p>
+      }
       <button class="button supply__remove" type="button" (click)="removeSupply($index)">
         {{ text.removeSupply }}
       </button>
@@ -39,12 +50,20 @@
   }
 
   <!-- Thêm một loại -->
-  @if (inStock().length > field().supplies().value().length) {
+  @if (choices().length > field().supplies().value().length) {
     <button class="button group__add" type="button" (click)="addSupply()">
       {{ field().supplies().value().length > 0 ? text.addSupply : text.chooseSupply }}
     </button>
   }
 </fieldset>
+
+<!-- Nhắc xoay vòng thuốc: trùng nhóm với lần phun trước. Vẫn lưu được -->
+@if (repeated().length > 0) {
+  <p class="notice" role="status">
+    {{ text.repeatedGroup }} {{ repeated().join(', ') }} {{ text.repeatedSince }}
+    {{ lastSpray()?.doneOn | date: 'dd/MM/yyyy' }}. {{ text.repeatedAdvice }}
+  </p>
+}
 
 <!-- Số ngày cách ly, chỉ khi dùng thuốc -->
 @if (hasQuarantine()) {

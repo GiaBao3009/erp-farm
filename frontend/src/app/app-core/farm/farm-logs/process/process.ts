@@ -76,6 +76,14 @@ export class Process {
     submission(this.serverError, () => this.save()),
   );
 
+  // Lần phun trước ở đồi đang chọn, để nhắc trùng nhóm thuốc
+  protected readonly lastSpray = computed(() => {
+    const plotId = this.logForm.plotId().value();
+    return this.options.hasValue()
+      ? this.options.value().lastSprays.find((spray) => spray.plotId === plotId)
+      : undefined;
+  });
+
   private async save(): Promise<void> {
     const value = this.logForm().value();
     // Form đã bắt chọn loại việc

@@ -30,24 +30,33 @@
 }
 
 .rows {
-  --columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  --columns: 3rem minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .rows--money {
-  --columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  --columns: 3rem minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
 }
 
 // Điện thoại: tên bên trái, số còn lại bên phải, thông tin phụ ở dưới
 .supply {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 0.875rem;
-  padding-block: 0.5rem;
+  padding-block: 0.75rem;
 
   & + & {
     border-top: 1px solid var(--color-border);
   }
+}
+
+.supply__photo {
+  grid-row: 1 / span 2;
+}
+
+// Cột ảnh không có tên cột
+.rows__head > :first-child {
+  grid-column: 2;
 }
 
 .supply__name {
@@ -65,15 +74,24 @@
 
 .supply__quantity {
   grid-row: 1;
-  grid-column: 2;
+  grid-column: 3;
 
   strong {
-    font-size: 1.125rem;
+    font-size: 1.375rem;
+    font-weight: 800;
   }
 }
 
 .supply__low {
   color: var(--color-danger);
+}
+
+.supply__category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  grid-column: 2;
 }
 
 .supply__min,
@@ -82,7 +100,7 @@
 }
 
 .supply__value {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
 }
 
 .supply__note {
@@ -101,6 +119,11 @@
     padding-block: 0.375rem;
   }
 
+  .supply__photo {
+    grid-row: auto;
+  }
+
+  .supply__category,
   .supply__quantity,
   .supply__value {
     grid-row: auto;

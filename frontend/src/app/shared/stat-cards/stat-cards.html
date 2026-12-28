@@ -1,12 +1,15 @@
 <!-- Hàng thẻ số -->
 <dl class="stats" [class.stats--many]="cards().length > 4">
   @for (card of cards(); track card.label) {
-    <!-- Một thẻ: tên, số, ghi chú, biểu tượng -->
+    <!-- Một thẻ: biểu tượng, tên, số to, ghi chú -->
     <div class="card stat">
       <dt>
+        <span class="tile" [class]="'tile--' + card.tone" aria-hidden="true">
+          <app-icon [name]="card.icon" />
+        </span>
         {{ card.label }}
       </dt>
-      <dd class="value" [class.value--text]="isText(card)">
+      <dd class="value" [class]="'value--' + card.tone" [class.value--text]="isText(card)">
         {{ card.value }}
         @if (card.total !== undefined) {
           <span class="total">/ {{ card.total }}</span>
@@ -14,9 +17,6 @@
       </dd>
       <dd class="hint note">
         {{ card.note }}
-      </dd>
-      <dd class="icon" [class]="'icon--' + card.tone" aria-hidden="true">
-        <app-icon [name]="card.icon" />
       </dd>
     </div>
   }

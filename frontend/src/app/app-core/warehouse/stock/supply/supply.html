@@ -15,6 +15,41 @@
 } @else {
   <!-- Form thông tin vật tư -->
   <form class="card form" [formRoot]="supplyForm">
+    <!-- Ảnh vật tư, nút chụp nhãn để AI điền sẵn -->
+    <div class="photo">
+      @if (newPhotoUrl(); as url) {
+        <img class="photo__new" [src]="url" [alt]="text.photo" />
+      } @else {
+        <app-photo [url]="savedPhotoUrl()" [alt]="text.photo" />
+      }
+      <div class="photo__buttons">
+        @if (isPesticide()) {
+          <app-photo-picker
+            [label]="isReadingLabel() ? text.readingLabel : text.readLabel"
+            [isPrimary]="true"
+            (picked)="readLabel($event)"
+          />
+        }
+        <app-photo-picker [label]="text.takePhoto" (picked)="newPhoto.set($event.thumbnail)" />
+        @if (newPhotoUrl() || savedPhotoUrl()) {
+          <button class="button" type="button" (click)="newPhoto.set('')">
+            {{ text.removePhoto }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- AI đọc xong hoặc không đọc được -->
+    @if (labelError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    } @else if (hasReadLabel()) {
+      <p class="hint" role="status">
+        {{ text.labelRead }}
+      </p>
+    }
+
     <!-- Tên vật tư -->
     <label class="field">
       {{ text.name }}
@@ -64,6 +99,54 @@
     <p class="hint">
       {{ text.minHint }}
     </p>
+
+    <!-- Thuốc: trị gì, hoạt chất, nhóm để xoay vòng -->
+    @if (isPesticide()) {
+      <fieldset class="pests">
+        <legend>
+          {{ text.pests }}
+        </legend>
+        <div class="chips">
+          @for (code of pestCodes; track code) {
+            <button
+              class="chip"
+              type="button"
+              [attr.aria-pressed]="pests().includes(code)"
+              (click)="togglePest(code)"
+            >
+              {{ pestNames[code] }}
+            </button>
+          }
+        </div>
+      </fieldset>
+      <div class="field-row">
+        <label class="field">
+          {{ text.activeIngredients }}
+          <input
+            type="text"
+            autocomplete="off"
+            autocapitalize="none"
+            [placeholder]="text.activeIngredientsExample"
+            [formField]="supplyForm.activeIngredients"
+            (change)="fillGroups()"
+          />
+        </label>
+        <label class="field">
+          {{ text.groups }}
+          <input
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            [placeholder]="text.groupsExample"
+            [formField]="supplyForm.moaGroups"
+          />
+          <app-field-error [field]="supplyForm.moaGroups" />
+        </label>
+      </div>
+      <p class="hint">
+        {{ text.groupsHint }}
+      </p>
+    }
 
     <!-- Số ngày cách ly, chỉ có ở thuốc -->
     @if (!supplyForm.quarantineDays().hidden()) {

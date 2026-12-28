@@ -6,17 +6,17 @@ import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
-import { Icon } from '~/shared/icon/icon';
+import { PhotoPicker } from '~/shared/photo-picker/photo-picker';
 import { createRequestId } from '~/shared/request-id';
+import { jpegUrl, ShrunkPhoto } from '~/shared/shrink-photo';
 import { submission } from '~/shared/submission';
 import { VN_TIMEZONE } from '~/shared/vn-time';
 
 import { DiagnosesService } from '../diagnoses.service';
-import { ShrunkPhoto, shrinkPhoto } from '../shrink-photo';
 
 // Chụp chỗ nghi bị sâu bệnh và xem lại các lần chụp. Chưa nối dịch vụ AI nên chưa có tên bệnh
 @Component({
-  imports: [DatePipe, EmptyState, FormField, FormRoot, Icon],
+  imports: [DatePipe, EmptyState, FormField, FormRoot, PhotoPicker],
   selector: 'app-diagnoses-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',
@@ -35,8 +35,6 @@ export class GetList {
   // Ảnh vừa chụp, chưa lưu
   protected readonly draft = signal<(ShrunkPhoto & { requestId: string }) | undefined>(undefined);
   protected readonly draftUrl = computed(() => jpegUrl(this.draft()?.photo ?? ''));
-  protected readonly isReading = signal(false);
-  protected readonly photoError = signal<string | undefined>(undefined);
   protected readonly serverError = signal<string | undefined>(undefined);
   private readonly model = signal({ plotId: '', note: '' });
   protected readonly photoForm = form(
@@ -85,23 +83,9 @@ export class GetList {
     });
   }
 
-  protected async readPhoto(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0];
-    // Chọn lại đúng ảnh cũ thì trình duyệt vẫn báo có thay đổi
-    input.value = '';
-    if (!file) return;
-    // Bước 1: Thu nhỏ ảnh trên máy
-    this.isReading.set(true);
-    this.photoError.set(undefined);
+  protected keep(photo: ShrunkPhoto): void {
     this.serverError.set(undefined);
-    try {
-      this.draft.set({ ...(await shrinkPhoto(file)), requestId: createRequestId() });
-    } catch {
-      // Bước 2: File không phải ảnh, hoặc máy không đọc được loại ảnh này
-      this.photoError.set(this.text.photoInvalid);
-    } finally {
-      this.isReading.set(false);
-    }
+    this.draft.set({ ...photo, requestId: createRequestId() });
   }
 
   protected discard(): void {
@@ -145,10 +129,6 @@ export class GetList {
     this.page.set(1);
     this.diagnoses.reload();
   }
-}
-
-function jpegUrl(base64: string): string {
-  return `data:image/jpeg;base64,${base64}`;
 }
 
 function errorText(error: unknown): string | undefined {

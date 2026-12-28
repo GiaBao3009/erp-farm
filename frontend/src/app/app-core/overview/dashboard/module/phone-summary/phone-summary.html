@@ -1,31 +1,51 @@
-@if (forecast(); as forecast) {
-  <!-- Thời tiết một dòng, bấm để mở trang Thời tiết -->
-  <a class="card weather" [routerLink]="canOpenWeather() ? '/weather/forecast/main' : null">
-    <app-icon name="weather" />
-    <span>
-      <strong> {{ forecast.now.temperature | number: '1.0-0' }}°C, {{ sky() }} </strong>
-      <span class="hint">
-        {{ text.rain }}: {{ forecast.now.rainNext24h | quantity }} mm · {{ text.source }}
+<!-- Hôm nay: ô ngày to, thứ, bên dưới là thời tiết -->
+<section class="card today">
+  <div class="today__date">
+    <p class="day" aria-hidden="true">
+      <strong>
+        {{ date() | date: 'd' }}
+      </strong>
+      {{ text.monthShort }}{{ date() | date: 'M' }}
+    </p>
+    <p class="today__name">
+      {{ dateText() }}
+    </p>
+  </div>
+
+  @if (forecast(); as forecast) {
+    <!-- Thời tiết, bấm để mở trang Thời tiết -->
+    <a class="weather" [routerLink]="canOpenWeather() ? '/weather/forecast/main' : null">
+      <span class="tile tile--info">
+        <app-icon name="weather" />
       </span>
-    </span>
-    @if (canOpenWeather()) {
-      <app-icon name="next" />
-    }
-  </a>
-}
+      <span class="weather__text">
+        <strong> {{ forecast.now.temperature | number: '1.0-0' }}°C </strong>
+        <span class="weather__sky">
+          {{ sky() }}
+        </span>
+        <span class="hint">
+          {{ text.rain }}: {{ forecast.now.rainNext24h | quantity }} mm · {{ text.source }}
+        </span>
+      </span>
+      @if (canOpenWeather()) {
+        <app-icon name="next" />
+      }
+    </a>
+  }
+</section>
 
 <!-- 3 con số, bấm để mở chi tiết -->
 <div class="numbers">
   @if (peopleCount() !== null) {
     <!-- Người làm hôm nay -->
-    <a class="card number" routerLink="/labor/attendance">
+    <a class="number number--info" routerLink="/labor/attendance">
       <strong>
         {{ peopleCount() }}
       </strong>
       {{ text.people }}
     </a>
     <!-- Việc trễ hạn -->
-    <a class="card number" [class.number--danger]="lateCount() > 0" routerLink="/labor/attendance">
+    <a class="number" [class.number--danger]="lateCount() > 0" routerLink="/labor/attendance">
       <strong>
         {{ lateCount() }}
       </strong>
@@ -34,11 +54,7 @@
   }
   @if (lowSupplyCount() !== null) {
     <!-- Vật tư sắp hết -->
-    <a
-      class="card number"
-      [class.number--danger]="lowSupplyCount()! > 0"
-      routerLink="/warehouse/stock"
-    >
+    <a class="number" [class.number--warning]="lowSupplyCount()! > 0" routerLink="/warehouse/stock">
       <strong>
         {{ lowSupplyCount() }}
       </strong>
@@ -49,19 +65,22 @@
 
 <!-- Mỗi đồi một dòng -->
 <section class="card hills">
-  <h2>
+  <h2 class="card-title">
+    <span class="tile">
+      <app-icon name="farm" />
+    </span>
     {{ text.hills }}
   </h2>
   <ul class="list">
     @for (hill of rows(); track hill.id) {
-      <!-- Một đồi: chấm màu, tên, ai đang làm gì, tình trạng -->
+      <!-- Một đồi: vạch màu, tên, ai đang làm gì, nhãn tình trạng -->
       <li>
         <a
-          class="hill"
+          class="strip hill"
+          [class]="'strip--' + hill.status"
           [routerLink]="canOpenHill() ? '/farm/plots/get-list' : null"
           [queryParams]="{ hillId: hill.id }"
         >
-          <span class="dot" [class]="'dot--' + hill.status" aria-hidden="true"></span>
           <span class="hill__text">
             <strong>
               {{ hill.name }}
@@ -72,7 +91,7 @@
               </span>
             }
           </span>
-          <span class="hint hill__status">
+          <span class="badge" [class]="badges[hill.status]">
             {{ hill.statusText }}
           </span>
         </a>
@@ -84,7 +103,10 @@
 @if (suggestions().length > 0) {
   <!-- Việc nên làm theo Cẩm nang, mỗi đồi một việc -->
   <section class="card suggestions">
-    <h2>
+    <h2 class="card-title">
+      <span class="tile">
+        <app-icon name="guide" />
+      </span>
       {{ text.suggestions }}
     </h2>
     <ul class="list">

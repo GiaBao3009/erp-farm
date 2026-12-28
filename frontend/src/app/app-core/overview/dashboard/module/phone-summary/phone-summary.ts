@@ -1,24 +1,35 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { QuantityPipe } from '~/shared/quantity-pipe';
+import { longDate } from '~/shared/vn-time';
 import { skyText } from '~/shared/weather/sky-text';
 import { Forecast } from '~/shared/weather/weather.type';
 
-import { HillView, Job, Suggestion } from '../../dashboard.type';
+import { HillStatus, HillView, Job, Suggestion } from '../../dashboard.type';
+
+// Màu nhãn tình trạng của đồi
+const BADGES: Record<HillStatus, string> = {
+  late: 'badge--danger',
+  today: 'badge--working',
+  onTime: 'badge--success',
+  idle: 'badge--neutral',
+  forest: 'badge--neutral',
+};
 
 // Đầu trang Tổng quan trên điện thoại: thời tiết, 3 con số, mỗi đồi một dòng.
 // Máy tính và máy tính bảng không hiện khối này.
 @Component({
-  imports: [DecimalPipe, Icon, QuantityPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, Icon, QuantityPipe, RouterLink],
   selector: 'app-dashboard-phone-summary',
   styleUrl: './phone-summary.scss',
   templateUrl: './phone-summary.html',
 })
 export class PhoneSummary {
+  readonly date = input.required<string>();
   readonly hills = input.required<HillView[]>();
   readonly jobs = input.required<Job[]>();
   readonly forecast = input.required<Forecast | null | undefined>();
@@ -33,6 +44,8 @@ export class PhoneSummary {
   readonly canAssign = input.required<boolean>();
 
   protected readonly text = VI.overview.phone;
+  protected readonly badges = BADGES;
+  protected readonly dateText = computed(() => longDate(this.date()));
   protected readonly sky = computed(() => {
     const forecast = this.forecast();
     return forecast ? skyText(forecast.now.symbol) : '';

@@ -1,0 +1,20 @@
+<!-- Nút chụp, ô chọn file nằm phủ lên -->
+<label class="button picker" [class.button--primary]="isPrimary()">
+  <app-icon name="camera" />
+  {{ isReading() ? text.reading : label() }}
+  <input
+    #file
+    class="picker__file"
+    type="file"
+    accept="image/*"
+    [disabled]="isReading()"
+    (change)="read(file)"
+  />
+</label>
+
+<!-- Không đọc được ảnh vừa chọn -->
+@if (error(); as message) {
+  <p class="error" role="alert">
+    {{ message }}
+  </p>
+}

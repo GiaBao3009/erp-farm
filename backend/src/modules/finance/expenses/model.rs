@@ -41,4 +41,8 @@ pub struct ExpenseSummary {
     pub supplies: BoughtTotal,
     pub other_amount: Decimal,
     pub other_count: i64,
+    /// Kỳ liền trước: tháng trước, năm trước, ngày trước
+    pub previous_total: Option<Decimal>,
+    /// Tăng giảm so với kỳ trước, phần trăm làm tròn. Trống khi kỳ trước không chi gì
+    pub change_percent: Option<Decimal>,
 }
