@@ -3,7 +3,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Assignment, Attendance, Coworker, PlotOption, RecentTask, TimeInput, Worker, WorkerInput, WorkerOption,
+    Assignment, Attendance, Coworker, PlotOption, RecentTask, TimeInput, Worker, WorkerInput,
+    WorkerOption,
 };
 use crate::modules::{
     farm::farm_logs::model::FarmLogKind, labor::work_orders::model::WorkOrderStatus,

@@ -1,7 +1,7 @@
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{IncidentRow, IncidentSnapshot, PlotOption};
+use super::model::{IncidentRow, IncidentSnapshot, OpenIncident, PlotOption};
 use crate::shared::photo::Photo;
 
 /// Chưa xử lý đứng trước, rồi tới mới nhất.
@@ -117,4 +117,20 @@ pub async fn delete(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {
         .execute(db)
         .await?;
     Ok(())
+}
+
+pub async fn list_open(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<OpenIncident>> {
+    sqlx::query_as!(
+        OpenIncident,
+        r#"SELECT i.id, i.description, h.name AS "hill_name?"
+           FROM incidents i
+           LEFT JOIN plots p ON p.id = i.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
+           WHERE i.resolved_at IS NULL
+           ORDER BY i.created_at DESC, i.id DESC
+           LIMIT $1"#,
+        limit
+    )
+    .fetch_all(db)
+    .await
 }

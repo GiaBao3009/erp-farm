@@ -1,0 +1,63 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ text.add }}
+</h1>
+
+<!-- Nói AI điền sẵn: nhắc xem lại, cho thấy AI nghe được gì -->
+@if (draft; as draft) {
+  <p class="notice" role="status">{{ aiText.prefilled }} {{ aiText.heard }}: “{{ draft.heard }}”</p>
+}
+
+<form class="card form" [formRoot]="incidentForm">
+  <!-- Chuyện gì xảy ra -->
+  <label class="field">
+    {{ text.description }}
+    <textarea
+      rows="4"
+      [placeholder]="text.descriptionExample"
+      [formField]="incidentForm.description"
+    ></textarea>
+    <app-field-error [field]="incidentForm.description" />
+  </label>
+
+  <!-- Đồi nào -->
+  <label class="field">
+    {{ text.plot }}
+    <select [formField]="incidentForm.plotId">
+      <option value="">
+        {{ text.wholeFarm }}
+      </option>
+      @for (plot of plotOptions(); track plot.id) {
+        <option [value]="plot.id">{{ plot.hillName }}</option>
+      }
+    </select>
+  </label>
+
+  <!-- Ảnh hiện trường -->
+  <div class="photo">
+    @if (photoUrl(); as url) {
+      <img [src]="url" [alt]="text.photoAlt" />
+    }
+    <app-photo-picker [label]="text.takePhoto" (picked)="photo.set($event)" />
+    @if (photo()) {
+      <button class="button" type="button" (click)="photo.set(null)">
+        {{ photoText.remove }}
+      </button>
+    }
+  </div>
+
+  <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+  @if (serverError(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  }
+  <div class="actions">
+    <a class="button" routerLink="../get-list">
+      {{ common.back }}
+    </a>
+    <button class="button button--primary" type="submit" [disabled]="incidentForm().submitting()">
+      {{ common.save }}
+    </button>
+  </div>
+</form>

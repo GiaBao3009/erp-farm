@@ -1,0 +1,77 @@
+.filter {
+  margin-bottom: 1rem;
+}
+
+.incidents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+// Viền trái cho biết tình trạng, luôn đi kèm nút và chữ
+.incident {
+  margin: 0;
+  border-left: 0.375rem solid var(--color-map-late);
+}
+
+.incident--resolved {
+  border-left-color: var(--color-done);
+}
+
+.incident__main {
+  display: flex;
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.incident__thumbnail {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 0.75rem;
+    object-fit: cover;
+  }
+}
+
+.incident__text {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-size: var(--text-item);
+    white-space: pre-line;
+  }
+}
+
+.incident__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: var(--text-note);
+}
+
+.incident__photo {
+  --photo-size: 100%;
+
+  min-height: 10rem;
+}
+
+.incident__resolution {
+  display: grid;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-small);
+  background: var(--color-primary-soft);
+  overflow-wrap: anywhere;
+}

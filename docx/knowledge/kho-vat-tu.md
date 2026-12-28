@@ -51,7 +51,10 @@ Mỗi phiếu có `request_id`: mất sóng rồi bấm Lưu lại thì không g
 - Chưa có cách điền giá bù cho phiếu nhập đã ghi. Muốn sửa giá thì hủy phiếu rồi nhập lại.
 - Thuốc có thêm số ngày cách ly (`supplies.quarantine_days`) để nhật ký phun tự điền.
 - Phiếu do Nhật ký canh tác tự tạo thì hủy ở nhật ký, xem `nhat-ky-canh-tac.md`.
+- Thuốc có hoạt chất, trị gì, nhóm IRAC hoặc FRAC. Bảng tra là `moa_ingredients`, xem luật ở `logic.md`. Mỗi vật tư có một ảnh nhỏ (`supplies.photo`).
+- Nút chụp nhãn gọi `/api/ai/assistant/labels`, chưa có khóa AI thì vẫn nhập tay được.
+- Hóa đơn chụp ở Nói AI tạo phiếu nhập qua `stock::service`, xem `noi-ai.md`.
 - Vật tư đã nhập kho thì không đổi đơn vị và không xóa được, chỉ ẩn.
 - Tiền mua của phiếu nhập tự vào Chi phí theo ngày nhập, xem `logic.md`.
-- Chưa có kiểm kê. Kho thực tế lệch với app thì ghi phiếu nhập hoặc xuất kèm ghi chú.
+- Không có kiểm kê (Hy chọn không cần 28/12/2026). Kho thực tế lệch với app thì ghi phiếu nhập hoặc xuất kèm ghi chú.
 - Màn hình Tổng quan lấy danh sách sắp hết qua `stock::service::list_low`, cần quyền xem Kho.

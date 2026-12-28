@@ -9,12 +9,13 @@ const SCREENS = [
   { path: '/warehouse/stock/get-list', link: 'Kho', heading: 'Kho' },
   { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
   { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí' },
+  { path: '/incidents/reports/get-list', link: 'Sự cố', heading: 'Sự cố' },
   { path: '/pests/diagnoses/get-list', link: 'AI Sâu bệnh', heading: 'AI Sâu bệnh' },
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
 ];
 
 // Điện thoại: các mục không có nút dưới đáy, phải vào từ trang Thêm
-const IN_MORE = ['Kho', 'Chi phí', 'AI Sâu bệnh', 'Cài đặt'];
+const IN_MORE = ['Kho', 'Chi phí', 'Sự cố', 'AI Sâu bệnh', 'Cài đặt'];
 
 test.beforeEach(({ page }) => mockSession(page));
 
@@ -82,6 +83,9 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     ...SCREENS.map(({ path }) => path),
     '/weather/forecast/main',
     '/settings/more/main',
+    '/incidents/reports/process',
+    '/ai/assistant/main',
+    '/settings/ai-models/main',
     '/finance/expenses/process',
     '/finance/labor-costs/get-list',
     '/finance/capital/get-list',
@@ -124,6 +128,7 @@ test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng th�
     /Cẩm nang/,
     /Kho/,
     /Chi phí/,
+    /Sự cố/,
     /AI Sâu bệnh/,
     /Thời tiết/,
     /Cài đặt/,

@@ -13,6 +13,7 @@ Khai báo đồi để việc khoán, chi phí, nhật ký gắn vào. Màn hìn
 |---|---|
 | `get-list/` | Các đồi |
 | `process/` | Thêm, sửa, xóa đồi |
+| `trees/` | Sổ cây của một đồi: cây chết, trồng dặm |
 | `module/hill-today/` | Khối Hôm nay của một đồi: ai đang làm gì |
 | `plots.view.ts` | Gom người theo việc cho khối Hôm nay |
 
@@ -21,6 +22,8 @@ Khai báo đồi để việc khoán, chi phí, nhật ký gắn vào. Màn hìn
 `GET /api/farm/plots` trả về đồi kèm lô ngầm. Thêm, sửa, xóa đồi qua `/api/farm/plots/hills`, máy chủ tự tạo, sửa, xóa lô ngầm theo.
 
 `GET /api/farm/plots/today` trả về thợ khoán trong Danh sách ngày hôm nay và nhân sự đã ghi ở từng đồi, không có tiền. Tải lại mỗi phút và khi mở lại app. Người có quyền xem Đồi canh tác thì thấy, không cần quyền Chấm công.
+
+**Sổ cây:** `GET /api/farm/plots/{plotId}/trees`, ghi và xóa qua `/api/farm/plots/tree-changes`. Mỗi lần ghi cập nhật `plots.tree_count` và thêm dòng `tree_changes` trong cùng transaction. Vẫn sửa thẳng số cây trong form đồi được, khi đếm lại cả đồi.
 
 ## 4. Lưu ý cho người sau
 

@@ -3,7 +3,9 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    model::{HillInput, HillWithPlots, PlotsToday},
+    model::{
+        HillInput, HillWithPlots, PlotsToday, TreeBook, TreeChange, TreeChangeInput, TreeChangeKind,
+    },
     repo,
 };
 use crate::{
@@ -101,6 +103,129 @@ pub async fn remove_hill(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(
     repo::delete_hill(&mut *tx, id).await?;
     record(&mut tx, actor, "delete", Some(&before), None).await?;
     tx.commit().await?;
+    Ok(())
+}
+
+pub async fn trees(db: &PgPool, plot_id: Uuid) -> Result<TreeBook, AppError> {
+    let summary = repo::find_tree_summary(db, plot_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    Ok(TreeBook {
+        hill_name: summary.hill_name,
+        tree_count: summary.tree_count,
+        dead_total: summary.dead_total,
+        replanted_total: summary.replanted_total,
+        changes: repo::list_tree_changes(db, plot_id).await?,
+    })
+}
+
+/// Hy chốt 28/12/2026: mỗi đồi ghi số cây đang sống, mỗi lần chết hoặc trồng dặm ghi thêm một dòng.
+pub async fn add_tree_change(
+    db: &PgPool,
+    actor: &CurrentUser,
+    input: TreeChangeInput,
+) -> Result<(), AppError> {
+    // Bước 1: Validate
+    let note = input.note.trim();
+    if note.chars().count() > 500 {
+        return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
+    }
+    if !(1..=100_000).contains(&input.quantity) {
+        return Err(AppError::validation("Số cây phải từ 1 đến 100.000"));
+    }
+    if input.changed_on > repo::today(db).await? {
+        return Err(AppError::validation("Ngày không được sau hôm nay"));
+    }
+
+    // Bước 2: Lưu dòng. Trùng request_id là máy người dùng gửi lại, dòng đã có rồi
+    let mut tx = db.begin().await?;
+    let living = lock_tree_count(&mut tx, input.plot_id).await?;
+    let Some(id) = repo::insert_tree_change(&mut *tx, actor.id, &input, note).await? else {
+        return Ok(());
+    };
+
+    // Bước 3: Cộng trừ số cây đang sống
+    let living = match input.kind {
+        TreeChangeKind::Dead => living - input.quantity,
+        TreeChangeKind::Replanted => living + input.quantity,
+    };
+    if living < 0 {
+        return Err(AppError::validation(
+            "Số cây chết nhiều hơn số cây đang sống của đồi",
+        ));
+    }
+    repo::set_tree_count(&mut *tx, input.plot_id, living).await?;
+
+    // Bước 4: Ghi lịch sử chỉnh sửa
+    let change = find_tree_change(&mut tx, id).await?;
+    record_tree_change(&mut tx, actor, "create", None, Some(&change)).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Xóa dòng ghi sai: trả lại số cây như trước khi ghi.
+pub async fn remove_tree_change(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+) -> Result<(), AppError> {
+    // Bước 1: Khóa đồi trước rồi mới xóa dòng, để hai người cùng xóa không cộng trừ hai lần
+    let mut tx = db.begin().await?;
+    let change = find_tree_change(&mut tx, id).await?;
+    let living = lock_tree_count(&mut tx, change.plot_id).await?;
+    if !repo::delete_tree_change(&mut *tx, id).await? {
+        return Err(AppError::NotFound);
+    }
+
+    // Bước 2: Cộng trừ ngược lại
+    let living = match change.kind {
+        TreeChangeKind::Dead => living + change.quantity,
+        TreeChangeKind::Replanted => living - change.quantity,
+    };
+    if living < 0 {
+        return Err(AppError::Conflict(
+            "Không xóa được: số cây đang sống sẽ nhỏ hơn 0".into(),
+        ));
+    }
+    repo::set_tree_count(&mut *tx, change.plot_id, living).await?;
+    record_tree_change(&mut tx, actor, "delete", Some(&change), None).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Khóa số cây đang sống của đồi. Chưa ghi số cây thì chưa cộng trừ được.
+async fn lock_tree_count(connection: &mut PgConnection, plot_id: Uuid) -> Result<i32, AppError> {
+    repo::lock_tree_count(connection, plot_id)
+        .await?
+        .ok_or(AppError::NotFound)?
+        .ok_or_else(|| AppError::validation("Đồi chưa có số cây. Hãy sửa đồi và ghi số cây trước"))
+}
+
+async fn find_tree_change(connection: &mut PgConnection, id: Uuid) -> Result<TreeChange, AppError> {
+    repo::find_tree_change(connection, id)
+        .await?
+        .ok_or(AppError::NotFound)
+}
+
+async fn record_tree_change(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    before: Option<&TreeChange>,
+    after: Option<&TreeChange>,
+) -> Result<(), AppError> {
+    let Some(saved) = after.or(before) else {
+        return Ok(());
+    };
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "tree_changes",
+        entity_id: saved.id,
+        before: before.map(audit::snapshot).transpose()?.flatten(),
+        after: after.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
     Ok(())
 }
 

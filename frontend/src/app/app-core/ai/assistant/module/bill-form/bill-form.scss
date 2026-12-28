@@ -1,0 +1,36 @@
+.item {
+  legend {
+    overflow-wrap: anywhere;
+  }
+}
+
+.item__targets {
+  clear: both;
+  margin: 0;
+}
+
+// Tên bên trái, số tiền to bên phải
+.totals {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
+  dt {
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}

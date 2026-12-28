@@ -1,0 +1,165 @@
+<!-- Tiêu đề, nút quay lại -->
+<header class="page-header">
+  <h1>{{ text.title }} {{ book()?.hillName }}</h1>
+  <a class="button" routerLink="/farm/plots/get-list">
+    {{ common.back }}
+  </a>
+</header>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (book(); as book) {
+  <!-- Số cây đang sống, tổng đã chết và đã trồng dặm -->
+  <section class="card">
+    <p class="card-title">
+      <span class="tile" aria-hidden="true">
+        <app-icon name="farm" />
+      </span>
+      {{ text.living }}
+    </p>
+    <p class="living">
+      {{ book.treeCount ?? text.unknown }}
+    </p>
+    <dl class="totals">
+      <div class="totals__item totals__item--dead">
+        <dt>{{ text.kinds.dead }}</dt>
+        <dd>{{ book.deadTotal }}</dd>
+      </div>
+      <div class="totals__item">
+        <dt>{{ text.kinds.replanted }}</dt>
+        <dd>{{ book.replantedTotal }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (book.treeCount === null) {
+    <!-- Chưa có số cây ban đầu thì chưa cộng trừ được -->
+    <p class="notice">
+      {{ text.needCount }}
+    </p>
+  } @else if (canCreate()) {
+    <!-- Ghi thêm một dòng -->
+    <form class="card form" [formRoot]="treeForm">
+      <!-- Chết hay trồng dặm -->
+      <div class="chips" role="group" [attr.aria-label]="text.kind">
+        @for (kind of kinds; track kind) {
+          <button
+            class="chip"
+            type="button"
+            [attr.aria-pressed]="treeForm.kind().value() === kind"
+            (click)="treeForm.kind().value.set(kind)"
+          >
+            {{ text.kinds[kind] }}
+          </button>
+        }
+      </div>
+
+      <!-- Bao nhiêu cây, ngày nào -->
+      <div class="field-row">
+        <label class="field">
+          {{ text.quantity }}
+          <input type="number" inputmode="numeric" [formField]="treeForm.quantity" />
+          <app-field-error [field]="treeForm.quantity" />
+        </label>
+        <label class="field">
+          {{ text.changedOn }}
+          <input type="date" [formField]="treeForm.changedOn" />
+          <app-field-error [field]="treeForm.changedOn" />
+        </label>
+      </div>
+
+      <!-- Vì sao -->
+      <label class="field">
+        {{ text.note }}
+        <input
+          type="text"
+          autocomplete="off"
+          [placeholder]="text.noteExample"
+          [formField]="treeForm.note"
+        />
+      </label>
+
+      @if (serverError(); as message) {
+        <p class="error" role="alert">
+          {{ message }}
+        </p>
+      }
+      <button class="button button--primary" type="submit" [disabled]="treeForm().submitting()">
+        {{ common.save }}
+      </button>
+    </form>
+  }
+
+  <!-- Lỗi khi xóa -->
+  @if (actionError(); as message) {
+    <p class="notice" role="alert">
+      {{ message }}
+    </p>
+  }
+
+  <!-- Các lần đã ghi, mới nhất đứng trước -->
+  @if (book.changes.length > 0) {
+    <section class="card">
+      <h2>
+        {{ text.history }}
+      </h2>
+      <ul class="list changes">
+        @for (change of book.changes; track change.id) {
+          <!-- Một lần: đỏ là chết, xanh là trồng dặm -->
+          <li class="strip change" [class.change--dead]="change.kind === 'dead'">
+            <div class="change__text">
+              <strong>
+                {{ text.kinds[change.kind] }}
+              </strong>
+              <span class="hint">
+                {{ change.changedOn | date: 'dd/MM/yyyy' }} · {{ change.createdByName }}
+              </span>
+              @if (change.note) {
+                <span>
+                  {{ change.note }}
+                </span>
+              }
+            </div>
+            <strong class="change__quantity">
+              {{ change.kind === 'dead' ? '−' : '+' }}{{ change.quantity }}
+            </strong>
+
+            @if (canDelete()) {
+              @if (confirmingId() === change.id) {
+                <!-- Hỏi lại trước khi xóa -->
+                <div class="actions change__delete">
+                  <button class="button" type="button" (click)="confirmingId.set(undefined)">
+                    {{ common.deleteNo }}
+                  </button>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="isBusy()"
+                    (click)="remove(change.id)"
+                  >
+                    {{ text.confirmDelete }}
+                  </button>
+                </div>
+              } @else {
+                <button
+                  class="button change__open"
+                  type="button"
+                  (click)="confirmingId.set(change.id)"
+                >
+                  {{ common.deleteYes }}
+                </button>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <p>
+    {{ common.loading }}
+  </p>
+}

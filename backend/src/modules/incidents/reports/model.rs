@@ -75,3 +75,13 @@ pub struct IncidentSnapshot {
     pub resolved_at: Option<DateTime<Utc>>,
     pub resolution_note: String,
 }
+
+/// Sự cố chưa xử lý, chỉ phần chữ cho pop-up Thông báo.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenIncident {
+    pub id: Uuid,
+    pub description: String,
+    /// Trống là chung cả vườn
+    pub hill_name: Option<String>,
+}

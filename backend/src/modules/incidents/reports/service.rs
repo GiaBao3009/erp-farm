@@ -4,7 +4,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Incident, IncidentFilter, IncidentInput, IncidentSnapshot, PlotOption, ResolutionInput,
+        Incident, IncidentFilter, IncidentInput, IncidentSnapshot, OpenIncident, PlotOption,
+        ResolutionInput,
     },
     repo,
 };
@@ -152,4 +153,8 @@ async fn record(
     };
     audit::record(connection, entry).await?;
     Ok(())
+}
+
+pub async fn list_open(db: &PgPool, limit: i64) -> Result<Vec<OpenIncident>, AppError> {
+    Ok(repo::list_open(db, limit).await?)
 }

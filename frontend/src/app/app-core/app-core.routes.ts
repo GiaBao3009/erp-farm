@@ -42,6 +42,16 @@ export const appCoreRoutes: Routes = [
     loadChildren: () => import('./pests/pests.routes').then((m) => m.pestsRoutes),
   },
   {
+    path: 'incidents',
+    title: `${VI.incidents.title} | ${VI.appName}`,
+    loadChildren: () => import('./incidents/incidents.routes').then((m) => m.incidentsRoutes),
+  },
+  {
+    path: 'ai',
+    title: `${VI.assistant.title} | ${VI.appName}`,
+    loadChildren: () => import('./ai/ai.routes').then((m) => m.aiRoutes),
+  },
+  {
     path: 'settings',
     title: `${VI.settings.title} | ${VI.appName}`,
     loadChildren: () => import('./settings/settings.routes').then((m) => m.settingsRoutes),

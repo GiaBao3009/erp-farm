@@ -1,7 +1,8 @@
+use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{Hill, HillInput, Plot};
+use super::model::{Hill, HillInput, Plot, TreeChange, TreeChangeInput, TreeChangeKind};
 
 /// Tên lô ngầm của mỗi đồi, không hiện trên màn hình.
 const PLOT_NAME: &str = "Lô 1";
@@ -131,4 +132,136 @@ pub async fn delete_plots(db: impl PgExecutor<'_>, hill_id: Uuid) -> sqlx::Resul
         .execute(db)
         .await?;
     Ok(())
+}
+
+/// Ngày hôm nay theo giờ Việt Nam.
+pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
+    sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS "today!""#)
+        .fetch_one(db)
+        .await
+}
+
+pub struct TreeSummary {
+    pub hill_name: String,
+    pub tree_count: Option<i32>,
+    pub dead_total: i64,
+    pub replanted_total: i64,
+}
+
+pub async fn find_tree_summary(
+    db: impl PgExecutor<'_>,
+    plot_id: Uuid,
+) -> sqlx::Result<Option<TreeSummary>> {
+    sqlx::query_as!(
+        TreeSummary,
+        r#"SELECT h.name AS hill_name, p.tree_count,
+                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS "dead_total!",
+                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'replanted'), 0)
+                      AS "replanted_total!"
+           FROM plots p
+           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN tree_changes c ON c.plot_id = p.id
+           WHERE p.id = $1
+           GROUP BY h.name, p.tree_count"#,
+        plot_id
+    )
+    .fetch_optional(db)
+    .await
+}
+
+pub async fn list_tree_changes(
+    db: impl PgExecutor<'_>,
+    plot_id: Uuid,
+) -> sqlx::Result<Vec<TreeChange>> {
+    sqlx::query_as!(
+        TreeChange,
+        r#"SELECT c.id, c.plot_id, c.kind AS "kind: TreeChangeKind", c.quantity, c.changed_on,
+                  c.note, u.full_name AS created_by_name
+           FROM tree_changes c
+           JOIN users u ON u.id = c.created_by
+           WHERE c.plot_id = $1
+           ORDER BY c.changed_on DESC, c.id DESC
+           LIMIT 200"#,
+        plot_id
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn find_tree_change(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+) -> sqlx::Result<Option<TreeChange>> {
+    sqlx::query_as!(
+        TreeChange,
+        r#"SELECT c.id, c.plot_id, c.kind AS "kind: TreeChangeKind", c.quantity, c.changed_on,
+                  c.note, u.full_name AS created_by_name
+           FROM tree_changes c
+           JOIN users u ON u.id = c.created_by
+           WHERE c.id = $1"#,
+        id
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// `None` là không có đồi này, `Some(None)` là đồi chưa ghi số cây.
+pub async fn lock_tree_count(
+    db: impl PgExecutor<'_>,
+    plot_id: Uuid,
+) -> sqlx::Result<Option<Option<i32>>> {
+    sqlx::query_scalar!(
+        "SELECT tree_count FROM plots WHERE id = $1 FOR UPDATE",
+        plot_id
+    )
+    .fetch_optional(db)
+    .await
+}
+
+pub async fn set_tree_count(
+    db: impl PgExecutor<'_>,
+    plot_id: Uuid,
+    tree_count: i32,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE plots SET tree_count = $2, updated_at = now() WHERE id = $1",
+        plot_id,
+        tree_count
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Trả về `None` khi `request_id` đã được ghi trước đó.
+pub async fn insert_tree_change(
+    db: impl PgExecutor<'_>,
+    created_by: Uuid,
+    input: &TreeChangeInput,
+    note: &str,
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar!(
+        "INSERT INTO tree_changes
+             (request_id, plot_id, kind, quantity, changed_on, note, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (request_id) DO NOTHING
+         RETURNING id",
+        input.request_id,
+        input.plot_id,
+        input.kind as TreeChangeKind,
+        input.quantity,
+        input.changed_on,
+        note,
+        created_by
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// `false` là dòng đã bị xóa trước đó.
+pub async fn delete_tree_change(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<bool> {
+    let result = sqlx::query!("DELETE FROM tree_changes WHERE id = $1", id)
+        .execute(db)
+        .await?;
+    Ok(result.rows_affected() > 0)
 }

@@ -261,3 +261,83 @@ test('điện thoại: mở app là thấy thời tiết, 3 con số và từng 
   await summary.locator('.hill').nth(1).click();
   await expect(page).toHaveURL('/farm/plots/get-list?hillId=hill-2');
 });
+
+test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', async ({ page }) => {
+  await mockSession(page);
+  await page.route('**/api/overview/dashboard', (route) =>
+    route.fulfill({
+      json: {
+        ...EMPTY_DASHBOARD,
+        labor: { ...EMPTY_DASHBOARD.labor, today: TODAY },
+        openIncidents: [{ id: 'incident-1', description: 'Ống tưới vỡ', hillName: null }],
+        quarantines: [{ hillName: 'Đồi 3', until: '2026-12-30' }],
+        lowSupplies: [
+          { id: 's1', name: 'Lân đỏ', unit: 'kg', quantity: '1.500', minQuantity: '10.000' },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/overview/dashboard/history', (route) =>
+    route.fulfill({
+      json: {
+        date: '2026-12-27',
+        recent: [
+          { kind: 'watering', hillName: 'Đồi 1', doneOn: '2026-12-27', count30Days: 8 },
+          { kind: 'spraying', hillName: 'Đồi 3', doneOn: '2026-12-22', count30Days: 2 },
+        ],
+        timeline: [
+          { id: 'l1', kind: 'watering', hillName: 'Đồi 1', doneOn: '2026-12-27', note: '' },
+          {
+            id: 'l2',
+            kind: 'spraying',
+            hillName: 'Đồi 3',
+            doneOn: '2026-12-22',
+            note: 'Phun rầy',
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto(SCREEN);
+
+  // Thông báo: việc trễ đứng đầu, bấm vào thì sang đúng menu
+  const top = page.getByRole('navigation', { name: 'Thông báo, lịch sử, cài đặt' }).first();
+  await expect(top.getByRole('button', { name: 'Thông báo' })).toContainText('5');
+  await top.getByRole('button', { name: 'Thông báo' }).click();
+  const popup = page.getByRole('dialog', { name: 'Thông báo' });
+  await expect(popup.getByRole('listitem')).toHaveText([
+    /Cắt cỏ, Đồi 1.*Trễ 2 ngày/,
+    /Ống tưới vỡ.*Cả vườn/,
+    /Tưới nước, Đồi 2.*Hết hạn hôm nay/,
+    /Đồi 3: Đang cách ly thuốc.*30\/12/,
+    /Lân đỏ.*còn 1,5 kg/,
+  ]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Lịch sử: việc gần nhất theo loại, rồi dòng thời gian theo ngày
+  await popup.getByRole('button', { name: 'Lịch sử' }).click();
+  const history = page.getByRole('dialog', { name: 'Lịch sử' });
+  await expect(history.getByRole('listitem')).toHaveText([
+    /Tưới.*Đồi 1 · 8 lần\/30 ngày.*Hôm nay/,
+    /Phun thuốc.*Đồi 3 · 2 lần\/30 ngày.*5 ngày trước/,
+  ]);
+  await history.getByRole('button', { name: 'Dòng thời gian' }).click();
+  await expect(history.getByRole('heading', { level: 3 })).toHaveText([
+    'CN 27/12 · Hôm nay',
+    'T3 22/12 · 5 ngày trước',
+  ]);
+  await expect(history).toContainText('Phun rầy');
+  expect(await horizontalOverflow(page)).toBe(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Cài đặt, rồi đóng và mở lại
+  await history.getByRole('button', { name: 'Cài đặt' }).click();
+  const settings = page.getByRole('dialog', { name: 'Cài đặt' });
+  await expect(settings.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await settings.getByRole('button', { name: 'Đóng' }).click();
+  await expect(settings).toBeHidden();
+  await top.getByRole('button', { name: 'Cài đặt' }).click();
+  await settings.getByRole('link', { name: 'Tất cả cài đặt' }).click();
+  await expect(page).toHaveURL('/settings/menu/main');
+});

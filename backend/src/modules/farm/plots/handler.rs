@@ -6,7 +6,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{HillInput, HillWithPlots, PlotsToday},
+    model::{HillInput, HillWithPlots, PlotsToday, TreeBook, TreeChangeInput},
     service,
 };
 use crate::{auth::model::CurrentUser, error::AppError, shared::json::AppJson, state::AppState};
@@ -45,5 +45,30 @@ pub async fn remove_hill(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
     service::remove_hill(&state.db, &actor, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn trees(
+    State(state): State<AppState>,
+    Path(plot_id): Path<Uuid>,
+) -> Result<Json<TreeBook>, AppError> {
+    Ok(Json(service::trees(&state.db, plot_id).await?))
+}
+
+pub async fn add_tree_change(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    AppJson(input): AppJson<TreeChangeInput>,
+) -> Result<StatusCode, AppError> {
+    service::add_tree_change(&state.db, &actor, input).await?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn remove_tree_change(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, AppError> {
+    service::remove_tree_change(&state.db, &actor, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

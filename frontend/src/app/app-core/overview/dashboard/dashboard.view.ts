@@ -1,6 +1,17 @@
-import { daysBetween } from '~/shared/vn-time';
+import { VI } from '~/shared/i18n/vi';
+import { formatQuantity } from '~/shared/quantity-pipe';
+import { daysBetween, shortDate } from '~/shared/vn-time';
 
-import { DayWork, HillStatus, HillSummary, HillView, Job, JobDue } from './dashboard.type';
+import {
+  Dashboard,
+  DayWork,
+  HillStatus,
+  HillSummary,
+  HillView,
+  Job,
+  JobDue,
+  Notice,
+} from './dashboard.type';
 
 // Gom việc chưa xong của từng người thành từng việc, hạn gần nhất lên đầu
 export function groupJobs(items: readonly DayWork[], today: string): Job[] {
@@ -42,4 +53,54 @@ export function hillViews(hills: readonly HillSummary[], jobs: readonly Job[]): 
     else if (own.length > 0) [status, jobCount] = ['onTime', own.length];
     return { id, name, mapNumber, status, jobCount };
   });
+}
+
+// Những gì cần chú ý, gấp nhất đứng đầu: việc trễ, sự cố, hạn hôm nay, cách ly, vật tư sắp hết
+export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): Notice[] {
+  if (!data) return [];
+  const text = VI.overview.topMenu;
+  const jobNotice = (job: Job): Notice => ({
+    id: `job-${job.key}`,
+    icon: 'labor',
+    tone: job.due === 'late' ? 'danger' : 'warning',
+    title: `${job.taskName}, ${job.hillName}`,
+    note: job.due === 'late' ? text.late.replace('{days}', String(job.days)) : text.today,
+    link: '/labor/attendance/get-list',
+  });
+  return [
+    ...jobs.filter((job) => job.due === 'late').map(jobNotice),
+    ...(data.openIncidents ?? []).map((incident): Notice => ({
+      id: `incident-${incident.id}`,
+      icon: 'alert',
+      tone: 'danger',
+      title: incident.description,
+      note: `${VI.incidents.title} · ${incident.hillName ?? text.wholeFarm}`,
+      link: '/incidents/reports/get-list',
+    })),
+    ...jobs.filter((job) => job.due === 'today').map(jobNotice),
+    ...(data.quarantines ?? []).map((item): Notice => ({
+      id: `quarantine-${item.hillName}`,
+      icon: 'spray',
+      tone: 'info',
+      title: `${item.hillName}: ${text.quarantine}`,
+      note: text.quarantineUntil.replace('{date}', shortDate(item.until)),
+      link: '/farm/farm-logs/get-list',
+    })),
+    ...(data.lowSupplies ?? []).map((supply): Notice => ({
+      id: `supply-${supply.id}`,
+      icon: 'stock',
+      tone: 'warning',
+      title: supply.name,
+      note: text.low.replace('{quantity}', `${formatQuantity(supply.quantity)} ${supply.unit}`),
+      link: '/warehouse/stock/get-list',
+    })),
+  ];
+}
+
+// "Hôm nay", "Hôm qua", "5 ngày trước"
+export function agoText(date: string, today: string): string {
+  const text = VI.overview.topMenu.ago;
+  const days = daysBetween(date, today);
+  if (days <= 0) return text.today;
+  return days === 1 ? text.yesterday : text.days.replace('{days}', String(days));
 }

@@ -29,6 +29,12 @@ const MANAGEMENT_LINKS: readonly ManagementLink[] = [
     link: '/settings/permission-groups',
     title: VI.permissionGroups.title,
   },
+  {
+    icon: 'ai',
+    screenCode: 'settings.ai-models',
+    link: '/settings/ai-models',
+    title: VI.aiModels.title,
+  },
 ];
 
 @Component({

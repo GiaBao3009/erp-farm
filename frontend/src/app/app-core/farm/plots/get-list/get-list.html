@@ -47,33 +47,49 @@
               {{ hill.name }}
             }
           </h2>
-        </header>
-
-        <!-- Diện tích, số cây, năm trồng: có gì hiện nấy -->
-        <p class="hill__facts hint">
-          @if (hill.areaHa; as area) {
-            <span> {{ area | quantity }} ha </span>
-          } @else {
-            <span>
-              {{ text.areaUnknown }}
-            </span>
-          }
+          <!-- Nhãn chưa canh tác -->
           @for (plot of hill.plots; track plot.id) {
-            @if (plot.treeCount !== null) {
-              <span> {{ plot.treeCount }} {{ text.trees }} </span>
-            }
-            @if (plot.plantingYear; as year) {
-              <span> {{ text.planted }} {{ year }} </span>
-            }
-
-            <!-- Nhãn chưa canh tác -->
             @if (!plot.isActive) {
               <span class="badge badge--neutral">
                 {{ text.notFarmed }}
               </span>
             }
           }
-        </p>
+        </header>
+
+        <!-- Diện tích, số cây, năm trồng. Bấm số cây để mở sổ cây -->
+        <dl class="hill__facts">
+          <div class="fact">
+            <dt>{{ text.areaShort }}</dt>
+            <dd>
+              @if (hill.areaHa; as area) {
+                {{ area | quantity }} ha
+              } @else {
+                {{ text.unknown }}
+              }
+            </dd>
+          </div>
+          @for (plot of hill.plots; track plot.id) {
+            <div class="fact fact--trees">
+              <dt>{{ text.treeCount }}</dt>
+              <dd>
+                <a [routerLink]="['../trees', plot.id]">
+                  @if (plot.treeCount !== null) {
+                    {{ plot.treeCount }} {{ text.trees }}
+                  } @else {
+                    {{ text.unknown }}
+                  }
+                </a>
+              </dd>
+            </div>
+            @if (plot.plantingYear; as year) {
+              <div class="fact">
+                <dt>{{ text.plantingYear }}</dt>
+                <dd>{{ year }}</dd>
+              </div>
+            }
+          }
+        </dl>
 
         <!-- Hôm nay ai đang làm gì ở đồi này -->
         @if (today.hasValue()) {

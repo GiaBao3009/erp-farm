@@ -3,7 +3,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    FarmLogFilter, FarmLogKind, FarmLogRow, LastSpray, PlotOption, SavedLog, UsedSupplyRow,
+    FarmLogFilter, FarmLogKind, FarmLogRow, LastSpray, PlotOption, Quarantine, RecentWork,
+    SavedLog, TimelineWork, UsedSupplyRow,
 };
 use crate::modules::warehouse::stock::model::SupplyUse;
 
@@ -187,5 +188,66 @@ pub async fn cancel(
         cancelled_by
     )
     .fetch_optional(db)
+    .await
+}
+
+/// Mỗi loại việc lấy lần gần nhất. Nhật ký đã hủy thì bỏ qua.
+pub async fn list_recent(
+    db: impl PgExecutor<'_>,
+    today: NaiveDate,
+) -> sqlx::Result<Vec<RecentWork>> {
+    sqlx::query_as!(
+        RecentWork,
+        r#"SELECT w.kind AS "kind!: FarmLogKind", w.hill_name AS "hill_name!",
+                  w.done_on AS "done_on!", w.count_30_days AS "count_30_days!"
+           FROM (
+               SELECT DISTINCT ON (l.kind) l.kind, h.name AS hill_name, l.done_on,
+                      COUNT(*) FILTER (WHERE l.done_on > $1::date - 30)
+                          OVER (PARTITION BY l.kind) AS count_30_days
+               FROM farm_logs l
+               JOIN plots p ON p.id = l.plot_id
+               JOIN hills h ON h.id = p.hill_id
+               WHERE l.cancelled_at IS NULL
+               ORDER BY l.kind, l.done_on DESC, l.id DESC
+           ) w
+           ORDER BY w.done_on DESC, w.kind"#,
+        today
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn list_timeline(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<TimelineWork>> {
+    sqlx::query_as!(
+        TimelineWork,
+        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", h.name AS hill_name, l.done_on, l.note
+           FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id
+           JOIN hills h ON h.id = p.hill_id
+           WHERE l.cancelled_at IS NULL
+           ORDER BY l.done_on DESC, l.id DESC
+           LIMIT $1"#,
+        limit
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn list_quarantines(
+    db: impl PgExecutor<'_>,
+    today: NaiveDate,
+) -> sqlx::Result<Vec<Quarantine>> {
+    sqlx::query_as!(
+        Quarantine,
+        r#"SELECT h.name AS hill_name, MAX(l.done_on + l.quarantine_days) AS "until!"
+           FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id
+           JOIN hills h ON h.id = p.hill_id
+           WHERE l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1
+           GROUP BY h.id
+           ORDER BY h.name"#,
+        today
+    )
+    .fetch_all(db)
     .await
 }

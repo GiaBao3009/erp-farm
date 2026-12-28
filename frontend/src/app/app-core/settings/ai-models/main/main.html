@@ -1,0 +1,73 @@
+<!-- Tiêu đề màn hình -->
+<h1>
+  {{ text.title }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (data(); as data) {
+  <!-- Chưa có khóa thì chỉ cách khai báo -->
+  @if (!data.isEnabled) {
+    <p class="notice">
+      {{ text.noKey }}
+    </p>
+  }
+
+  <!-- Mỗi loại việc một model -->
+  <form class="card form" [formRoot]="modelForm">
+    <p class="hint">
+      {{ text.intro }}
+    </p>
+    @for (task of tasks; track task) {
+      <label class="field">
+        {{ text.tasks[task] }}
+        @if (choices().length > 0) {
+          <select [formField]="modelForm[task]">
+            @for (model of choices(); track model) {
+              <option [value]="model">
+                {{ model }}
+              </option>
+            }
+          </select>
+        } @else {
+          <input
+            type="text"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [formField]="modelForm[task]"
+          />
+        }
+        <app-field-error [field]="modelForm[task]" />
+      </label>
+    }
+
+    <!-- Lỗi hoặc đã lưu, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    } @else if (isSaved()) {
+      <p class="hint" role="status">
+        {{ text.saved }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/settings/menu/main">
+        {{ common.back }}
+      </a>
+      @if (canUpdate()) {
+        <button class="button button--primary" type="submit" [disabled]="modelForm().submitting()">
+          {{ common.save }}
+        </button>
+      }
+    </div>
+  </form>
+} @else {
+  <p>
+    {{ common.loading }}
+  </p>
+}

@@ -113,3 +113,60 @@ test('mỗi đồi hiện hôm nay ai đang làm gì', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await horizontalOverflow(page)).toBe(0);
 });
+
+test('sổ cây: ghi cây chết, xóa dòng ghi sai, mất sóng vẫn một mã', async ({ page }) => {
+  const dead = {
+    id: 'change-1',
+    kind: 'dead',
+    quantity: 5,
+    changedOn: '2026-12-20',
+    note: 'Úng nước',
+    createdByName: 'Quản trị',
+  };
+  let isDeleted = false;
+  const plot = { ...PLOT, treeCount: 175 };
+  await page.route('**/api/farm/plots', (route) =>
+    route.fulfill({ json: [{ ...HILL, plots: [plot] }] }),
+  );
+  await page.route('**/api/farm/plots/plot-1/trees', (route) =>
+    route.fulfill({
+      json: {
+        hillName: 'Đồi 1',
+        treeCount: isDeleted ? 180 : 175,
+        deadTotal: isDeleted ? 0 : 5,
+        replantedTotal: 0,
+        changes: isDeleted ? [] : [dead],
+      },
+    }),
+  );
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/farm/plots/tree-changes', (route) => {
+    sent.push(route.request().postDataJSON() as Record<string, unknown>);
+    return sent.length === 1 ? route.abort() : route.fulfill({ status: 201 });
+  });
+  await page.route('**/api/farm/plots/tree-changes/change-1', (route) => {
+    isDeleted = true;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/farm/plots/get-list');
+  await page.getByRole('link', { name: '175 cây' }).click();
+  await expect(page.getByRole('heading', { name: 'Sổ cây Đồi 1' })).toBeVisible();
+  await expect(page.getByText('−5')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Trồng dặm' }).click();
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Không được để trống')).toBeVisible();
+  await page.getByLabel('Bao nhiêu cây').fill('3');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByLabel('Bao nhiêu cây')).toHaveValue('');
+  expect(sent[1]).toMatchObject({ plotId: 'plot-1', kind: 'replanted', quantity: 3 });
+  expect(sent[1]['requestId']).toBe(sent[0]['requestId']);
+
+  await page.getByRole('button', { name: 'Xóa' }).click();
+  await page.getByRole('button', { name: 'Xóa, trả lại số cây' }).click();
+  await expect(page.getByText('180')).toBeVisible();
+});

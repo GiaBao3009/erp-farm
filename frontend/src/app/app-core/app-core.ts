@@ -5,7 +5,7 @@ import { AuthService } from '~/services/auth.service';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 
-import { MENU, MORE_LINK } from './router';
+import { ASSISTANT_LINK, MENU, MORE_LINK } from './router';
 
 @Component({
   imports: [Icon, RouterLink, RouterLinkActive, RouterOutlet],
@@ -19,6 +19,7 @@ export class AppCore {
 
   protected readonly text = VI;
   protected readonly moreLink = MORE_LINK;
+  protected readonly assistantLink = ASSISTANT_LINK;
   protected readonly menu = computed(() =>
     MENU.filter((area) => area.modules.some(({ screenCode }) => this.auth.can(screenCode, 'view'))),
   );
@@ -27,6 +28,14 @@ export class AppCore {
   protected readonly isInMore = computed(() => {
     this.router.lastSuccessfulNavigation();
     return !MENU.some(({ isOnPhone, link }) => isOnPhone && this.router.url.startsWith(`${link}/`));
+  });
+
+  // Nút Nói AI. Điện thoại: chỉ nổi ở trang xem, không che nút Lưu của form
+  protected readonly canAsk = computed(() => this.auth.can('ai.assistant', 'view'));
+  protected readonly isAskFloating = computed(() => {
+    this.router.lastSuccessfulNavigation();
+    const [path] = this.router.url.split('?');
+    return path !== ASSISTANT_LINK && /\/(main|get-list)$/.test(path);
   });
 
   // Các màn hình của mảng đang mở, chỉ hiện khi người dùng xem được từ 2 màn hình

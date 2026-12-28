@@ -25,6 +25,13 @@
     {{ common.back }}
   </a>
 } @else {
+  <!-- Nói AI điền sẵn: nhắc xem lại, cho thấy AI nghe được gì -->
+  @if (draft; as draft) {
+    <p class="notice" role="status">
+      {{ aiText.prefilled }} {{ aiText.heard }}: “{{ draft.heard }}”
+    </p>
+  }
+
   <form class="form" [class.form--wide]="!id()" [formRoot]="taskForm">
     <!-- Máy tính: người làm bên trái, việc bên phải. Sửa một người thì chỉ có khối việc -->
     <div [class.split]="!id()">

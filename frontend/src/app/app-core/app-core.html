@@ -46,6 +46,20 @@
     </a>
   </nav>
 
+  <!-- Nút Nói AI. Máy tính: trên mục Cài đặt. Điện thoại: nổi trên menu, góc phải -->
+  @if (canAsk()) {
+    <a
+      class="ask"
+      [class.not-phone]="!isAskFloating()"
+      [routerLink]="assistantLink"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon name="microphone" />
+      {{ text.assistant.title }}
+    </a>
+  }
+
   <!-- Máy tính: lối vào Cài đặt và tài khoản. Điện thoại vào từ trang Thêm -->
   <a
     class="settings-link not-phone"

@@ -13,6 +13,8 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 |---|---|
 | `dashboard/main/` | Màn hình. Giữ đồi đang chọn |
 | `dashboard/dashboard.view.ts` | Gom việc, xét tình trạng của đồi |
+| `dashboard/module/phone-summary/` | Phần đầu trang trên điện thoại: ngày, thời tiết, 3 con số, mỗi đồi một dòng, việc nên làm |
+| `dashboard/module/top-menu/` | Cụm 3 nút góc trên và pop-up Thông báo, Lịch sử, Cài đặt |
 | `dashboard/module/farm-map/` | Bản đồ. `farm-shapes.ts` là ranh 5 đồi |
 | `dashboard/module/*` | Thẻ số, vòng tròn người, danh sách việc, vật tư sắp hết, tiền khoán |
 | `shared/weather/` | Lấy và hiện thời tiết, dùng chung cho Tổng quan và Thời tiết |
@@ -23,6 +25,8 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 ## 3. Luồng hoạt động
 
 **Data flow:** `GET /api/overview/dashboard` trả đồi, danh sách ngày hôm nay, số việc khoán chờ xử lý, vật tư sắp hết (`lowSupplies`, chỉ hiện khối này khi có). `GET /api/weather/forecast` trả dự báo, hoặc `null` khi chưa có tọa độ.
+
+**Pop-up góc trên** (Hy yêu cầu 28/12/2026): thông báo gom từ chính API Tổng quan (`openIncidents`, `quarantines`, `lowSupplies`, việc) bằng `listNotices`. Lịch sử chỉ tải khi mở, qua `GET /api/overview/dashboard/history`.
 
 **UI flow:** bấm một đồi thì vòng tròn người và danh sách việc chỉ còn của đồi đó, bấm lại hoặc bấm "Xem cả vườn" để quay về. Dưới bản đồ hiện hai nút: "Đồi canh tác" mở `/farm/plots/get-list?hillId=...` chỉ xem đồi đó, "Giao việc" mở `/labor/attendance/process?hillId=...` chọn sẵn lô nếu đồi chỉ có một lô đang dùng. Đồi chưa canh tác không có nút Giao việc. Thẻ số luôn tính cả vườn.
 
@@ -41,6 +45,7 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 ## 4. Lưu ý cho người sau
 
 - Hy đã cho bỏ biểu đồ số người mỗi ngày, khối Nhật ký canh tác và nút Thêm người khỏi Tổng quan (28/12/2026), đừng thêm lại.
+- Hy không cần âm lịch, tiết khí, và chọn nền sáng (28/12/2026).
 - **Nút Chỉ đường** nằm đè góc trên bên phải bản đồ, mở Apple Maps bằng [Maps URL](https://developer.apple.com/documentation/mapkit/unified-map-urls), không cần khóa API. Hy chọn Apple thay Google ngày 28/12/2026 vì ảnh vệ tinh Google ở vườn chưa cập nhật. Tọa độ lấy từ `FARM_LATITUDE`, `FARM_LONGITUDE` qua API Tổng quan (`location`), trống thì ẩn nút. Ai có quyền xem Tổng quan đều thấy vị trí vườn.
 - **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
 - Bắt buộc ghi nguồn MET Norway (CC BY 4.0).

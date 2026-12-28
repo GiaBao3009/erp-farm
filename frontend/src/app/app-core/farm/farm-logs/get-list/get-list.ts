@@ -6,24 +6,13 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
-import { FarmLogKind } from '~/shared/farm-work';
 import { VI } from '~/shared/i18n/vi';
-import { Icon, IconName } from '~/shared/icon/icon';
+import { Icon } from '~/shared/icon/icon';
+import { WORK_ICONS } from '~/shared/icon/work-icons';
 import { QuantityPipe } from '~/shared/quantity-pipe';
 
 import { FarmLogsService } from '../farm-logs.service';
 import { FarmLog } from '../farm-logs.type';
-
-// Mỗi loại việc một biểu tượng, màu nền đặt trong get-list.scss
-const KIND_ICONS: Record<FarmLogKind, IconName> = {
-  fertilizing: 'farm',
-  spraying: 'spray',
-  watering: 'water',
-  pruning: 'cut',
-  mowing: 'cut',
-  flower_treatment: 'spray',
-  other: 'labor',
-};
 
 // Nhật ký canh tác, mới nhất đứng trước
 @Component({
@@ -38,7 +27,7 @@ export class GetList {
 
   protected readonly text = VI.farmLogs;
   protected readonly common = VI.common;
-  protected readonly icons = KIND_ICONS;
+  protected readonly icons = WORK_ICONS;
 
   // Xem riêng một đồi. Đổi đồi thì về trang 1
   protected readonly plotId = signal('');

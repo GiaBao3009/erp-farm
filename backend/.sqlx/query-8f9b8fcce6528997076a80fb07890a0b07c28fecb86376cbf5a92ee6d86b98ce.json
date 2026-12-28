@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.kind AS \"kind!: FarmLogKind\", w.hill_name AS \"hill_name!\",\n                  w.done_on AS \"done_on!\", w.count_30_days AS \"count_30_days!\"\n           FROM (\n               SELECT DISTINCT ON (l.kind) l.kind, h.name AS hill_name, l.done_on,\n                      COUNT(*) FILTER (WHERE l.done_on > $1::date - 30)\n                          OVER (PARTITION BY l.kind) AS count_30_days\n               FROM farm_logs l\n               JOIN plots p ON p.id = l.plot_id\n               JOIN hills h ON h.id = p.hill_id\n               WHERE l.cancelled_at IS NULL\n               ORDER BY l.kind, l.done_on DESC, l.id DESC\n           ) w\n           ORDER BY w.done_on DESC, w.kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hill_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "done_on!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "done_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "count_30_days!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "8f9b8fcce6528997076a80fb07890a0b07c28fecb86376cbf5a92ee6d86b98ce"
+}

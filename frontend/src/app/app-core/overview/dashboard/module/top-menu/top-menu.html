@@ -1,0 +1,241 @@
+<!-- Cụm nút góc trên -->
+<nav class="top" [attr.aria-label]="text.label">
+  @for (item of tabs(); track item) {
+    <button
+      class="top__button"
+      type="button"
+      aria-haspopup="dialog"
+      [attr.aria-label]="
+        item === 'notices' && notices().length > 0
+          ? text.tabs[item] + ' ' + notices().length
+          : text.tabs[item]
+      "
+      (click)="open(item)"
+    >
+      <app-icon [name]="tabIcons[item]" />
+      <!-- Số thông báo -->
+      @if (item === 'notices' && notices().length > 0) {
+        <span class="top__count">
+          {{ notices().length }}
+        </span>
+      }
+    </button>
+  }
+</nav>
+
+<!-- Pop-up -->
+<dialog
+  #dialog
+  class="popup"
+  aria-labelledby="top-menu-title"
+  (click)="closeOnBackdrop($event)"
+  (close)="tab.set(undefined)"
+>
+  @if (tab(); as current) {
+    <div class="popup__frame">
+      <!-- Tên mục, nút đóng -->
+      <header class="popup__header">
+        <h2 id="top-menu-title">
+          {{ text.tabs[current] }}
+        </h2>
+        <button class="top__button" type="button" [attr.aria-label]="text.close" (click)="close()">
+          <app-icon name="close" />
+        </button>
+      </header>
+
+      <div class="popup__body">
+        @switch (current) {
+          @case ('notices') {
+            <!-- Thông báo: bấm một dòng thì mở đúng menu để xử lý -->
+            <ul class="rows">
+              @for (notice of notices(); track notice.id) {
+                <li>
+                  <a class="row" [routerLink]="notice.link">
+                    <span class="tile" [class]="'tile--' + notice.tone">
+                      <app-icon [name]="notice.icon" />
+                    </span>
+                    <span class="row__text">
+                      <strong>
+                        {{ notice.title }}
+                      </strong>
+                      <span class="hint">
+                        {{ notice.note }}
+                      </span>
+                    </span>
+                    <app-icon name="next" />
+                  </a>
+                </li>
+              } @empty {
+                <!-- Không có gì cần chú ý -->
+                <li class="empty">
+                  <strong>
+                    {{ text.noNotices }}
+                  </strong>
+                  <span class="hint">
+                    {{ text.noNoticesNote }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+
+          @case ('history') {
+            @if (historyError(); as message) {
+              <!-- Không tải được lịch sử -->
+              <p class="notice" role="alert">
+                {{ message }}
+              </p>
+            } @else if (history.isLoading()) {
+              <p>
+                {{ common.loading }}
+              </p>
+            } @else if (days().length === 0) {
+              <p class="empty">
+                {{ text.noHistory }}
+              </p>
+            } @else {
+              <!-- Chọn xem theo loại việc hoặc theo ngày -->
+              <div class="chips views">
+                <button
+                  class="chip chip--small"
+                  type="button"
+                  [attr.aria-pressed]="historyView() === 'recent'"
+                  (click)="historyView.set('recent')"
+                >
+                  {{ text.historyViews.recent }}
+                </button>
+                <button
+                  class="chip chip--small"
+                  type="button"
+                  [attr.aria-pressed]="historyView() === 'timeline'"
+                  (click)="historyView.set('timeline')"
+                >
+                  {{ text.historyViews.timeline }}
+                </button>
+              </div>
+
+              @if (historyView() === 'recent') {
+                <!-- Việc gần nhất: mỗi loại việc một dòng -->
+                <ul class="rows">
+                  @for (work of recent(); track work.kind) {
+                    <li class="row">
+                      <span class="tile" [class]="'tile--' + work.kind">
+                        <app-icon [name]="icons[work.kind]" />
+                      </span>
+                      <span class="row__text">
+                        <strong>
+                          {{ kinds[work.kind] }}
+                        </strong>
+                        <span class="hint"> {{ work.hillName }} · {{ work.countText }} </span>
+                      </span>
+                      <span class="row__ago">
+                        {{ work.ago }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <!-- Dòng thời gian: mỗi ngày một nhóm -->
+                @for (day of days(); track day.date) {
+                  <section class="day">
+                    <h3>
+                      {{ day.name }}
+                    </h3>
+                    <ul class="rows">
+                      @for (work of day.works; track work.id) {
+                        <li class="row">
+                          <span class="tile" [class]="'tile--' + work.kind">
+                            <app-icon [name]="icons[work.kind]" />
+                          </span>
+                          <span class="row__text">
+                            <strong>
+                              {{ work.note || kinds[work.kind] }}
+                            </strong>
+                            <span class="hint">
+                              {{ work.note ? kinds[work.kind] + ' · ' : '' }}{{ work.hillName }}
+                            </span>
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+              }
+              <!-- Xem đủ thì sang Nhật ký -->
+              <a class="button" routerLink="/farm/farm-logs/get-list">
+                {{ text.openLogs }}
+              </a>
+            }
+          }
+
+          @case ('settings') {
+            <!-- Người đang đăng nhập -->
+            <div class="row">
+              <span class="avatar" aria-hidden="true">
+                {{ user()?.fullName | initial }}
+              </span>
+              <span class="row__text">
+                <strong>
+                  {{ user()?.fullName }}
+                </strong>
+                <span class="hint">
+                  {{ user()?.phone }}
+                </span>
+              </span>
+            </div>
+
+            <!-- Lối vào các cài đặt -->
+            <ul class="rows">
+              <li>
+                <a class="row" routerLink="/settings/menu/main">
+                  <span class="tile tile--neutral">
+                    <app-icon name="settings" />
+                  </span>
+                  <strong class="row__text">
+                    {{ text.allSettings }}
+                  </strong>
+                  <app-icon name="next" />
+                </a>
+              </li>
+              <li>
+                <a class="row" routerLink="/change-password">
+                  <span class="tile tile--neutral">
+                    <app-icon name="edit" />
+                  </span>
+                  <strong class="row__text">
+                    {{ settingsText.changePassword }}
+                  </strong>
+                  <app-icon name="next" />
+                </a>
+              </li>
+            </ul>
+
+            <!-- Đăng xuất -->
+            @if (logoutError(); as message) {
+              <p class="notice" role="alert">
+                {{ message }}
+              </p>
+            }
+            <button class="button" type="button" (click)="logout()">
+              {{ settingsText.logout }}
+            </button>
+          }
+        }
+      </div>
+
+      <!-- Thanh chuyển mục dưới đáy pop-up -->
+      <nav class="segmented popup__tabs" [attr.aria-label]="text.label">
+        @for (item of tabs(); track item) {
+          <button
+            class="segmented__item"
+            type="button"
+            [attr.aria-pressed]="item === current"
+            (click)="tab.set(item)"
+          >
+            {{ text.tabs[item] }}
+          </button>
+        }
+      </nav>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.name AS hill_name, MAX(l.done_on + l.quarantine_days) AS \"until!\"\n           FROM farm_logs l\n           JOIN plots p ON p.id = l.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1\n           GROUP BY h.id\n           ORDER BY h.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "until!",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "8eb1a0556ef9035ff23585e5d461e878981131553351730ad1eafd2540d1cc49"
+}

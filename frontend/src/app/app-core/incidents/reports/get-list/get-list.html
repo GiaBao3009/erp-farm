@@ -1,0 +1,205 @@
+<!-- Tiêu đề, nút báo sự cố -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="alert" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Chuyển giữa chưa xử lý và đã xử lý -->
+<div class="segmented filter" role="group" [attr.aria-label]="text.filterLabel">
+  <button
+    class="segmented__item"
+    type="button"
+    [attr.aria-pressed]="!isResolved()"
+    (click)="isResolved.set(false)"
+  >
+    {{ text.open }}
+  </button>
+  <button
+    class="segmented__item"
+    type="button"
+    [attr.aria-pressed]="isResolved()"
+    (click)="isResolved.set(true)"
+  >
+    {{ text.resolved }}
+  </button>
+</div>
+
+<!-- Lỗi khi ghi đã xử lý hoặc xóa -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (incidents.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (items().length === 0 && page() === 1) {
+  <!-- Không có sự cố nào -->
+  <app-empty-state
+    icon="alert"
+    [title]="isResolved() ? text.emptyResolved : text.emptyOpen"
+    [description]="text.emptyDescription"
+  />
+} @else {
+  <!-- Danh sách sự cố, mới nhất đứng trước -->
+  <ul class="list incidents">
+    @for (item of items(); track item.id) {
+      <!-- Một sự cố: vạch đỏ là chưa xử lý, xanh là đã xử lý -->
+      <li class="card incident" [class.incident--resolved]="item.resolvedAt">
+        <div class="incident__main">
+          <!-- Ảnh nhỏ, bấm để xem lớn -->
+          @if (item.thumbnailUrl; as url) {
+            <button
+              class="incident__thumbnail"
+              type="button"
+              [attr.aria-expanded]="openPhotoId() === item.id"
+              [attr.aria-label]="text.openPhoto"
+              (click)="togglePhoto(item.id)"
+            >
+              <img alt="" [src]="url" />
+            </button>
+          } @else {
+            <span class="tile" [class.tile--danger]="!item.resolvedAt" aria-hidden="true">
+              <app-icon name="alert" />
+            </span>
+          }
+
+          <!-- Chuyện gì, ở đâu, ai báo lúc nào -->
+          <div class="incident__text">
+            <strong>
+              {{ item.description }}
+            </strong>
+            <p class="incident__place">
+              <span class="badge badge--info">
+                {{ item.hillName ?? text.wholeFarm }}
+              </span>
+              <span class="hint">
+                {{ item.createdAt | date: 'HH:mm dd/MM/yyyy' : timezone }} ·
+                {{ item.createdByName }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Ảnh lớn -->
+        @if (openPhotoId() === item.id) {
+          <app-photo
+            class="incident__photo"
+            icon="camera"
+            [url]="photoUrl(item.id)"
+            [alt]="text.photoAlt"
+          />
+        }
+
+        <!-- Đã xử lý lúc nào, sửa thế nào -->
+        @if (item.resolvedAt; as resolvedAt) {
+          <p class="incident__resolution">
+            <strong>
+              {{ text.resolvedBy }} {{ item.resolvedByName }},
+              {{ resolvedAt | date: 'dd/MM/yyyy' : timezone }}
+            </strong>
+            {{ item.resolutionNote }}
+          </p>
+        }
+
+        @if (isOpen(item.id, 'resolve')) {
+          <!-- Ghi đã sửa thế nào rồi mới xong -->
+          <label class="field">
+            {{ text.resolutionNote }}
+            <textarea #note rows="2" maxlength="500"></textarea>
+          </label>
+          <div class="actions">
+            <button class="button" type="button" (click)="openAction.set(undefined)">
+              {{ common.back }}
+            </button>
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="isBusy()"
+              (click)="resolve(item.id, note.value)"
+            >
+              {{ text.saveResolution }}
+            </button>
+          </div>
+        } @else if (isOpen(item.id, 'delete')) {
+          <!-- Hỏi lại trước khi xóa -->
+          <p>
+            {{ text.deleteConfirm }}
+          </p>
+          <div class="actions">
+            <button class="button" type="button" (click)="openAction.set(undefined)">
+              {{ common.deleteNo }}
+            </button>
+            <button
+              class="button button--danger"
+              type="button"
+              [disabled]="isBusy()"
+              (click)="remove(item.id)"
+            >
+              {{ common.deleteYes }}
+            </button>
+          </div>
+        } @else if (canUpdate() || canDelete()) {
+          <!-- Nút xóa bên trái, nút xử lý bên phải -->
+          <div class="actions">
+            @if (canDelete()) {
+              <button
+                class="button button--danger"
+                type="button"
+                (click)="openAction.set({ id: item.id, kind: 'delete' })"
+              >
+                {{ common.deleteYes }}
+              </button>
+            }
+            @if (canUpdate()) {
+              @if (item.resolvedAt) {
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="isBusy()"
+                  (click)="reopen(item.id)"
+                >
+                  {{ text.reopen }}
+                </button>
+              } @else {
+                <button
+                  class="button button--primary"
+                  type="button"
+                  (click)="openAction.set({ id: item.id, kind: 'resolve' })"
+                >
+                  {{ text.resolve }}
+                </button>
+              }
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (page() > 1 || hasMore()) {
+    <nav class="actions" [attr.aria-label]="common.paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        {{ common.previousPage }}
+      </button>
+      <button class="button" type="button" [disabled]="!hasMore()" (click)="page.set(page() + 1)">
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

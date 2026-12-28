@@ -1,0 +1,159 @@
+<form class="form" [formRoot]="billForm">
+  <!-- Tiêu đề, ngày mua -->
+  <section class="card">
+    <h2>
+      {{ text.title }}
+    </h2>
+    <label class="field">
+      {{ text.boughtOn }}
+      <input type="date" [formField]="billForm.boughtOn" />
+      <app-field-error [field]="billForm.boughtOn" />
+    </label>
+  </section>
+
+  @for (item of billForm.items; track item.requestId().value()) {
+    <!-- Một dòng hóa đơn -->
+    <fieldset class="card item">
+      <legend>{{ $index + 1 }}. {{ item.name().value() }}</legend>
+
+      <!-- Ghi vào Kho hay Chi phí -->
+      <div class="chips item__targets" role="group" [attr.aria-label]="text.target">
+        @for (target of targets; track target) {
+          <button
+            class="chip"
+            type="button"
+            [attr.aria-pressed]="item.target().value() === target"
+            (click)="item.target().value.set(target)"
+          >
+            {{ text.targets[target] }}
+          </button>
+        }
+      </div>
+
+      <!-- Vật tư trong Kho, chưa có thì tạo mới -->
+      @if (!item.supplyId().hidden()) {
+        <label class="field">
+          {{ text.supply }}
+          <select [formField]="item.supplyId" (change)="useSupply($index)">
+            <option value="">
+              {{ text.newSupply }}
+            </option>
+            @for (supply of supplies(); track supply.id) {
+              <option [value]="supply.id">{{ supply.name }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <!-- Tên hàng và nhóm: vật tư đã có thì không cần -->
+      @if (item.supplyId().hidden() || !item.supplyId().value()) {
+        <div class="field-row">
+          <label class="field">
+            {{ text.name }}
+            <input type="text" autocomplete="off" [formField]="item.name" />
+            <app-field-error [field]="item.name" />
+          </label>
+          @if (!item.category().hidden()) {
+            <label class="field">
+              {{ text.category }}
+              <select [formField]="item.category">
+                @for (category of categories; track category) {
+                  <option [value]="category">{{ categoryNames[category] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              {{ text.unit }}
+              <input type="text" autocomplete="off" [formField]="item.unit" />
+              <app-field-error [field]="item.unit" />
+            </label>
+          }
+        </div>
+      }
+
+      @if (item.quantity().hidden()) {
+        <!-- Vào Chi phí: số tiền -->
+        <label class="field">
+          {{ text.amount }}
+          <input type="text" inputmode="numeric" autocomplete="off" [formField]="item.amount" />
+          <app-field-error [field]="item.amount" />
+        </label>
+      } @else {
+        <!-- Vào Kho: số lượng, đơn giá, đối chiếu thành tiền -->
+        <div class="field-row">
+          <label class="field">
+            {{ text.quantity }} ({{ item.unit().value() }})
+            <input type="text" inputmode="decimal" autocomplete="off" [formField]="item.quantity" />
+            <app-field-error [field]="item.quantity" />
+          </label>
+          <label class="field">
+            {{ text.unitPrice }}
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [formField]="item.unitPrice"
+            />
+            <app-field-error [field]="item.unitPrice" />
+          </label>
+        </div>
+        @if (item.billAmount().value(); as amount) {
+          <p [class]="differs()[$index] ? 'error' : 'hint'">
+            {{ text.amountOnBill }} {{ amount | vnd }}
+            @if (differs()[$index]) {
+              , {{ text.amountDiffers }}
+            }
+          </p>
+        }
+      }
+
+      <button class="button button--danger" type="button" (click)="remove($index)">
+        {{ text.remove }}
+      </button>
+    </fieldset>
+  } @empty {
+    <p class="hint">
+      {{ text.empty }}
+    </p>
+  }
+
+  <!-- Đối chiếu tổng, lưu hoặc bỏ -->
+  <section class="card">
+    <dl class="totals">
+      @if (sum(); as sum) {
+        <div>
+          <dt>{{ text.sum }}</dt>
+          <dd>{{ sum | vnd }}</dd>
+        </div>
+      }
+      @if (bill().total; as total) {
+        <div>
+          <dt>{{ text.total }}</dt>
+          <dd>{{ total | vnd }}</dd>
+        </div>
+      }
+    </dl>
+    @if (totalDiffers()) {
+      <p class="error" role="status">
+        {{ text.totalDiffers }}
+      </p>
+    }
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <button class="button" type="button" (click)="discarded.emit()">
+        {{ text.discard }}
+      </button>
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="billForm().submitting() || billForm.items().value().length === 0"
+      >
+        {{ text.save }}
+      </button>
+    </div>
+  </section>
+</form>

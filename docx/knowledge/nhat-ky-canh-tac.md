@@ -38,4 +38,6 @@ Mỗi lần ghi có `request_id`: mất sóng rồi bấm Lưu lại thì không
 - Danh sách loại việc dùng chung với việc khoán và nhân sự. Thêm loại mới thì xem bảng "Muốn sửa thì sửa ở đâu" trong [logic.md](logic.md).
 - Dòng tự ghi từ việc khoán có `work_orders.farm_log_id` trỏ tới, ghi chú là tên việc, `workers` là tên thợ. `request_id` do máy chủ tạo.
 - Hủy dòng tự ghi ở Nhật ký thì hàng về kho, còn việc khoán vẫn là đã xong. Muốn app ghi lại thì mở lại việc rồi bấm Xong việc.
+- Nhãn nhóm IRAC, FRAC trên mỗi dòng lấy từ thuốc đã dùng. `lastSprays` là lần dùng thuốc gần nhất của từng đồi, để nhắc trùng nhóm.
+- Pop-up Lịch sử ở Tổng quan đọc qua `farm_logs::service::recent` và `timeline`.
 - Chưa có lịch việc nhắc phun, tưới theo số ngày.

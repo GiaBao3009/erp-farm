@@ -156,3 +156,33 @@ pub struct SavedLog {
     pub quarantine_days: Option<i32>,
     pub note: String,
 }
+
+/// Lần gần nhất của một loại việc, tính cả vườn.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentWork {
+    pub kind: FarmLogKind,
+    pub hill_name: String,
+    pub done_on: NaiveDate,
+    /// Số lần trong 30 ngày, tính cả hôm nay
+    pub count_30_days: i64,
+}
+
+/// Một dòng trong dòng thời gian. Không có tiền.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineWork {
+    pub id: Uuid,
+    pub kind: FarmLogKind,
+    pub hill_name: String,
+    pub done_on: NaiveDate,
+    pub note: String,
+}
+
+/// Đồi đang cách ly thuốc, ngày hết cách ly.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Quarantine {
+    pub hill_name: String,
+    pub until: NaiveDate,
+}

@@ -27,4 +27,10 @@ export const settingsRoutes: Routes = [
     loadChildren: () =>
       import('./permission-groups/permission-groups.routes').then((m) => m.permissionGroupsRoutes),
   },
+  {
+    path: 'ai-models',
+    data: { screenCode: 'settings.ai-models' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./ai-models/ai-models.routes').then((m) => m.aiModelsRoutes),
+  },
 ];

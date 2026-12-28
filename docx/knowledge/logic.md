@@ -29,14 +29,17 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 
 | Menu | Bên trong |
 |---|---|
-| Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết |
-| Đồi canh tác | Các đồi, Nhật ký canh tác |
+| Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết. Góc trên có 3 nút mở pop-up: Thông báo, Lịch sử, Cài đặt |
+| Đồi canh tác | Các đồi (có sổ cây), Nhật ký canh tác, Cẩm nang |
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
 | Chi phí | Chi phí, Nhân công, Tài chính |
+| Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
 | AI Sâu bệnh | Chụp ảnh, lịch sử. Nằm cuối menu |
 
-Thời tiết không có trong menu.
+- Thời tiết không có trong menu.
+- **Nói AI** là nút riêng màu xanh, không phải một mục menu.
+- Điện thoại: dưới đáy chỉ có 4 nút Tổng quan, Đồi, Chấm công, Thêm. Các mục còn lại nằm trong trang Thêm. Hy đã cho **bỏ nút dấu cộng**, đừng thêm lại.
 
 ## 4. Dữ liệu chảy qua các phần
 
@@ -55,6 +58,11 @@ flowchart LR
   KHAC[Chi phí khác tự ghi] --> CP
   TK -- từng thợ theo tháng --> NC[Nhân công]
   TC[Tài chính: vốn, vay, lãi] -. không cộng vào .-> CP
+  CN[Cẩm nang: việc theo giai đoạn cây] -- bấm Giao việc --> CC
+  AI[Nói AI: nói, gõ, chụp bill] -- bản nháp giao việc --> CC
+  AI -- bản nháp sự cố --> SC[Sự cố]
+  AI -- phân, thuốc trên bill --> KHO
+  AI -- đồ khác trên bill --> KHAC
 ```
 
 Chi phí **không chép** tiền công, lương và tiền vật tư sang bảng của mình. Mỗi lần xem thì cộng lại từ Tiền khoán, Lương và Kho, nên sửa ở gốc là tổng đổi theo.
@@ -93,6 +101,66 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 
 - Ghi nhật ký có dùng vật tư thì tự trừ kho. Hủy nhật ký thì hàng trở lại kho.
 - Ngày hết cách ly = ngày phun + số ngày cách ly của thuốc.
+
+### Nhóm thuốc, chống lờn (28/12/2026)
+
+- Mỗi thuốc trong Kho có hoạt chất, trị gì (sâu, rầy, nhện đỏ, nấm, bọ trĩ, rệp, khác) và nhóm **IRAC** (thuốc sâu, rầy, nhện) hoặc **FRAC** (thuốc nấm).
+- Hoạt chất tra ra nhóm bằng bảng `moa_ingredients` trong database, **AI không tự nghĩ ra nhóm**. AI chỉ đọc nhãn, Hy xem lại rồi mới Lưu. Chất chưa có trong bảng thì tự nhập nhóm.
+- Nhật ký không lưu nhóm riêng mà đọc từ thuốc đã dùng, nên sửa nhóm ở Kho thì nhật ký cũ hiện theo.
+- **Nhắc trùng nhóm:** so với **lần phun liền trước ở đồi đó**. Trùng thì nhắc, **vẫn cho lưu**. Nhóm `UN` (chưa rõ) thì không nhắc.
+
+### Việc kèm vật tư, ảnh, Giao lại (28/12/2026)
+
+- Giao việc ghi được **lượng dự kiến** và một ảnh. Lượng dự kiến **chưa trừ kho**.
+- Người cuối bấm Xong việc thì app hỏi lại lượng, điền sẵn số dự kiến. Bấm lưu mới trừ kho theo số thật.
+- **Giao lại** trên việc cũ: chép loại việc, tên, đồi, người và vật tư sang việc mới, chỉ cần chọn ngày. Không chép tiền.
+
+### Cẩm nang (28/12/2026)
+
+- Mỗi đồi chọn một giai đoạn (cây con, ra hoa, nuôi trái...). Mỗi giai đoạn có danh sách việc nên làm, Hy sửa được.
+- Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
+- Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
+
+### Sổ cây (28/12/2026)
+
+- Mỗi đồi có **số cây đang sống**. Cây chết thì trừ, trồng dặm thì cộng, mỗi lần ghi một dòng có ngày và ghi chú.
+- Đồi chưa có số cây thì phải nhập số cây trước. Số cây chết không được nhiều hơn số đang sống.
+- Xóa dòng ghi sai thì số cây trở lại như trước.
+
+### Sự cố (28/12/2026)
+
+- Ghi chuyện gì, ở đồi nào (hoặc cả vườn), kèm ảnh nếu có. Xử lý xong thì ghi đã sửa thế nào, bấm nhầm thì mở lại.
+
+### Nói AI (28/12/2026)
+
+```mermaid
+flowchart LR
+  A[Nói, gõ hoặc chụp hóa đơn] --> B[Gemini đọc]
+  B --> C{Là gì}
+  C -- giao việc --> D[Form Giao việc điền sẵn]
+  C -- sự cố --> E[Form Báo sự cố điền sẵn]
+  C -- hóa đơn --> F[Bảng từng dòng để xem lại]
+  D --> S[Hy bấm Lưu mới ghi]
+  E --> S
+  F --> S
+```
+
+- **AI chỉ điền sẵn, không tự ghi gì vào database.** Hy bấm Lưu mới ghi.
+- Hóa đơn: phân, thuốc thành phiếu nhập Kho có giá; đồ khác vào Chi phí khác. Cả hóa đơn lưu trong một lần, một dòng lỗi thì không ghi dòng nào.
+- AI chỉ chọn được đồi và vật tư có thật trong app, không chắc thì để trống cho Hy điền.
+- Dùng Gemini, mỗi loại việc (nghe nói, đọc hóa đơn, đọc nhãn) chọn một model ở Cài đặt, Model AI. Khóa để trong `backend/.env` (`GEMINI_API_KEY`).
+
+### Pop-up ở Tổng quan (28/12/2026)
+
+| Mục | Hiện gì |
+|---|---|
+| Thông báo | Theo thứ tự: việc trễ hạn, sự cố chưa xử lý, việc hết hạn hôm nay, đồi đang cách ly thuốc, vật tư sắp hết. Bấm một dòng thì mở đúng menu |
+| Lịch sử, Việc gần nhất | Mỗi loại việc một dòng: lần gần nhất, ở đồi nào, mấy lần trong 30 ngày (tính cả hôm nay) |
+| Lịch sử, Dòng thời gian | 50 việc mới nhất, gom theo ngày |
+| Cài đặt | Người đang đăng nhập, đổi mật khẩu, đăng xuất, tất cả cài đặt |
+
+- Lịch sử lấy từ Nhật ký canh tác, bỏ dòng đã hủy. Ai không được xem nhật ký thì không có mục Lịch sử.
+- Thông báo chỉ hiện khi mở app, chưa gửi tin về điện thoại.
 
 ### Không chia lô (Hy chốt 28/12/2026)
 
@@ -134,6 +202,7 @@ flowchart TD
 | Chi phí khác | Số tiền tự ghi, kèm "Mua cái gì" | Ngày chi |
 
 - Người không được xem Lương thì trang Chi phí không có dòng Lương, và tổng cũng không gồm lương (Claude chọn cách này để giữ đúng ý "lương chỉ Hy thấy", đã báo Hy).
+- **Tăng, giảm %** = (kỳ này - kỳ trước) / kỳ trước. Kỳ trước là ngày, tháng hoặc năm liền trước. Kỳ trước bằng 0 thì không hiện.
 - Tiền lãi vay **không** cộng vào chi phí.
 - Phiếu nhập chưa ghi giá thì không cộng được, app báo có bao nhiêu phiếu như vậy.
 
@@ -185,6 +254,9 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Nhân sự, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `labor/staff`, `labor/salaries` |
 | Chi phí, Nhân công, Tài chính | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
 | AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
+| Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
+| Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
+| Nói AI, Model AI | [noi-ai.md](noi-ai.md) | `ai/assistant`, `settings/ai_models` | `ai/assistant`, `settings/ai-models` |
 | Tổng quan, thời tiết | [tong-quan-thoi-tiet.md](tong-quan-thoi-tiet.md) | `overview`, `weather` | `overview`, `weather` |
 | Quyền | [dang-nhap-phan-quyen.md](dang-nhap-phan-quyen.md) | `settings`, `auth/screen.rs` | `settings` |
 
@@ -205,6 +277,18 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Tổng chi phí gồm những gì | `summary` trong `finance/expenses/service.rs` | `backend/tests/finance.rs` |
 | Cách tính "Còn nợ" của thợ | `list_worker_reports` trong `labor/work_orders/repo.rs` | `backend/tests/finance.rs` |
 | Thành tiền, thực trả tiền khoán | `labor/work_orders/service.rs` | `backend/tests/labor_work_orders.rs` |
+| Khi nào nhắc trùng nhóm thuốc | `repeatedGroups` trong `shared/farm-work.ts`, `list_last_sprays` trong `farm/farm_logs/repo.rs` | `farm-work.spec.ts`, `backend/tests/medicine_groups.rs` |
+| Thêm hoạt chất vào bảng IRAC, FRAC | Migration mới thêm dòng vào `moa_ingredients` | `backend/tests/medicine_groups.rs` |
+| Giao lại chép những gì | `labor/attendance/process/process.ts`, `list_coworkers` trong `labor/work_orders/repo.rs` | `labor-attendance.spec.ts` |
+| Gợi ý việc theo Cẩm nang | `suggestions` trong `farm/guides/service.rs` | `backend/tests/farm_guides.rs` |
+| Cộng trừ số cây | `farm/plots/service.rs`, màn hình `farm/plots/trees` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
+| Pop-up báo những gì, thứ tự | `listNotices` trong `overview/dashboard/dashboard.view.ts` | `overview-dashboard.spec.ts` |
+| "Việc gần nhất", số lần trong 30 ngày | `list_recent` trong `farm/farm_logs/repo.rs` | `backend/tests/overview_dashboard.rs` |
+| Câu dặn AI, AI trả về những gì | `ai/assistant/prompt.rs`, đọc câu trả lời ở `read.rs` | `backend/tests/ai_assistant.rs` |
+| Hóa đơn: dòng nào vào Kho, dòng nào vào Chi phí | `save_bill` trong `ai/assistant/service.rs` | `backend/tests/ai_assistant.rs`, `ai-assistant.spec.ts` |
+| Model AI mặc định, thêm loại việc cho AI | `settings/ai_models/service.rs`, `AI_TASKS` trong `model.rs` | `backend/tests/ai_assistant.rs` |
+| Tăng giảm % của Chi phí | `Period::previous` trong `shared/period.rs`, `finance/expenses/service.rs` | `backend/tests/finance.rs` |
+| Màu, cỡ chữ, ô biểu tượng | Các biến và khối đầu `frontend/src/styles.scss` | `app-core.spec.ts` |
 | Tiền hàng trong kho | `warehouse/stock/` | `backend/tests/warehouse_stock.rs` |
 | Ai thấy màn hình nào | `auth/screen.rs` và `shared/screen-code.ts`, sửa cả hai | `backend/tests/settings_permission_groups.rs` |
 | Chữ trên màn hình | `frontend/src/app/shared/i18n/vi.ts` | Playwright của màn hình đó |
@@ -213,6 +297,8 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 
 ## 7. Chưa chốt, đừng tự làm
 
+- AI đọc nhật ký rồi khuyên: Hy muốn có **sau này**, chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc, không nêu liều.
+- Hy đã chọn **không làm**: âm lịch và tiết khí ở Tổng quan, kiểm kê kho, 4 đài thời tiết.
 - Dịch vụ AI nhận diện sâu bệnh, và nơi lưu ảnh khi đưa lên mạng (hiện lưu trong database).
 - Chia chi phí chung theo đồi, chi phí trên mỗi ha, hạn mức mỗi tháng.
 - Ngưỡng gió, mưa để gợi ý phun hoặc tưới.

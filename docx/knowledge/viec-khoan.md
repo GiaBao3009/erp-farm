@@ -5,6 +5,8 @@
 **Xem thêm:** [danh-sach-ngay.md](danh-sach-ngay.md) (thêm người, chấm giờ)
 **Cập nhật:** 2026-12-27
 
+> 28/12/2026: việc có thêm vật tư dự kiến (`work_order_supplies`) và một ảnh, ghi lúc giao việc ở Chấm công. Chỉ trừ kho khi bấm Xong việc. Luật ở mục 5 của [logic.md](logic.md).
+
 ## 1. Mục đích
 
 Màn hình của giám đốc: điền tiền khoán cho từng người, xem việc nào trễ, trả tiền. Mỗi việc khoán là của **một thợ**, có tiền riêng.

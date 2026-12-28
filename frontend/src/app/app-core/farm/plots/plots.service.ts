@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Hill, HillInput, PlotsToday } from './plots.type';
+import { Hill, HillInput, PlotsToday, TreeBook, TreeChangeInput } from './plots.type';
 
 const URL = '/api/farm/plots';
 
@@ -18,6 +18,19 @@ export class PlotsService {
   // Hôm nay ai đang làm gì ở từng đồi
   getToday() {
     return httpResource<PlotsToday>(() => `${URL}/today`);
+  }
+
+  // Sổ cây của một đồi
+  getTrees(plotId: () => string) {
+    return httpResource<TreeBook>(() => `${URL}/${plotId()}/trees`);
+  }
+
+  async addTreeChange(input: TreeChangeInput): Promise<void> {
+    await firstValueFrom(this.http.post(`${URL}/tree-changes`, input));
+  }
+
+  async removeTreeChange(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`${URL}/tree-changes/${id}`));
   }
 
   async saveHill(id: string | undefined, input: HillInput): Promise<void> {

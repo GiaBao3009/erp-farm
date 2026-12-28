@@ -80,22 +80,3 @@ details[open] .summary__arrow {
   color: var(--color-text-muted);
   text-decoration: line-through;
 }
-
-// Màu theo loại việc: thuốc cam, nước xanh dương, cắt tỉa xám, còn lại xanh lá
-.tile--spraying,
-.tile--flower_treatment {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.tile--watering {
-  background: var(--color-left-soft);
-  color: var(--color-left-text);
-}
-
-.tile--pruning,
-.tile--mowing,
-.tile--other {
-  background: var(--color-neutral-soft);
-  color: var(--color-text-muted);
-}

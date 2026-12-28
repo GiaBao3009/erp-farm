@@ -15,7 +15,9 @@
   @for (item of items(); track item.link) {
     <!-- Một mục: biểu tượng, tên, trong đó có gì -->
     <a class="card item" [routerLink]="item.link">
-      <app-icon [name]="item.icon" />
+      <span class="tile" [class]="'tile--' + (tones[item.icon] ?? 'primary')" aria-hidden="true">
+        <app-icon [name]="item.icon" />
+      </span>
       <strong>
         {{ item.title }}
       </strong>

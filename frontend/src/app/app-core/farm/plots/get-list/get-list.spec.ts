@@ -42,7 +42,7 @@ describe('GetList (Các đồi)', () => {
   it('chưa đo thì báo chưa có diện tích', async () => {
     const hill = { id: 'h', name: 'Đồi Bắc', areaHa: null, plots: [] };
 
-    expect(await render([hill])).toContain(VI.farm.areaUnknown);
+    expect(await render([hill])).toContain(VI.farm.unknown);
   });
 
   it('chưa có đồi thì hiện hướng dẫn', async () => {

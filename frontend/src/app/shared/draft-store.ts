@@ -1,6 +1,7 @@
 import { Service, signal } from '@angular/core';
 
 import { FarmLogKind, SupplyUse } from './farm-work';
+import { ShrunkPhoto } from './shrink-photo';
 
 // Bản nháp của một việc, chưa lưu
 export interface TaskDraft {
@@ -12,14 +13,17 @@ export interface TaskDraft {
   workerNames: string[];
   note: string;
   supplies: SupplyUse[];
+  // AI nghe được gì, để người dùng đối chiếu
+  heard: string;
 }
 
 // Bản nháp của một sự cố, chưa lưu
 export interface IncidentDraft {
   description: string;
   plotId: string;
-  // JPEG dạng base64
-  photo: string | null;
+  photo: ShrunkPhoto | null;
+  // AI nghe được gì, để người dùng đối chiếu
+  heard: string;
 }
 
 // Nói AI điền sẵn rồi mở form của màn hình khác. Form lấy một lần là hết, tải lại trang thì mất

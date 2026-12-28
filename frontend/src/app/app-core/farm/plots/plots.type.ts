@@ -18,6 +18,36 @@ export interface Hill {
 
 export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id'>;
 
+export type TreeChangeKind = 'dead' | 'replanted';
+
+// Một lần cây chết hoặc trồng dặm
+export interface TreeChange {
+  id: string;
+  kind: TreeChangeKind;
+  quantity: number;
+  changedOn: string;
+  note: string;
+  createdByName: string;
+}
+
+export interface TreeBook {
+  hillName: string;
+  // Số cây đang sống, null là chưa ghi số cây của đồi
+  treeCount: number | null;
+  deadTotal: number;
+  replantedTotal: number;
+  changes: TreeChange[];
+}
+
+export interface TreeChangeInput {
+  requestId: string;
+  plotId: string;
+  kind: TreeChangeKind;
+  quantity: number;
+  changedOn: string;
+  note: string;
+}
+
 // Thợ khoán có tên trong danh sách hôm nay. Không có tiền
 export interface WorkerToday {
   id: string;

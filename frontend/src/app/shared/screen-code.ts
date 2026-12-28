@@ -18,8 +18,11 @@ export type ScreenCode =
   | 'finance.labor-costs'
   | 'finance.capital'
   | 'pests.diagnoses'
+  | 'incidents.reports'
+  | 'ai.assistant'
   | 'settings.users'
-  | 'settings.permission-groups';
+  | 'settings.permission-groups'
+  | 'settings.ai-models';
 
 export type Action = 'view' | 'create' | 'update' | 'delete';
 

@@ -66,7 +66,9 @@
               <strong>
                 {{ log.note || text.kinds[log.kind] }}
               </strong>
-              <span class="hint"> {{ text.kinds[log.kind] }} · {{ log.hillName }} </span>
+              <span class="hint">
+                {{ log.note ? text.kinds[log.kind] + ' · ' : '' }}{{ log.hillName }}
+              </span>
             </span>
             <span class="summary__date">
               {{ log.doneOn | date: 'dd/MM/yyyy' }}

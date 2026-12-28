@@ -1,0 +1,134 @@
+<!-- Tiêu đề, hướng dẫn ngắn -->
+<header class="page-header">
+  <div>
+    <h1>
+      {{ text.title }}
+    </h1>
+    <p class="hint">
+      {{ text.intro }}
+    </p>
+  </div>
+</header>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (data(); as data) {
+  <!-- Chưa có khóa AI -->
+  @if (!data.isEnabled) {
+    <p class="notice">
+      {{ text.noKey }}
+    </p>
+  }
+
+  @if (bill(); as bill) {
+    <!-- AI đọc xong hóa đơn: xem lại từng dòng rồi lưu -->
+    <app-assistant-bill-form
+      [bill]="bill"
+      [supplies]="data.supplies"
+      (saved)="finishBill()"
+      (discarded)="discardBill()"
+    />
+  } @else {
+    <!-- Khối nói: nút micro to ở giữa, bên dưới là chụp hóa đơn -->
+    <section class="card talk" [class.talk--recording]="step() === 'recording'">
+      <button
+        class="talk__button"
+        type="button"
+        [attr.aria-label]="step() === 'recording' ? text.stop : text.record"
+        [disabled]="!data.isEnabled || step() === 'thinking'"
+        (click)="toggleRecording()"
+      >
+        <app-icon name="microphone" />
+      </button>
+      <p class="talk__state" role="status">
+        @switch (step()) {
+          @case ('recording') {
+            <strong>{{ text.stop }}</strong>
+            <span class="hint">{{ text.recording }}</span>
+          }
+          @case ('thinking') {
+            <strong>{{ text.thinking }}</strong>
+          }
+          @default {
+            <strong>{{ text.record }}</strong>
+          }
+        }
+      </p>
+      @if (data.isEnabled && step() === 'idle') {
+        <app-photo-picker [label]="text.takeBill" (picked)="readBill($event)" />
+      }
+    </section>
+
+    <!-- Kết quả: lỗi, AI chưa hiểu, đã lưu hóa đơn -->
+    @if (error(); as message) {
+      <p class="notice" role="alert">
+        {{ message }}
+      </p>
+    }
+    @if (unclear() !== undefined) {
+      <p class="notice" role="alert">
+        {{ text.unclear }}
+        @if (unclear(); as heard) {
+          {{ text.heard }}: “{{ heard }}”
+        }
+      </p>
+    }
+    @if (isBillSaved()) {
+      <div class="card" role="status">
+        <strong>
+          {{ text.bill.saved }}
+        </strong>
+        <div class="actions">
+          <a class="button" routerLink="/warehouse/stock/get-list">
+            {{ text.bill.openStock }}
+          </a>
+          <a class="button" routerLink="/finance/expenses/get-list">
+            {{ text.bill.openExpenses }}
+          </a>
+        </div>
+      </div>
+    }
+
+    <!-- Gõ thay vì nói -->
+    <form class="card" [formRoot]="textForm">
+      <label class="field">
+        {{ text.typed }}
+        <textarea rows="2" [placeholder]="text.typedExample" [formField]="textForm.text"></textarea>
+      </label>
+      <button
+        class="button"
+        type="submit"
+        [disabled]="!data.isEnabled || step() !== 'idle' || !textForm.text().value().trim()"
+      >
+        {{ text.send }}
+      </button>
+    </form>
+
+    <!-- Ví dụ để biết nói gì -->
+    <section class="card">
+      <h2 class="card-title">
+        {{ text.examplesTitle }}
+      </h2>
+      <ul class="list examples">
+        @for (example of examples; track example.title) {
+          <li>
+            <span class="tile" aria-hidden="true">
+              <app-icon [name]="example.icon" />
+            </span>
+            <p>
+              <strong>{{ example.title }}</strong>
+              <span class="hint">{{ example.text }}</span>
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <p>
+    {{ common.loading }}
+  </p>
+}

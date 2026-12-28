@@ -3,8 +3,14 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::modules::{
-    farm::guides::model::Suggestion, labor::attendance::model::DayItem,
-    warehouse::stock::model::Supply, weather::forecast::client::Location,
+    farm::{
+        farm_logs::model::{Quarantine, RecentWork, TimelineWork},
+        guides::model::Suggestion,
+    },
+    incidents::reports::model::OpenIncident,
+    labor::attendance::model::DayItem,
+    warehouse::stock::model::Supply,
+    weather::forecast::client::Location,
 };
 
 /// Số liệu màn hình Tổng quan. Phần người dùng không được xem thì trống.
@@ -24,6 +30,20 @@ pub struct Dashboard {
     pub low_supplies: Option<Vec<Supply>>,
     /// Việc nên làm theo Cẩm nang, cần quyền xem Cẩm nang
     pub suggestions: Option<Vec<Suggestion>>,
+    /// Sự cố chưa xử lý, cần quyền xem Sự cố
+    #[serde(rename = "openIncidents")]
+    pub open_incidents: Option<Vec<OpenIncident>>,
+    /// Đồi đang cách ly thuốc, cần quyền xem Nhật ký canh tác
+    pub quarantines: Option<Vec<Quarantine>>,
+}
+
+/// Lịch sử việc đã làm trong pop-up ở Tổng quan.
+#[derive(Debug, Serialize)]
+pub struct History {
+    pub date: NaiveDate,
+    /// Mỗi loại việc một dòng
+    pub recent: Vec<RecentWork>,
+    pub timeline: Vec<TimelineWork>,
 }
 
 #[derive(Debug, Serialize)]

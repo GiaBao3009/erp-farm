@@ -43,7 +43,8 @@ describe('App', () => {
     );
 
     expect(url).toBe('/farm/plots/get-list');
-    expect(element.querySelectorAll('nav a').length).toBe(1);
+    // Đồi canh tác và nút Thêm của điện thoại
+    expect(element.querySelectorAll('nav a').length).toBe(2);
   });
 
   it('mở thẳng URL không có quyền thì bị chuyển đi', async () => {

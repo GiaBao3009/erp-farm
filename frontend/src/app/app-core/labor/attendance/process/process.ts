@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { DeleteBox } from '~/shared/delete-box/delete-box';
+import { DraftStore, TaskDraft } from '~/shared/draft-store';
 import { FARM_LOG_KINDS, FarmLogKind, SupplyUse } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
@@ -19,7 +20,6 @@ import {
   SuppliesUsedField,
   toSuppliesUsed,
 } from '~/shared/supplies-used/supplies-used';
-import { DraftStore, TaskDraft } from '~/shared/task-draft';
 import { vnToday } from '~/shared/vn-time';
 
 import { AttendanceService, taskPhotoUrl } from '../attendance.service';
@@ -76,11 +76,12 @@ export class Process {
   // Bấm Giao lại trên việc cũ: chép việc, đồi, người, vật tư của việc đó, ngày là hôm nay
   readonly fromId = input<string>();
   // Nói AI điền sẵn
-  private readonly draft = inject(DraftStore).takeTask();
+  protected readonly draft = inject(DraftStore).takeTask();
 
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
   protected readonly photoText = VI.photo;
+  protected readonly aiText = VI.assistant;
   protected readonly kinds = FARM_LOG_KINDS;
   protected readonly kindNames = VI.farmLogs.kinds;
   protected readonly options = this.attendanceService.getOptions();
@@ -251,11 +252,18 @@ function toRepeat(assignment: AssignmentDetail, workers: readonly WorkerOption[]
   };
 }
 
-function fromDraft(
-  { workerNames, supplies, ...task }: TaskDraft,
-  workers: readonly WorkerOption[],
-): TaskForm {
-  return { ...task, workers: selectWorkers(workerNames, workers), planned: toPlanned(supplies) };
+function fromDraft(draft: TaskDraft, workers: readonly WorkerOption[]): TaskForm {
+  const { taskName, taskKind, plotId, startDate, endDate, note } = draft;
+  return {
+    workers: selectWorkers(draft.workerNames, workers),
+    taskName,
+    taskKind,
+    plotId,
+    startDate,
+    endDate,
+    note,
+    planned: toPlanned(draft.supplies),
+  };
 }
 
 function selectWorkers(
@@ -269,7 +277,7 @@ function toPlanned(supplies: readonly SupplyUse[]): SuppliesForm {
   return {
     supplies: supplies.map(({ supplyId, quantity }) => ({
       supplyId,
-      quantity: decimalInputText(quantity),
+      quantity: decimalInputText(quantity || null),
     })),
     quarantineDays: null,
   };

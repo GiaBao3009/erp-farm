@@ -91,6 +91,13 @@ export const MENU: readonly MenuArea[] = [
       { link: '/finance/capital', title: VI.capital.title, screenCode: 'finance.capital' },
     ],
   },
+  {
+    icon: 'alert',
+    title: VI.nav.incidents,
+    link: '/incidents',
+    note: VI.more.incidents,
+    modules: [{ link: '/incidents/reports', screenCode: 'incidents.reports' }],
+  },
   // Thời tiết không nằm trong menu: bấm khối thời tiết ở Tổng quan để mở
   {
     icon: 'camera',
@@ -100,6 +107,9 @@ export const MENU: readonly MenuArea[] = [
     modules: [{ link: '/pests/diagnoses', screenCode: 'pests.diagnoses' }],
   },
 ];
+
+// Nói AI là một nút riêng, không nằm trong menu
+export const ASSISTANT_LINK = '/ai/assistant/main';
 
 // Hy chốt 28/12/2026: menu điện thoại chỉ còn 4 nút, các mục còn lại nằm trong trang Thêm.
 export const MORE_LINK = '/settings/more/main';

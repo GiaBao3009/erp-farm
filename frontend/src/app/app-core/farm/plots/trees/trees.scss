@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  max-width: 44rem;
+}
+
+.living {
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin: 0;
+
+  dt {
+    font-size: var(--text-note);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--text-number);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+}
+
+.totals__item {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-small);
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+}
+
+.totals__item--dead {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.chips {
+  margin: 0;
+}
+
+.changes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.change {
+  --strip-color: var(--color-done);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+}
+
+.change--dead {
+  --strip-color: var(--color-map-late);
+}
+
+.change__text {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.change__quantity {
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.change__delete {
+  grid-column: 1 / -1;
+}

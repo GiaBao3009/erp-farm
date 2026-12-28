@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.name AS hill_name, p.tree_count,\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS \"dead_total!\",\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'replanted'), 0)\n                      AS \"replanted_total!\"\n           FROM plots p\n           JOIN hills h ON h.id = p.hill_id\n           LEFT JOIN tree_changes c ON c.plot_id = p.id\n           WHERE p.id = $1\n           GROUP BY h.name, p.tree_count",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tree_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "tree_count"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "dead_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "replanted_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "767e20de3ff6ff88ec933bf59dfccd2c5f6f02099eceeb33398758f9c682e018"
+}

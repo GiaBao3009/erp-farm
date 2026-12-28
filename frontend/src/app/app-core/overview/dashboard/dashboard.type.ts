@@ -1,4 +1,5 @@
 import { FarmLogKind } from '~/shared/farm-work';
+import { IconName } from '~/shared/icon/icon';
 
 export interface HillSummary {
   id: string;
@@ -61,6 +62,54 @@ export interface Dashboard {
   lowSupplies: LowSupply[] | null;
   // Việc nên làm theo Cẩm nang, mỗi đồi một việc
   suggestions: Suggestion[] | null;
+  // Sự cố chưa xử lý
+  openIncidents: OpenIncident[] | null;
+  // Đồi đang cách ly thuốc
+  quarantines: Quarantine[] | null;
+}
+
+export interface OpenIncident {
+  id: string;
+  description: string;
+  // null là chung cả vườn
+  hillName: string | null;
+}
+
+export interface Quarantine {
+  hillName: string;
+  until: string;
+}
+
+// Lần gần nhất của một loại việc
+export interface RecentWork {
+  kind: FarmLogKind;
+  hillName: string;
+  doneOn: string;
+  count30Days: number;
+}
+
+export interface TimelineWork {
+  id: string;
+  kind: FarmLogKind;
+  hillName: string;
+  doneOn: string;
+  note: string;
+}
+
+export interface History {
+  date: string;
+  recent: RecentWork[];
+  timeline: TimelineWork[];
+}
+
+// Một dòng trong pop-up Thông báo
+export interface Notice {
+  id: string;
+  icon: IconName;
+  tone: 'danger' | 'warning' | 'info';
+  title: string;
+  note: string;
+  link: string;
 }
 
 // Hạn của một việc: đã trễ, hết hạn hôm nay, còn hạn

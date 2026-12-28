@@ -16,8 +16,13 @@ use crate::{
 const SCREENS: &[Screen] = &[OVERVIEW_DASHBOARD];
 
 pub fn router() -> Router<AppState> {
-    Router::new().route(
-        "/api/overview/dashboard",
-        guard(get(handler::get), View, SCREENS),
-    )
+    Router::new()
+        .route(
+            "/api/overview/dashboard",
+            guard(get(handler::get), View, SCREENS),
+        )
+        .route(
+            "/api/overview/dashboard/history",
+            guard(get(handler::history), View, SCREENS),
+        )
 }

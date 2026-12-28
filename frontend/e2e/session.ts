@@ -23,8 +23,11 @@ export const ADMIN = {
     'finance.labor-costs': ALL,
     'finance.capital': ALL,
     'pests.diagnoses': ALL,
+    'incidents.reports': ALL,
+    'ai.assistant': ALL,
     'settings.users': ALL,
     'settings.permission-groups': ALL,
+    'settings.ai-models': ALL,
   },
 };
 
@@ -44,7 +47,11 @@ export const EMPTY_DASHBOARD = {
   payroll: { unpricedCount: 0, unpaidCount: 0 },
   lowSupplies: [] as object[],
   suggestions: [] as object[],
+  openIncidents: [] as object[],
+  quarantines: [] as object[],
 };
+
+const EMPTY_HISTORY = { date: '2026-12-27', recent: [], timeline: [] };
 
 // Giả lập người đã đăng nhập, không cần chạy BE.
 export async function mockSession(page: Page, user: object = ADMIN): Promise<void> {
@@ -53,6 +60,9 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   await page.route('**/api/weather/forecast', (route) => route.fulfill({ json: null }));
   await page.route('**/api/overview/dashboard', (route) =>
     route.fulfill({ json: EMPTY_DASHBOARD }),
+  );
+  await page.route('**/api/overview/dashboard/history', (route) =>
+    route.fulfill({ json: EMPTY_HISTORY }),
   );
   // Danh sách rỗng mặc định, test nào cần dữ liệu thì khai báo lại sau hàm này
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
@@ -129,6 +139,16 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
   await page.route('**/api/pests/diagnoses/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/incidents/reports?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
+  await page.route('**/api/incidents/reports/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/ai/assistant/options', (route) =>
+    route.fulfill({ json: { isEnabled: true, supplies: [] } }),
+  );
+  await page.route('**/api/settings/ai-models', (route) =>
+    route.fulfill({ json: { isEnabled: false, models: [], available: [] } }),
+  );
   await page.route('**/api/labor/attendance?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/work-orders?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),

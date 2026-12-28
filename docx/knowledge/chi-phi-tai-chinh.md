@@ -19,6 +19,7 @@ Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không ché
 
 - Chi phí lấy tiền khoán qua `work_orders::service::paid_total`, lương qua `salaries::service::paid_total` (`null` khi người xem không có quyền Lương), tiền vật tư qua `stock::service::bought_total`.
 - Nhân công không có bảng riêng, đọc qua `work_orders::service::labor_report`. BE trả tổng cả vườn và từng thợ; chip lọc trên màn hình chỉ dựa vào `isUnpaid`.
+- So với kỳ trước: `Period::previous` tìm ngày, tháng hoặc năm liền trước. API trả `changePercent`, trống khi kỳ trước bằng 0.
 - Phần dùng chung: `shared/period.ts`, `shared/period-picker/` (chọn ngày, tháng, năm), `shared/money-list/` (danh sách khoản tiền, xóa có hỏi lại).
 
 ## 3. Lưu ý cho người sau

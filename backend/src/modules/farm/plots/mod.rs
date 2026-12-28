@@ -42,4 +42,17 @@ pub fn router() -> Router<AppState> {
                 SCREENS,
             )),
         )
+        // Sổ cây: cây chết, trồng dặm
+        .route(
+            "/api/farm/plots/{plot_id}/trees",
+            guard(get(handler::trees), View, SCREENS),
+        )
+        .route(
+            "/api/farm/plots/tree-changes",
+            guard(post(handler::add_tree_change), Create, SCREENS),
+        )
+        .route(
+            "/api/farm/plots/tree-changes/{id}",
+            guard(delete(handler::remove_tree_change), Delete, SCREENS),
+        )
 }

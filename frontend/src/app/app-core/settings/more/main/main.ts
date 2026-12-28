@@ -14,6 +14,15 @@ interface MoreItem {
   link: string;
 }
 
+// Màu ô biểu tượng, để liếc là nhận ra mục
+const TONES: Partial<Record<IconName, string>> = {
+  finance: 'warning',
+  alert: 'danger',
+  camera: 'info',
+  weather: 'info',
+  settings: 'neutral',
+};
+
 // Trang Thêm trên điện thoại: các mục không có nút dưới đáy
 @Component({
   imports: [Icon, RouterLink],
@@ -25,6 +34,7 @@ export class Main {
   private readonly auth = inject(AuthService);
 
   protected readonly text = VI.more;
+  protected readonly tones = TONES;
 
   protected readonly items = computed((): MoreItem[] => {
     // Bước 1: Các mảng của menu mà điện thoại không hiện sẵn, chỉ lấy mảng được xem

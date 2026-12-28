@@ -54,11 +54,15 @@ frontend/
 | Mảng | Đã có | Tạo khi làm tới |
 |---|---|---|
 | `overview` | `dashboard` | |
-| `farm` | `plots` (đồi và lô) | `farm-logs` (nhật ký), `task-schedules` (lịch việc) |
+| `farm` | `plots` (đồi, sổ cây), `farm-logs` (nhật ký), `guides` (cẩm nang) | `task-schedules` (lịch việc) |
 | `weather` | `forecast` | |
 | `labor` | `attendance` (danh sách ngày, không có tiền), `work-orders` (tiền khoán), `staff` (chấm công nhân sự, không có tiền), `salaries` (lương) | |
-| `finance` | `expenses` (chi phí) | `capital` (vốn, bảng cân đối) |
-| `settings` | `menu`, `users`, `permission-groups` | `farm-info`, `audit-logs` |
+| `finance` | `expenses` (chi phí), `labor-costs` (nhân công), `capital` (tài chính) | |
+| `warehouse` | `stock` (kho) | |
+| `incidents` | `reports` (sự cố) | |
+| `pests` | `diagnoses` (AI sâu bệnh) | |
+| `ai` | `assistant` (Nói AI) | |
+| `settings` | `menu`, `more` (trang Thêm), `users`, `permission-groups`, `ai-models` | `farm-info`, `audit-logs` |
 
 BE dùng đúng tên mảng và module này. Muốn thêm mảng mới thì hỏi user.
 

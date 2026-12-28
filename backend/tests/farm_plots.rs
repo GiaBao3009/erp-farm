@@ -140,3 +140,78 @@ async fn invalid_input_and_missing_rights_are_rejected(db: PgPool) {
     let denied = send(&app, &staff, Method::POST, HILLS, hill("X")).await;
     assert_eq!(denied.status, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn tree_book_keeps_the_living_count(db: PgPool) {
+    let (app, admin) = setup(db).await;
+    let created = send(&app, &admin, Method::POST, HILLS, hill("Đồi Bắc")).await;
+    let plot = created.body["plots"][0]["id"].as_str().unwrap().to_owned();
+    let book_uri = format!("{PLOTS}/{plot}/trees");
+    let changes = format!("{PLOTS}/tree-changes");
+    let change = |kind: &str, quantity: i32| {
+        json!({
+            "requestId": uuid::Uuid::from_u128(quantity.unsigned_abs().into()), "plotId": plot, "kind": kind,
+            "quantity": quantity, "changedOn": "2026-12-01", "note": "Úng nước",
+        })
+    };
+
+    // Chết 5 thì bớt 5, gửi lại cùng mã thì không bớt thêm
+    let dead = change("dead", 5);
+    for _ in 0..2 {
+        let response = send(&app, &admin, Method::POST, &changes, dead.clone()).await;
+        assert_eq!(response.status, StatusCode::CREATED, "{}", response.body);
+    }
+    send(&app, &admin, Method::POST, &changes, change("replanted", 3)).await;
+    let book = app.get(&book_uri, &admin).await.body;
+    assert_eq!(book["hillName"], "Đồi Bắc");
+    assert_eq!(book["treeCount"], 178);
+    assert_eq!(book["deadTotal"], 5);
+    assert_eq!(book["replantedTotal"], 3);
+    assert_eq!(book["changes"].as_array().unwrap().len(), 2);
+
+    // Chết nhiều hơn số cây đang sống, ngày sau hôm nay, số 0 thì không ghi
+    let mut tomorrow = change("dead", 1);
+    tomorrow["changedOn"] = json!("2999-01-01");
+    for wrong in [change("dead", 179), tomorrow, change("dead", 0)] {
+        let response = send(&app, &admin, Method::POST, &changes, wrong).await;
+        assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    // Xóa dòng ghi sai thì số cây trở lại
+    let dead_id = book["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|change| change["kind"] == "dead")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let uri = format!("{changes}/{dead_id}");
+    let removed = app.send(Method::DELETE, &uri, Some(&admin), None).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT);
+    let book = app.get(&book_uri, &admin).await.body;
+    assert_eq!(book["treeCount"], 183);
+    let again = app.send(Method::DELETE, &uri, Some(&admin), None).await;
+    assert_eq!(again.status, StatusCode::NOT_FOUND);
+
+    // Đồi có sổ cây thì không xóa được
+    let hill = format!("{HILLS}/{}", created.body["id"].as_str().unwrap());
+    let kept = app.send(Method::DELETE, &hill, Some(&admin), None).await;
+    assert_eq!(kept.status, StatusCode::CONFLICT);
+}
+
+#[sqlx::test]
+async fn tree_book_needs_a_tree_count_first(db: PgPool) {
+    let (app, admin) = setup(db).await;
+    let mut unknown = hill("Đồi Bắc");
+    unknown["treeCount"] = Value::Null;
+    let created = send(&app, &admin, Method::POST, HILLS, unknown).await;
+    let body = json!({
+        "requestId": "0b7f3c1e-58f5-4d0c-9a51-0f7f0d3f1a09", "plotId": created.body["plots"][0]["id"],
+        "kind": "dead", "quantity": 1, "changedOn": "2026-12-01",
+    });
+    let uri = format!("{PLOTS}/tree-changes");
+    let response = send(&app, &admin, Method::POST, &uri, body).await;
+    assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+}

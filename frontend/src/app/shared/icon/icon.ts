@@ -31,7 +31,10 @@ export type IconName =
   | 'water'
   | 'cut'
   | 'tool'
-  | 'ai';
+  | 'ai'
+  | 'bell'
+  | 'history'
+  | 'close';
 
 const ICON_PATHS: Record<IconName, string> = {
   overview: 'M3 11l9-7 9 7v9H3z M9 20v-6h6v6',
@@ -66,6 +69,9 @@ const ICON_PATHS: Record<IconName, string> = {
   cut: 'M4 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M4 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M8.5 8.5L20 17 M8.5 15.5L20 7',
   tool: 'M14.5 6.5a4 4 0 0 1 5-2l-2.5 2.5 1.5 1.5L21 6a4 4 0 0 1-5.5 5L7 19.5 4.5 17 13 8.5a4 4 0 0 1 1.5-2z',
   ai: 'M11 4l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z M19 3v4 M17 5h4',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4',
+  history: 'M4 12a8 8 0 1 0 2.5-5.8 M4 4v4h4 M12 8v4.5l3 2',
+  close: 'M6 6l12 12 M18 6L6 18',
   more: 'M4 6h16 M4 12h16 M4 18h16',
   list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1',
 };

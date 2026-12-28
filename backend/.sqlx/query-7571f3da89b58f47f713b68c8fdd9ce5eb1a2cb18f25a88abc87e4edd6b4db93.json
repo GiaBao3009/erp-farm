@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.plot_id, c.kind AS \"kind: TreeChangeKind\", c.quantity, c.changed_on,\n                  c.note, u.full_name AS created_by_name\n           FROM tree_changes c\n           JOIN users u ON u.id = c.created_by\n           WHERE c.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "plot_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "plot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind: TreeChangeKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "changed_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "changed_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_by_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7571f3da89b58f47f713b68c8fdd9ce5eb1a2cb18f25a88abc87e4edd6b4db93"
+}

@@ -12,12 +12,13 @@ import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
 import { WeatherService } from '~/shared/weather/weather.service';
 
 import { DashboardService } from '../dashboard.service';
-import { groupJobs, hillViews } from '../dashboard.view';
+import { groupJobs, hillViews, listNotices } from '../dashboard.view';
 import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
 import { LowSupplies } from '../module/low-supplies/low-supplies';
 import { PayrollLinks } from '../module/payroll-links/payroll-links';
 import { PeopleDonut } from '../module/people-donut/people-donut';
+import { TopMenu } from '../module/top-menu/top-menu';
 import { PhoneSummary } from '../module/phone-summary/phone-summary';
 
 @Component({
@@ -31,6 +32,7 @@ import { PhoneSummary } from '../module/phone-summary/phone-summary';
     PhoneSummary,
     RouterLink,
     StatCards,
+    TopMenu,
     WeatherCard,
   ],
   selector: 'app-dashboard-main',
@@ -67,6 +69,8 @@ export class Main {
   private readonly allItems = computed(() => this.data()?.labor?.today ?? []);
   protected readonly allJobs = computed(() => groupJobs(this.allItems(), this.data()?.date ?? ''));
   protected readonly hills = computed(() => hillViews(this.data()?.hills ?? [], this.allJobs()));
+
+  protected readonly notices = computed(() => listNotices(this.data(), this.allJobs()));
 
   // Đồi đang chọn trên bản đồ, trống là cả vườn
   protected readonly selectedId = signal<string | undefined>(undefined);

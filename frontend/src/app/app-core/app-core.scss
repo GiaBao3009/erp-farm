@@ -89,10 +89,47 @@
   }
 }
 
+.ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--color-primary);
+  }
+}
+
+// Điện thoại: nút nổi góc phải, ngay trên menu
+@media (max-width: 47.99rem) {
+  .ask {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.25rem);
+    z-index: 1;
+    box-shadow: var(--shadow-nav);
+  }
+}
+
 main {
   grid-area: main;
   min-width: 0;
   padding: 0.75rem 1rem 1.5rem;
+}
+
+// Điện thoại: chừa chỗ để nút Nói AI không che dòng cuối
+@media (max-width: 47.99rem) {
+  .rail:has(.ask:not(.not-phone)) + main {
+    padding-bottom: 5rem;
+  }
 }
 
 .tabs {
@@ -113,6 +150,7 @@ main {
 // Phần chỉ hiện trên một cỡ màn hình
 @media (max-width: 47.99rem) {
   .menu .not-phone,
+  .ask.not-phone,
   .settings-link {
     display: none;
   }
@@ -194,6 +232,15 @@ main {
     text-align: center;
   }
 
+  .ask {
+    flex-direction: column;
+    gap: 0.125rem;
+    width: 4.75rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+  }
+
   .settings-link {
     align-self: center;
   }
@@ -230,6 +277,14 @@ main {
   .menu {
     align-content: start;
     flex: 1;
+  }
+
+  .ask {
+    flex-direction: row;
+    gap: 0.5rem;
+    width: 100%;
+    border-radius: var(--radius-pill);
+    font-size: 0.9375rem;
   }
 
   .menu a,

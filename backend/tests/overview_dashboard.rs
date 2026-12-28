@@ -114,3 +114,60 @@ async fn people_only_see_what_they_are_allowed_to(db: PgPool) {
     // Không có quyền Tổng quan
     assert_eq!(responses[2].status, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn popup_shows_recent_work_quarantine_and_open_incidents(db: PgPool) {
+    let labor = Labor::new(db).await;
+    let add_logs = "INSERT INTO farm_logs (request_id, kind, plot_id, done_on, quarantine_days, note, created_by,
+                                cancelled_by, cancelled_at)
+         SELECT gen_random_uuid(), v.kind, (SELECT id FROM plots ORDER BY id LIMIT 1), $1::date - v.ago, v.wait, '',
+                u.id,
+                CASE WHEN v.gone THEN u.id END, CASE WHEN v.gone THEN now() END
+         FROM (VALUES ('watering', 0, NULL::int, FALSE), ('watering', 29, NULL, FALSE),
+                      ('watering', 30, NULL, FALSE), ('watering', 1, NULL, TRUE),
+                      ('spraying', 2, 7, FALSE)) v(kind, ago, wait, gone),
+              (SELECT id FROM users LIMIT 1) u";
+    sqlx::query(add_logs)
+        .bind((Utc::now() + TimeDelta::hours(7)).date_naive())
+        .execute(&labor.app.db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO incidents (request_id, description, created_by)
+         SELECT gen_random_uuid(), 'Ống vỡ', id FROM users LIMIT 1",
+    )
+    .execute(&labor.app.db)
+    .await
+    .unwrap();
+    let admin = labor.admin.on(SCREEN);
+
+    // Thông báo: đồi đang cách ly, sự cố chưa xử lý
+    let body = labor.app.get(DASHBOARD, &admin).await.body;
+    assert_eq!(body["quarantines"][0]["until"], vn_day(5));
+    assert_eq!(body["openIncidents"][0]["description"], "Ống vỡ");
+
+    // Mỗi loại việc một dòng, 30 ngày tính cả hôm nay, dòng đã hủy không tính
+    let uri = format!("{DASHBOARD}/history");
+    let history = labor.app.get(&uri, &admin).await.body;
+    let recent = history["recent"].as_array().unwrap();
+    assert_eq!(recent.len(), 2);
+    assert_eq!(recent[0]["kind"], "watering");
+    assert_eq!(recent[0]["doneOn"], vn_day(0));
+    assert_eq!(recent[0]["count30Days"], 2);
+    assert_eq!(recent[1]["count30Days"], 1);
+    assert_eq!(history["timeline"].as_array().unwrap().len(), 4);
+
+    // Chỉ xem được Tổng quan thì không thấy sự cố, cách ly và lịch sử
+    let view = json!({ SCREEN: rights(true, false, false, false) });
+    let staff_id = labor.app.create_user(&labor.admin, "0911111111").await;
+    labor
+        .app
+        .create_group(&labor.admin, "Chỉ xem", &[&staff_id], view)
+        .await;
+    let staff = labor.app.caller("0911111111").await.on(SCREEN);
+    let body = labor.app.get(DASHBOARD, &staff).await.body;
+    assert_eq!(body["openIncidents"], Value::Null);
+    assert_eq!(body["quarantines"], Value::Null);
+    let denied = labor.app.get(&uri, &staff).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+}

@@ -1,11 +1,11 @@
 # Khung FE
 
 **Liên quan:** `frontend/src/app/app-core/`, `frontend/src/app/shared/`, `frontend/src/styles.scss`, `frontend/e2e/app-core.spec.ts`
-**Cập nhật:** 2026-12-27
+**Cập nhật:** 2026-12-28
 
 ## 1. Mục đích
 
-Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ có tiêu đề và trạng thái rỗng.
+Khung chung của app: menu, màu, font, PWA.
 
 ## 2. Cấu trúc file
 
@@ -15,6 +15,8 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ
 | `app-core/router.ts` | Danh sách menu |
 | `shared/i18n/vi.ts` | Toàn bộ chữ tiếng Việt |
 | `shared/icon/` | Biểu tượng SVG. Thêm biểu tượng thì thêm vào `ICON_PATHS` |
+| `shared/icon/work-icons.ts` | Biểu tượng của từng loại việc, màu ở `.tile--<loại việc>` |
+| `shared/photo/`, `shared/photo-picker/`, `shared/shrink-photo.ts` | Hiện ảnh nhỏ, chọn hoặc chụp ảnh, thu nhỏ ảnh |
 | `shared/initial-pipe.ts` | Chữ cái trong ô cạnh tên người |
 | `shared/empty-state/` | Khối báo chưa có dữ liệu |
 | `shared/submission.ts` | Lưu form và giữ lỗi máy chủ, mọi form đều dùng |
@@ -28,7 +30,7 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ
 
 ## 3. Luồng hoạt động
 
-**UI flow:** mở app vào Tổng quan. Điện thoại có menu 6 mục nổi ở dưới, Cài đặt ở góc trên. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
+**UI flow:** mở app vào Tổng quan. Điện thoại có 4 nút nổi ở dưới (Tổng quan, Đồi, Chấm công, Thêm), mục còn lại ở trang Thêm (`settings/more/main`), nút Nói AI nổi góc dưới bên phải. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
 
 ## 4. Lưu ý cho người sau
 
@@ -40,7 +42,7 @@ Khung chung cho 6 phần của app: menu, màu, font, PWA. Chi phí hiện chỉ
 
 ## 5. Giao diện
 
-Web trước, theo mẫu dashboard nông trại Hy gửi: nền xám nhạt, thẻ trắng viền mảnh, góc bo nhỏ, xanh lá đậm. Ba mốc: dưới 48rem là điện thoại, từ 48rem là máy tính bảng, từ 64rem là máy tính.
+Web trước, theo mẫu dashboard nông trại Hy gửi: nền xám nhạt, thẻ trắng viền mảnh, xanh lá đậm. Từ 28/12/2026 theo hướng Hy chọn: góc bo lớn, menu và bộ lọc kiểu viên thuốc, **chữ to nhỏ rõ ràng**, ô màu có biểu tượng, chữ ngắn, **nền sáng**. Tham khảo ảnh `docs/ui-ref` của app farm-diary, không chép. Ba mốc: dưới 48rem là điện thoại, từ 48rem là máy tính bảng, từ 64rem là máy tính.
 
 | Khối trong `styles.scss` | Dùng cho | Khi màn hình nhỏ |
 |---|---|---|
@@ -51,7 +53,12 @@ Web trước, theo mẫu dashboard nông trại Hy gửi: nền xám nhạt, th�
 | `.split`, `.form--wide` | Màn hình nhập liệu 2 cột | Còn 1 cột |
 | `.segmented` | Thanh chuyển màn hình, chuyển cách xem | Giữ nguyên |
 | `.button`, `.button--primary`, `.button--icon` | Nút. Mỗi khối chỉ 1 nút chính nền đậm | Cao 48px |
+| `.tile`, `.tile--info`... | Ô màu chứa biểu tượng, mỗi loại nội dung một màu | Giữ nguyên |
+| `.strip` | Một dòng việc, vạch màu bên trái là tình trạng | Giữ nguyên |
+| `.chip`, `.chip--small` | Nút lọc viên thuốc | Tự xuống dòng |
+| `.card-title` | Tên khối kèm ô biểu tượng | Giữ nguyên |
 | `.avatar`, `.badge`, `.dot` | Chữ cái tên, nhãn, chấm tình trạng | Giữ nguyên |
 
+- Cỡ chữ: `--text-hero` (con số chính của trang), `--text-number`, `--text-item`, `--text-note`. Đừng tự đặt cỡ khác.
 - Màu của bản đồ nằm trong các biến `--color-map-...`.
 - Màu tình trạng (`--color-waiting`, `--color-working`, `--color-left`, `--color-done`) đã kiểm tra cho người mù màu. Luôn đi kèm chữ.

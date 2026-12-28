@@ -5,7 +5,7 @@ use uuid::Uuid;
 use super::{
     model::{
         FarmLog, FarmLogFilter, FarmLogInput, FarmLogKind, FarmLogOptions, FarmLogRow,
-        FinishedWork, LastSpray, SavedLog, UsedSupply,
+        FinishedWork, LastSpray, Quarantine, RecentWork, SavedLog, TimelineWork, UsedSupply,
     },
     repo,
 };
@@ -83,6 +83,21 @@ pub async fn options(db: &PgPool) -> Result<FarmLogOptions, AppError> {
 /// Hy chốt 28/12/2026: chỉ so với lần phun liền trước ở đồi đó, trùng nhóm thì nhắc, vẫn cho lưu.
 pub async fn last_sprays(db: &PgPool) -> Result<Vec<LastSpray>, AppError> {
     Ok(repo::list_last_sprays(db).await?)
+}
+
+/// Việc gần nhất của từng loại, cho pop-up Lịch sử ở Tổng quan.
+pub async fn recent(db: &PgPool, today: NaiveDate) -> Result<Vec<RecentWork>, AppError> {
+    Ok(repo::list_recent(db, today).await?)
+}
+
+/// Những việc mới làm, mới nhất đứng đầu.
+pub async fn timeline(db: &PgPool, limit: i64) -> Result<Vec<TimelineWork>, AppError> {
+    Ok(repo::list_timeline(db, limit).await?)
+}
+
+/// Các đồi đang cách ly thuốc.
+pub async fn quarantines(db: &PgPool, today: NaiveDate) -> Result<Vec<Quarantine>, AppError> {
+    Ok(repo::list_quarantines(db, today).await?)
 }
 
 /// Ghi nhật ký và xuất kho trong cùng một transaction: thiếu hàng thì không ghi gì cả.

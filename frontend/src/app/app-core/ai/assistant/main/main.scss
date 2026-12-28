@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  max-width: 44rem;
+}
+
+// Nút micro to ở giữa để bấm bằng một tay
+.talk {
+  justify-items: center;
+  padding-block: 1.75rem;
+  text-align: center;
+}
+
+.talk__button {
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  border: 0.5rem solid var(--color-primary-soft);
+  border-radius: 50%;
+  background: var(--color-primary-strong);
+  background-clip: padding-box;
+  color: var(--color-on-primary);
+  cursor: pointer;
+
+  app-icon {
+    --icon-size: 2.5rem;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.talk--recording .talk__button {
+  border-color: var(--color-danger-soft);
+  background-color: var(--color-danger);
+}
+
+.talk__state {
+  display: grid;
+
+  strong {
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+}
+
+.examples {
+  display: grid;
+  gap: 0.875rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  p {
+    display: grid;
+  }
+
+  .hint {
+    font-size: var(--text-note);
+  }
+}

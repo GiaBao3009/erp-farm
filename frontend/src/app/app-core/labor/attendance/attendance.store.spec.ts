@@ -27,6 +27,8 @@ const ITEM: DayItem = {
   isLate: false,
   note: '',
   entries: [],
+  photoId: null,
+  supplies: [],
 };
 
 describe('AttendanceStore', () => {

@@ -6,6 +6,9 @@
 
 ## Đang làm
 
+- **28/12/2026, nhánh `claude/dien-thoai-cam-nang` (chưa lên GitHub):** giao diện điện thoại 4 nút, Cẩm nang, giao diện chữ to nhỏ, nhóm thuốc IRAC/FRAC, việc kèm vật tư và ảnh, Giao lại, Sự cố, Nói AI, sổ cây, pop-up góc trên Tổng quan. Đã test hết. **Hy muốn xem bản mẫu trước rồi mới cho đẩy lên `dev_bop`.**
+- Máy nào chạy bản này lần đầu: chạy migration, vào Cài đặt tick quyền các màn hình mới (Cẩm nang, Sự cố, Nói AI, Model AI) cho từng nhóm. Muốn dùng AI thì điền `GEMINI_API_KEY`, xem `knowledge/noi-ai.md`.
+
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
 - Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
 - Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
@@ -32,8 +35,9 @@
 ## Việc tiếp theo
 
 1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
-2. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
-3. Đi tiếp theo mục 7 của kế hoạch.
+2. Có khóa Gemini thì thử Nói AI thật: nói, chụp hóa đơn, chụp nhãn thuốc.
+3. Hỏi Hy có dùng luôn Gemini cho AI Sâu bệnh không.
+4. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết
 
