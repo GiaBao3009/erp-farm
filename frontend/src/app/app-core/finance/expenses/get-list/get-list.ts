@@ -49,12 +49,12 @@ export class GetList {
 
   protected readonly cards = computed<StatCard[]>(() => {
     if (!this.summary.hasValue()) return [];
-    const { total, labor, supplies, otherAmount, otherCount } = this.summary.value();
+    const { total, labor, salaries, supplies, otherAmount, otherCount } = this.summary.value();
     return [
       {
         label: this.text.total,
         value: this.vnd.transform(total),
-        note: this.text.totalNote,
+        note: salaries ? this.text.totalNote : this.text.totalNoteNoSalaries,
         icon: 'finance',
         tone: 'success',
       },
@@ -65,6 +65,18 @@ export class GetList {
         icon: 'people',
         tone: 'info',
       },
+      // Lương là thẻ riêng, chỉ hiện với người được xem lương
+      ...(salaries
+        ? [
+            {
+              label: this.text.salaries,
+              value: this.vnd.transform(salaries.amount),
+              note: `${salaries.count} ${this.text.salariesNote}`,
+              icon: 'labor',
+              tone: 'info',
+            } as const,
+          ]
+        : []),
       {
         label: this.text.supplies,
         value: this.vnd.transform(supplies.amount),

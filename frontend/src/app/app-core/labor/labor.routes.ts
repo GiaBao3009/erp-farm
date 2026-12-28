@@ -18,4 +18,16 @@ export const laborRoutes: Routes = [
     canActivate: [screenGuard],
     loadChildren: () => import('./work-orders/work-orders.routes').then((m) => m.workOrdersRoutes),
   },
+  {
+    path: 'staff',
+    data: { screenCode: 'labor.staff' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./staff/staff.routes').then((m) => m.staffRoutes),
+  },
+  {
+    path: 'salaries',
+    data: { screenCode: 'labor.salaries' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./salaries/salaries.routes').then((m) => m.salariesRoutes),
+  },
 ];

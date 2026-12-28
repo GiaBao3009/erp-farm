@@ -56,7 +56,7 @@ frontend/
 | `overview` | `dashboard` | |
 | `farm` | `plots` (đồi và lô) | `farm-logs` (nhật ký), `task-schedules` (lịch việc) |
 | `weather` | `forecast` | |
-| `labor` | `attendance` (danh sách ngày, không có tiền), `work-orders` (tiền khoán) | |
+| `labor` | `attendance` (danh sách ngày, không có tiền), `work-orders` (tiền khoán), `staff` (chấm công nhân sự, không có tiền), `salaries` (lương) | |
 | `finance` | `expenses` (chi phí) | `capital` (vốn, bảng cân đối) |
 | `settings` | `menu`, `users`, `permission-groups` | `farm-info`, `audit-logs` |
 

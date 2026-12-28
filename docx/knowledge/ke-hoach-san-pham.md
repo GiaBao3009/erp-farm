@@ -128,6 +128,7 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Kho vật tư: nhập, xuất, sổ kho, tiền hàng (chờ Hy xem)
 - [ ] Chụp ảnh khi xong việc (chờ chốt nơi lưu ảnh)
 - [x] Chi phí theo ngày, tháng, năm; nhân công từng thợ theo tháng (chờ Hy xem)
+- [x] Nhân sự làm thường xuyên: chấm công theo ngày, lương tháng hoặc lương ngày (chờ Hy xem)
 - [x] Nhật ký canh tác, tự trừ kho (chờ Hy xem)
 - [ ] Lịch việc theo lô
 - [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hy chọn không làm bảng cân đối. Hạn mức: chưa làm

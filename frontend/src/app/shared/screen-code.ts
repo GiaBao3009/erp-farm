@@ -10,6 +10,9 @@ export type ScreenCode =
   | 'warehouse.prices'
   | 'labor.attendance'
   | 'labor.work-orders'
+  | 'labor.staff'
+  // Không có quyền xem lương thì trang Chi phí cũng không gồm lương
+  | 'labor.salaries'
   | 'finance.expenses'
   | 'finance.labor-costs'
   | 'finance.capital'

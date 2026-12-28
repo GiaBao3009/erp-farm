@@ -60,6 +60,8 @@ export const MENU: readonly MenuArea[] = [
         title: VI.workOrders.title,
         screenCode: 'labor.work-orders',
       },
+      { link: '/labor/staff', title: VI.staff.title, screenCode: 'labor.staff' },
+      { link: '/labor/salaries', title: VI.salaries.title, screenCode: 'labor.salaries' },
     ],
   },
   {

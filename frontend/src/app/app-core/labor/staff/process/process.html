@@ -1,0 +1,60 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ id() ? text.edit : text.add }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (staff.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Form thông tin nhân sự -->
+  <form class="card form" [formRoot]="staffForm">
+    <!-- Tên -->
+    <label class="field">
+      {{ text.name }}
+      <input type="text" autocomplete="off" [formField]="staffForm.name" />
+      <app-field-error [field]="staffForm.name" />
+    </label>
+
+    <!-- Công việc -->
+    <label class="field">
+      {{ text.position }}
+      <input
+        type="text"
+        autocomplete="off"
+        [placeholder]="text.positionExample"
+        [formField]="staffForm.position"
+      />
+      <app-field-error [field]="staffForm.position" />
+    </label>
+
+    <!-- Còn làm hay đã nghỉ hẳn, chỉ khi sửa -->
+    @if (id()) {
+      <label class="check">
+        <input type="checkbox" [formField]="staffForm.isActive" />
+        {{ text.isActive }}
+      </label>
+    }
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/labor/staff/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="staffForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

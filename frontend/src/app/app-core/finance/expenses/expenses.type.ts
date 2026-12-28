@@ -15,6 +15,8 @@ export interface ExpensePage {
 export interface ExpenseSummary {
   total: string;
   labor: { amount: string; count: number };
+  // Trống khi người xem không có quyền xem lương, `total` cũng không gồm lương
+  salaries: { amount: string; count: number } | null;
   supplies: { amount: string; count: number; unpricedCount: number };
   otherAmount: string;
   otherCount: number;

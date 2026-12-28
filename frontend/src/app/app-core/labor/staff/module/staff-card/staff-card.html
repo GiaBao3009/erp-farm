@@ -1,0 +1,108 @@
+<article class="card">
+  <!-- Tên, công việc, nút sửa -->
+  <header class="head">
+    <span class="avatar" aria-hidden="true">
+      {{ person().name | initial }}
+    </span>
+    <div class="head__name">
+      <h2>
+        {{ person().name }}
+      </h2>
+      <p class="hint">
+        {{ person().position }}
+      </p>
+    </div>
+    @if (!person().isActive) {
+      <span class="badge badge--neutral">
+        {{ text.inactive }}
+      </span>
+    }
+    @if (canUpdate()) {
+      <a
+        class="button button--icon"
+        [routerLink]="['../process', person().id]"
+        [attr.aria-label]="text.edit + ' ' + person().name"
+      >
+        <app-icon name="edit" />
+      </a>
+    }
+  </header>
+
+  <!-- Tổng ngày công, ngày nghỉ của tháng -->
+  <p class="totals">
+    <span>
+      {{ text.workedDays }}
+      <strong>
+        {{ person().workedDays | quantity }}
+      </strong>
+    </span>
+    <span>
+      {{ text.offDays }}
+      <strong>
+        {{ person().offDays }}
+      </strong>
+    </span>
+  </p>
+
+  <!-- Lịch tháng, bấm vào ngày để chọn -->
+  <div class="calendar">
+    @for (name of text.weekdays; track name) {
+      <span class="weekday" aria-hidden="true">
+        {{ name }}
+      </span>
+    }
+    @for (blank of blanks(); track blank) {
+      <span></span>
+    }
+    @for (day of days(); track day.date) {
+      <button
+        class="day"
+        type="button"
+        [class.day--full]="day.status === 'full'"
+        [class.day--half]="day.status === 'half'"
+        [class.day--off]="day.status === 'off'"
+        [class.day--today]="day.date === today"
+        [disabled]="day.isFuture"
+        [attr.aria-label]="day.label"
+        [attr.aria-pressed]="day.date === selected()"
+        (click)="selected.set(day.date)"
+      >
+        {{ day.number }}
+        @if (day.status; as status) {
+          <small>
+            {{ text.short[status] }}
+          </small>
+        }
+      </button>
+    }
+  </div>
+
+  @if (person().isLocked) {
+    <!-- Tháng đã trả lương thì không chấm được nữa -->
+    <p class="hint">
+      {{ text.locked }}
+    </p>
+  } @else if (canUpdate() && person().isActive) {
+    <!-- Chấm cho ngày đang chọn -->
+    <div class="mark" role="group" [attr.aria-label]="text.markLabel + ' ' + person().name">
+      <p>
+        <strong>
+          {{ selectedLabel() }}
+        </strong>
+      </p>
+      <div class="mark__buttons">
+        @for (status of statuses; track status) {
+          <button
+            class="chip"
+            type="button"
+            [attr.aria-pressed]="selectedStatus() === status"
+            [disabled]="isBusy()"
+            (click)="mark(status)"
+          >
+            {{ text.status[status] }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</article>

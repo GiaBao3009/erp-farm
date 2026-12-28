@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pay_method AS \"pay_method: PayMethod\", pay_rate\n           FROM staff_pay_rates WHERE staff_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pay_method: PayMethod",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_pay_rates",
+            "name": "pay_method"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pay_rate",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "staff_pay_rates",
+            "name": "pay_rate"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2434749eacbf7f90267adde631f5767035c5612944941d51b437134d7615a239"
+}

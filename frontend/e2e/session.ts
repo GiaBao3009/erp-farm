@@ -16,6 +16,8 @@ export const ADMIN = {
     'warehouse.prices': ALL,
     'labor.attendance': ALL,
     'labor.work-orders': ALL,
+    'labor.staff': ALL,
+    'labor.salaries': ALL,
     'finance.expenses': ALL,
     'finance.labor-costs': ALL,
     'finance.capital': ALL,
@@ -80,13 +82,29 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
       json: {
         total: '0',
         labor: { amount: '0', count: 0 },
+        salaries: { amount: '0', count: 0 },
         supplies: { amount: '0', count: 0, unpricedCount: 0 },
         otherAmount: '0',
         otherCount: 0,
       },
     }),
   );
-  await page.route('**/api/finance/labor-costs?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/finance/labor-costs?*', (route) =>
+    route.fulfill({
+      json: {
+        doneCount: 0,
+        doneAmount: '0',
+        paidAmount: '0',
+        unpaidAmount: '0',
+        unpricedCount: 0,
+        workers: [],
+      },
+    }),
+  );
+  await page.route('**/api/labor/staff?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/labor/salaries?*', (route) =>
+    route.fulfill({ json: { total: '0', paid: '0', unpaid: '0', items: [] } }),
+  );
   await page.route('**/api/finance/capital?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );

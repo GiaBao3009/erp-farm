@@ -41,6 +41,11 @@ pub const WAREHOUSE_PRICES: Screen = screen("warehouse.prices", VIEW_ONLY);
 pub const LABOR_WORK_ORDERS: Screen = screen("labor.work-orders", NO_CREATE_DELETE);
 /// Tổ trưởng dùng màn hình này. API của nó không được trả về tiền.
 pub const LABOR_ATTENDANCE: Screen = screen("labor.attendance", ALL);
+/// Nhân sự làm thường xuyên. Quyền Sửa gồm cả chấm công. API của nó không được trả về tiền.
+pub const LABOR_STAFF: Screen = screen("labor.staff", NO_DELETE);
+/// Lương nhân sự. Thêm là trả lương, Sửa là đặt mức lương, Xóa là hủy lần trả bấm nhầm.
+/// Không có quyền Xem ở đây thì trang Chi phí không gồm lương.
+pub const LABOR_SALARIES: Screen = screen("labor.salaries", ALL);
 /// Ghi sai thì xóa rồi ghi lại, không sửa.
 pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", NO_UPDATE);
 /// Tiền công của từng thợ, chỉ xem.
@@ -62,6 +67,8 @@ pub const SCREENS: &[Screen] = &[
     WAREHOUSE_PRICES,
     LABOR_ATTENDANCE,
     LABOR_WORK_ORDERS,
+    LABOR_STAFF,
+    LABOR_SALARIES,
     FINANCE_EXPENSES,
     FINANCE_LABOR_COSTS,
     FINANCE_CAPITAL,

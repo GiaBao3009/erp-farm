@@ -19,7 +19,7 @@
 | Người | Thấy và làm được | Không thấy |
 |---|---|---|
 | Hy (nhóm Quản trị) | Tất cả | |
-| Quản lý | Những màn hình Hy tick trong Cài đặt | Tài chính, trừ khi Hy cho |
+| Quản lý | Những màn hình Hy tick trong Cài đặt. Quản lý vườn chấm công cho nhân sự | Lương và Tài chính, trừ khi Hy cho |
 | Tổ trưởng | Chấm công: danh sách ngày | **Mọi số tiền** |
 | Cổ đông (nhóm "Cổ đông góp vốn" có sẵn) | Tài chính, chỉ xem, xem hết mọi khoản | Các menu còn lại |
 
@@ -32,7 +32,7 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết |
 | Đồi canh tác | Đồi và lô, Nhật ký canh tác |
 | Kho | Vật tư, nhập, xuất, sổ kho |
-| Chấm công | Danh sách ngày, Tiền khoán |
+| Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
 | Chi phí | Chi phí, Nhân công, Tài chính |
 | AI Sâu bệnh | Chụp ảnh, lịch sử. Nằm cuối menu |
 
@@ -43,6 +43,9 @@ Thời tiết không có trong menu.
 ```mermaid
 flowchart LR
   CC[Chấm công: thêm người, việc] --> TK[Tiền khoán: điền tiền, xong việc, trả tiền]
+  NS[Nhân sự: chấm cả ngày, nửa ngày, nghỉ] -- ngày công --> LG[Lương: đặt mức, trả lương]
+  LG -- lương đã trả, theo ngày trả --> CP
+  LG -. trả rồi thì khóa tháng .-> NS
   NK[Nhật ký canh tác] -- tự trừ kho --> KHO[Kho]
   TK -- tiền đã trả, theo ngày trả --> CP[Chi phí]
   KHO -- tiền mua, theo ngày nhập --> CP
@@ -51,7 +54,7 @@ flowchart LR
   TC[Tài chính: vốn, vay, lãi] -. không cộng vào .-> CP
 ```
 
-Chi phí **không chép** tiền công và tiền vật tư sang bảng của mình. Mỗi lần xem thì cộng lại từ Tiền khoán và Kho, nên sửa ở gốc là tổng đổi theo.
+Chi phí **không chép** tiền công, lương và tiền vật tư sang bảng của mình. Mỗi lần xem thì cộng lại từ Tiền khoán, Lương và Kho, nên sửa ở gốc là tổng đổi theo.
 
 ## 5. Các luật Hy đã chốt
 
@@ -61,6 +64,21 @@ Chi phí **không chép** tiền công và tiền vật tư sang bảng của m�
 - Thành tiền: trọn gói là số nhập vào; theo số lượng hoặc diện tích là khối lượng x đơn giá.
 - Trạng thái: chưa xong ⇄ đã xong → đã trả. Trả rồi thì khóa.
 - Thực trả = thành tiền - số trừ. Số trừ và lý do do người trả tự nhập, app không tự trừ.
+
+### Nhân sự và Lương (28/12/2026)
+
+Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm không đủ ngày). Không lẫn với thợ khoán.
+
+- Mỗi ngày chấm một lần: **Cả ngày** (1), **Nửa ngày** (0,5) hoặc **Nghỉ** (0). Không bấm giờ. Không chấm trước cho ngày chưa tới.
+- Quản lý vườn chấm cho cả hai người, Hy sửa được. **Tiền lương chỉ Hy thấy.**
+- Mỗi người một cách trả, Hy chọn:
+
+| Cách trả | Lương tháng đó |
+|---|---|
+| Lương tháng | Đúng số Hy đặt. **Nghỉ không trừ** |
+| Lương ngày | Số ngày công x tiền một ngày |
+
+- Trả mỗi tháng một lần. Trả rồi thì khóa chấm công tháng đó và giữ nguyên số tiền, kể cả khi đổi mức lương. Bấm nhầm thì hủy lần trả.
 
 ### Kho (28/12/2026)
 
@@ -76,20 +94,22 @@ Chi phí **không chép** tiền công và tiền vật tư sang bảng của m�
 ### Chi phí (28/12/2026)
 
 - Xem theo ngày, tháng, năm.
-- **Tổng = tiền công đã trả + vật tư mua về kho + chi phí khác.**
+- **Tổng = tiền khoán đã trả + lương đã trả + vật tư mua về kho + chi phí khác.**
 
 | Phần | Tính số nào | Tính vào ngày nào |
 |---|---|---|
-| Nhân công | Thực trả | Ngày bấm trả tiền |
+| Tiền khoán | Thực trả | Ngày bấm trả tiền |
+| Lương | Lương đã trả, là một dòng riêng | Ngày trả lương |
 | Vật tư | Số lượng x giá mua của từng phiếu nhập, trừ phiếu đã hủy | Ngày nhập kho |
 | Chi phí khác | Số tiền tự ghi, kèm "Mua cái gì" | Ngày chi |
 
+- Người không được xem Lương thì trang Chi phí không có dòng Lương, và tổng cũng không gồm lương (Claude chọn cách này để giữ đúng ý "lương chỉ Hy thấy", đã báo Hy).
 - Tiền lãi vay **không** cộng vào chi phí.
 - Phiếu nhập chưa ghi giá thì không cộng được, app báo có bao nhiêu phiếu như vậy.
 
 ### Nhân công theo tháng (28/12/2026)
 
-Mỗi thợ một dòng:
+Chỉ có thợ khoán, không có nhân sự ăn lương. Mỗi thợ một dòng:
 
 | Cột | Nghĩa |
 |---|---|
@@ -132,14 +152,32 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Kho | [kho-vat-tu.md](kho-vat-tu.md) | `warehouse/stock` | `warehouse/stock` |
 | Danh sách ngày | [danh-sach-ngay.md](danh-sach-ngay.md) | `labor/attendance` | `labor/attendance` |
 | Tiền khoán | [viec-khoan.md](viec-khoan.md) | `labor/work_orders` | `labor/work-orders` |
+| Nhân sự, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `labor/staff`, `labor/salaries` |
 | Chi phí, Nhân công, Tài chính | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
 | AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Tổng quan, thời tiết | [tong-quan-thoi-tiet.md](tong-quan-thoi-tiet.md) | `overview`, `weather` | `overview`, `weather` |
 | Quyền | [dang-nhap-phan-quyen.md](dang-nhap-phan-quyen.md) | `settings`, `auth/screen.rs` | `settings` |
+
+### Muốn sửa thì sửa ở đâu
+
+| Muốn đổi | Sửa hàm hoặc file này | Test phải chạy |
+|---|---|---|
+| Cách tính lương, trừ ngày nghỉ | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
+| Nửa ngày tính bao nhiêu công | Câu SQL `list` trong `labor/staff/repo.rs` | `backend/tests/labor_staff.rs` |
+| Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Tổng chi phí gồm những gì | `summary` trong `finance/expenses/service.rs` | `backend/tests/finance.rs` |
+| Cách tính "Còn nợ" của thợ | `list_worker_reports` trong `labor/work_orders/repo.rs` | `backend/tests/finance.rs` |
+| Thành tiền, thực trả tiền khoán | `labor/work_orders/service.rs` | `backend/tests/labor_work_orders.rs` |
+| Tiền hàng trong kho | `warehouse/stock/` | `backend/tests/warehouse_stock.rs` |
+| Ai thấy màn hình nào | `auth/screen.rs` và `shared/screen-code.ts`, sửa cả hai | `backend/tests/settings_permission_groups.rs` |
+| Chữ trên màn hình | `frontend/src/app/shared/i18n/vi.ts` | Playwright của màn hình đó |
+
+Đổi luật thì làm theo thứ tự: hỏi Hy, sửa file này, sửa test cho đúng luật mới, sửa code, chạy test.
 
 ## 7. Chưa chốt, đừng tự làm
 
 - Dịch vụ AI nhận diện sâu bệnh, và nơi lưu ảnh khi đưa lên mạng (hiện lưu trong database).
 - Chia chi phí chung theo đồi, chi phí trên mỗi ha, hạn mức mỗi tháng.
 - Ngưỡng gió, mưa để gợi ý phun hoặc tưới.
+- Tạm ứng lương, thưởng, trừ tiền, nghỉ phép có lương của nhân sự.
 - Có tách quyền bấm trả tiền khỏi quyền điền tiền hay không.

@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -6,9 +7,15 @@ use super::{
     repo,
 };
 use crate::{
-    auth::model::CurrentUser,
+    auth::{
+        model::CurrentUser,
+        screen::{Action, LABOR_SALARIES},
+    },
     error::AppError,
-    modules::{labor::work_orders, warehouse::stock},
+    modules::{
+        labor::{salaries, work_orders},
+        warehouse::stock,
+    },
     shared::{
         audit::{self, AuditEntry},
         number::validate_positive,
@@ -30,16 +37,28 @@ pub async fn list(
     Ok(Page::from_rows(rows, limit))
 }
 
-/// Công thức Hy chốt ngày 28/12/2026: tổng = tiền công đã trả (theo ngày trả)
+/// Công thức Hy chốt ngày 28/12/2026: tổng = tiền khoán đã trả + lương đã trả (theo ngày trả)
 /// + vật tư mua về kho (theo ngày nhập) + chi khác. Lãi vay không tính, xem ở Tài chính.
-pub async fn summary(db: &PgPool, period: Period) -> Result<ExpenseSummary, AppError> {
+pub async fn summary(
+    db: &PgPool,
+    actor: &CurrentUser,
+    period: Period,
+) -> Result<ExpenseSummary, AppError> {
     let period = period.validate()?;
     let labor = work_orders::service::paid_total(db, period).await?;
+    let can_view_salaries = actor.permissions.allows(LABOR_SALARIES.code, Action::View);
+    let salaries = if can_view_salaries {
+        Some(salaries::service::paid_total(db, period).await?)
+    } else {
+        None
+    };
+    let salary_amount = salaries.as_ref().map_or(Decimal::ZERO, |paid| paid.amount);
     let supplies = stock::service::bought_total(db, period).await?;
     let other = repo::total(db, period).await?;
     Ok(ExpenseSummary {
-        total: labor.amount + supplies.amount + other.amount,
+        total: labor.amount + salary_amount + supplies.amount + other.amount,
         labor,
+        salaries,
         supplies,
         other_amount: other.amount,
         other_count: other.count,

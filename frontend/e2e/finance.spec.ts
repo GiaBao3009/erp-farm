@@ -7,6 +7,7 @@ const VIEW = { view: true, create: false, update: false, delete: false };
 const SUMMARY = {
   total: '2200003',
   labor: { amount: '1800000', count: 1 },
+  salaries: { amount: '9000000', count: 1 },
   supplies: { amount: '250003', count: 2, unpricedCount: 1 },
   otherAmount: '150000',
   otherCount: 1,
@@ -69,6 +70,7 @@ test('Chi phí: tổng theo tháng, đổi sang ngày và năm', async ({ page }
 
   await expect(page.locator('app-stat-cards')).toContainText('2.200.003');
   await expect(page.locator('app-stat-cards')).toContainText('1.800.000');
+  await expect(page.locator('app-stat-cards')).toContainText('9.000.000');
   await expect(page.getByText('1 phiếu nhập kho chưa ghi giá mua')).toBeVisible();
   await expect(page.locator('app-money-list')).toContainText('Ống béc');
   await expectAccessible(page);
@@ -89,6 +91,18 @@ test('Chi phí: tổng theo tháng, đổi sang ngày và năm', async ({ page }
   await page.getByLabel('Chọn ngày').fill('2026-12-01');
   await page.getByLabel('Chọn ngày').blur();
   await picked;
+});
+
+test('Chi phí: người không được xem lương thì không có thẻ Lương', async ({ page }) => {
+  await mockSession(page);
+  await openExpenses(page);
+  await page.route('**/api/finance/expenses/summary?*', (route) =>
+    route.fulfill({ json: { ...SUMMARY, salaries: null } }),
+  );
+  await page.reload();
+
+  await expect(page.locator('app-stat-cards')).toContainText('Không gồm lương');
+  await expect(page.locator('app-stat-cards')).not.toContainText('lần trả lương');
 });
 
 test('ghi chi phí khác, gửi lại sau khi mất sóng vẫn dùng một mã', async ({ page }) => {

@@ -10,6 +10,7 @@
 - Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
 - Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
 - Vừa thêm menu **AI Sâu bệnh** (chưa nối AI), menu **Chi phí** có 3 thẻ Chi phí, Nhân công, Tài chính. Thời tiết bỏ khỏi menu, mở từ Tổng quan. **Chờ Hy xem.**
+- Vừa thêm thẻ **Nhân sự** và **Lương** trong Chấm công (`knowledge/nhan-su-luong.md`), lương đã trả cộng vào Chi phí. Cấp quyền cho quản lý vườn thì tick "Chấm công: nhân sự", đừng tick "lương". **Chờ Hy xem.**
 - Mọi luật Hy đã chốt gom ở `knowledge/logic.md`. Chưa rõ thì hỏi Hy, không tự ý làm.
 - Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
 
@@ -27,10 +28,9 @@
 
 ## Việc tiếp theo
 
-1. Làm tab Nhân sự trong Chấm công cho 2 người full-time (quản lý vườn, kỹ thuật). Đang chờ Hy chọn cách trả lương, cách chấm, ai chấm. Chưa chọn thì chưa code.
-2. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
-3. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
-4. Đi tiếp theo mục 7 của kế hoạch.
+1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
+2. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
+3. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết
 

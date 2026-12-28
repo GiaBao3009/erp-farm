@@ -1,0 +1,121 @@
+<article class="card">
+  <!-- Tên, công việc, tình trạng trả lương -->
+  <header class="head">
+    <span class="avatar" aria-hidden="true">
+      {{ salary().name | initial }}
+    </span>
+    <div class="head__name">
+      <h2>
+        {{ salary().name }}
+      </h2>
+      <p class="hint">
+        {{ salary().position }}
+      </p>
+    </div>
+    @if (salary().paidOn) {
+      <span class="badge badge--success">
+        {{ text.paid }}
+      </span>
+    } @else {
+      <span class="badge badge--danger">
+        {{ text.unpaid }}
+      </span>
+    }
+  </header>
+
+  <!-- Số tiền và cách tính -->
+  @if (salary().payRate; as rate) {
+    <p class="amount">
+      {{ salary().amount ?? '0' | vnd }}
+    </p>
+    <p>
+      @if (salary().payMethod === 'daily') {
+        {{ rate | vnd }} {{ text.perDay }} x {{ salary().workedDays | quantity }} {{ text.days }}
+      } @else {
+        {{ text.monthly }}, {{ text.wentToWork }} {{ salary().workedDays | quantity }}
+        {{ text.days }}
+      }
+    </p>
+  } @else {
+    <p class="hint">
+      {{ text.noRate }}
+    </p>
+  }
+  @if (salary().paidOn; as date) {
+    <p>{{ text.paidOn }} {{ date | date: 'dd/MM/yyyy' }}</p>
+  }
+
+  @if (isConfirming()) {
+    @if (salary().paidOn) {
+      <!-- Hỏi lại trước khi hủy lần trả -->
+      <p>
+        {{ text.cancelConfirm }}
+      </p>
+    } @else {
+      <!-- Ngày trả, hỏi lại trước khi trả -->
+      <label class="field">
+        {{ text.paidOn }}
+        <input
+          #day
+          type="date"
+          [min]="firstDay()"
+          [max]="today"
+          [value]="paidOn()"
+          (change)="paidOn.set(day.value)"
+        />
+        @if (!isDateValid()) {
+          <span class="error" role="alert">
+            {{ text.dateInvalid }}
+          </span>
+        }
+      </label>
+      <p>
+        {{ isMonthOpen() ? text.payEarlyConfirm : text.payConfirm }}
+      </p>
+    }
+    <div class="actions">
+      <button class="button" type="button" (click)="isConfirming.set(false)">
+        {{ text.no }}
+      </button>
+      @if (salary().paidOn) {
+        <button
+          class="button button--danger"
+          type="button"
+          [disabled]="isBusy()"
+          (click)="cancelled.emit()"
+        >
+          {{ text.cancelYes }}
+        </button>
+      } @else {
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="isBusy()"
+          (click)="confirmPay()"
+        >
+          {{ text.payYes }}
+        </button>
+      }
+    </div>
+  } @else {
+    <!-- Nút đặt mức lương, trả lương hoặc hủy -->
+    <div class="actions">
+      @if (canSetRate()) {
+        <a class="button" [routerLink]="['../process', salary().staffId]">
+          {{ text.setRate }}
+        </a>
+      }
+      @if (salary().paidOn) {
+        @if (canCancel()) {
+          <button class="button" type="button" (click)="isConfirming.set(true)">
+            {{ text.cancel }}
+          </button>
+        }
+      } @else if (canPay() && hasAmount()) {
+        <button class="button button--primary" type="button" (click)="isConfirming.set(true)">
+          {{ text.pay }}
+        </button>
+      }
+    </div>
+  }
+</article>

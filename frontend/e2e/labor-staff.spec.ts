@@ -1,0 +1,156 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, Page, test } from '@playwright/test';
+
+import { ADMIN, horizontalOverflow, mockSession } from './session';
+
+const PERSON = {
+  id: 'staff-1',
+  name: 'Người A',
+  position: 'Kỹ thuật',
+  isActive: true,
+  workedDays: '1.5',
+  offDays: 1,
+  isLocked: false,
+  days: [
+    { date: '2026-12-01', status: 'full' },
+    { date: '2026-12-02', status: 'half' },
+    { date: '2026-12-03', status: 'off' },
+  ],
+};
+const DAILY = {
+  staffId: 'staff-1',
+  name: 'Người A',
+  position: 'Kỹ thuật',
+  workedDays: '1.5',
+  payMethod: 'daily',
+  payRate: '300000.00',
+  amount: '450000',
+  paidOn: null as string | null,
+};
+
+test.beforeEach(({ page }) => page.clock.setFixedTime('2026-12-28T03:00:00Z'));
+
+async function expectAccessible(page: Page): Promise<void> {
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+}
+
+test('Nhân sự: chấm hôm nay, chấm bù ngày khác, bấm lại là bỏ chấm', async ({ page }) => {
+  await mockSession(page);
+  await page.route('**/api/labor/staff?*', (route) => route.fulfill({ json: [PERSON] }));
+  const sent: object[] = [];
+  await page.route('**/api/labor/staff/staff-1/days', (route) => {
+    sent.push(route.request().postDataJSON() as object);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/labor/staff/get-list');
+
+  const card = page.locator('app-staff-staff-card');
+  await expect(card).toContainText('1,5');
+  await expect(card.getByRole('button', { name: 'Ngày 2: Nửa ngày', exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Ngày 29: Chưa chấm' })).toBeDisabled();
+  await expectAccessible(page);
+
+  // Mở ra là chọn sẵn hôm nay
+  await card.getByRole('button', { name: 'Cả ngày', exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  await card.getByRole('button', { name: 'Ngày 3: Nghỉ' }).click();
+  await card.getByRole('button', { name: 'Nghỉ', exact: true }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent).toEqual([
+    { date: '2026-12-28', status: 'full' },
+    { date: '2026-12-03', status: null },
+  ]);
+
+  const previous = page.waitForRequest(/labor\/staff\?month=2026-11-01/);
+  await page.getByRole('button', { name: 'Kỳ trước' }).click();
+  await previous;
+});
+
+test('Nhân sự: tháng đã trả lương thì khóa', async ({ page }) => {
+  await mockSession(page);
+  await page.route('**/api/labor/staff?*', (route) =>
+    route.fulfill({ json: [{ ...PERSON, isLocked: true }] }),
+  );
+  await page.goto('/labor/staff/get-list');
+
+  await expect(page.getByText('Tháng này đã trả lương')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cả ngày', exact: true })).toHaveCount(0);
+});
+
+test('Lương: xem cách tính, trả lương phải hỏi lại', async ({ page }) => {
+  await mockSession(page);
+  await page.route('**/api/labor/salaries?*', (route) =>
+    route.fulfill({
+      json: { total: '450000', paid: '0', unpaid: '450000', items: [DAILY] },
+    }),
+  );
+  let sent: object | undefined;
+  await page.route('**/api/labor/salaries/staff-1/payment', (route) => {
+    sent = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+  await page.goto('/labor/salaries/get-list');
+
+  const card = page.locator('app-salaries-salary-card');
+  await expect(card).toContainText('450.000');
+  await expect(card).toContainText('1,5 ngày công');
+  await card.getByRole('button', { name: 'Trả lương' }).click();
+  await expect(card).toContainText('Tháng này chưa hết');
+  expect(sent).toBeUndefined();
+  await expectAccessible(page);
+
+  await card.getByRole('button', { name: 'Đúng, đã trả' }).click();
+  await expect
+    .poll(() => sent)
+    .toEqual({ month: '2026-12-01', paidOn: '2026-12-28', amount: '450000' });
+});
+
+test('Lương: đặt mức lương, hủy lần trả bấm nhầm', async ({ page }) => {
+  await mockSession(page);
+  await page.route('**/api/labor/salaries?*', (route) =>
+    route.fulfill({
+      json: {
+        total: '450000',
+        paid: '450000',
+        unpaid: '0',
+        items: [{ ...DAILY, paidOn: '2026-12-28' }],
+      },
+    }),
+  );
+  let rate: object | undefined;
+  await page.route('**/api/labor/salaries/staff-1/rate', (route) => {
+    rate = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/labor/salaries/get-list');
+
+  const card = page.locator('app-salaries-salary-card');
+  await card.getByRole('button', { name: 'Hủy lần trả' }).click();
+  const cancelled = page.waitForRequest(
+    (request) => request.method() === 'DELETE' && /payment\?month=2026-12/.test(request.url()),
+  );
+  await page.route('**/api/labor/salaries/staff-1/payment?*', (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await card.getByRole('button', { name: 'Đúng, hủy' }).click();
+  await cancelled;
+
+  await card.getByRole('link', { name: 'Đặt mức lương' }).click();
+  await page.getByLabel('Cách trả').selectOption('Lương tháng');
+  await page.getByLabel('Tiền một tháng').fill('9.000.000');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect.poll(() => rate).toEqual({ payMethod: 'monthly', payRate: '9000000' });
+});
+
+test('quản lý vườn chấm công được nhưng không thấy lương', async ({ page }) => {
+  const permissions = { 'labor.staff': ADMIN.permissions['labor.staff'] };
+  await mockSession(page, { ...ADMIN, permissions });
+  await page.goto('/labor/staff/get-list');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhân sự' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Lương', exact: true })).toHaveCount(0);
+  await page.goto('/labor/salaries/get-list');
+  await expect(page).not.toHaveURL(/salaries/);
+});

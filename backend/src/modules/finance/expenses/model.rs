@@ -36,6 +36,8 @@ pub struct OtherTotal {
 pub struct ExpenseSummary {
     pub total: Decimal,
     pub labor: PaidTotal,
+    /// Lương nhân sự. Trống khi người xem không có quyền xem lương, `total` cũng không gồm lương
+    pub salaries: Option<PaidTotal>,
     pub supplies: BoughtTotal,
     pub other_amount: Decimal,
     pub other_count: i64,

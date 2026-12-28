@@ -17,7 +17,7 @@ Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không ché
 | Nhân công | `finance.labor-costs` | `finance/labor-costs/` | `finance/labor_costs/` |
 | Tài chính | `finance.capital` | `finance/capital/` | `finance/capital/` |
 
-- Chi phí lấy tiền công qua `work_orders::service::paid_total`, tiền vật tư qua `stock::service::bought_total`.
+- Chi phí lấy tiền khoán qua `work_orders::service::paid_total`, lương qua `salaries::service::paid_total` (`null` khi người xem không có quyền Lương), tiền vật tư qua `stock::service::bought_total`.
 - Nhân công không có bảng riêng, đọc qua `work_orders::service::labor_report`. BE trả tổng cả vườn và từng thợ; chip lọc trên màn hình chỉ dựa vào `isUnpaid`.
 - Phần dùng chung: `shared/period.ts`, `shared/period-picker/` (chọn ngày, tháng, năm), `shared/money-list/` (danh sách khoản tiền, xóa có hỏi lại).
 
@@ -25,7 +25,7 @@ Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không ché
 
 - Nhóm quyền "Cổ đông góp vốn" được tạo sẵn khi chạy migration, chỉ có quyền Xem Tài chính, chưa có ai. Quản trị thêm người trong Cài đặt.
 - Cổ đông thấy **mọi** khoản, không chỉ phần mình góp (Hy chốt).
-- Người có quyền xem Chi phí thì thấy tổng tiền công và tiền vật tư, dù không có quyền vào Tiền khoán hay giá trong Kho.
+- Người có quyền xem Chi phí thì thấy tổng tiền khoán và tiền vật tư, dù không có quyền vào Tiền khoán hay giá trong Kho.
 - Khoản ghi sai thì xóa rồi ghi lại, không có sửa. Bản đã xóa còn trong `audit_logs`.
 - Tiền mua vật tư làm tròn từng phiếu tới 1 đồng.
 - Trả gốc nhiều hơn vay thì "Nợ gốc còn lại" ra số âm, app không chặn.

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status AS \"status: DayStatus\" FROM staff_days\n           WHERE staff_id = $1 AND work_date = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status: DayStatus",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_days",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9ddbd1a12f15038a359556952f47cf8cd10516b5fbbfae41c61ec901e3a44155"
+}

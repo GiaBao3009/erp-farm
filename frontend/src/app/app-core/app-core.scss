@@ -94,6 +94,17 @@ main {
 
 .tabs {
   margin-bottom: 1rem;
+
+  // Điện thoại: 4 thẻ vẫn nằm trên một hàng, hẹp quá thì vuốt ngang
+  @media (max-width: 47.99rem) {
+    overflow-x: auto;
+
+    .segmented__item {
+      flex: none;
+      padding: 0 0.4375rem;
+      font-size: 0.875rem;
+    }
+  }
 }
 
 // Máy tính bảng và máy tính: thanh điều hướng thành cột trái, đứng yên khi cuộn

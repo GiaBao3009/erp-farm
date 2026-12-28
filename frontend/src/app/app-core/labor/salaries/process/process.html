@@ -1,0 +1,59 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.setRate }}
+  @if (salary(); as person) {
+    : {{ person.name }}
+  }
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (report.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Form mức lương -->
+  <form class="card form" [formRoot]="rateForm">
+    <!-- Lương tháng hay lương ngày -->
+    <label class="field">
+      {{ text.method }}
+      <select [formField]="rateForm.payMethod">
+        @for (method of methods; track method) {
+          <option [value]="method">
+            {{ text.methods[method] }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <!-- Số tiền một tháng hoặc một ngày -->
+    <label class="field">
+      {{ text.rateLabels[rateForm.payMethod().value()] }}
+      <input type="text" inputmode="numeric" autocomplete="off" [formField]="rateForm.payRate" />
+      <app-field-error [field]="rateForm.payRate" />
+    </label>
+    <p class="hint">
+      {{ text.rateHints[rateForm.payMethod().value()] }}
+      {{ text.rateKept }}
+    </p>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/labor/salaries/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="rateForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

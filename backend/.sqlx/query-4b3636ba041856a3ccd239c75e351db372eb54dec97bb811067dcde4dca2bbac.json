@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.name, s.position, s.is_active,\n                  COALESCE(SUM(CASE d.status WHEN 'full' THEN 1.0 WHEN 'half' THEN 0.5 ELSE 0 END), 0)\n                      AS \"worked_days!\",\n                  COUNT(*) FILTER (WHERE d.status = 'off') AS \"off_days!\",\n                  EXISTS (\n                      SELECT 1 FROM staff_payments p WHERE p.staff_id = s.id AND p.month = $1\n                  ) AS \"is_locked!\"\n           FROM staff s\n           LEFT JOIN staff_days d\n               ON d.staff_id = s.id AND d.work_date >= $1 AND d.work_date < $2\n           GROUP BY s.id\n           ORDER BY s.is_active DESC, s.id\n           LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "position",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "is_active"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "worked_days!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "off_days!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_locked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4b3636ba041856a3ccd239c75e351db372eb54dec97bb811067dcde4dca2bbac"
+}

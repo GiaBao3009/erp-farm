@@ -1,0 +1,57 @@
+<!-- Tiêu đề, nút thêm nhân sự -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Chọn tháng -->
+<app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
+
+<!-- Lỗi khi chấm công -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!staff.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Mỗi nhân sự một thẻ, có lịch tháng -->
+  <ul class="list staff">
+    @for (person of staff.value(); track person.id) {
+      <li>
+        <app-staff-staff-card
+          [person]="person"
+          [month]="date()"
+          [canUpdate]="canUpdate()"
+          [isBusy]="isBusy()"
+          (marked)="markDay(person.id, $event)"
+        />
+      </li>
+    } @empty {
+      <!-- Trạng thái chưa có dữ liệu -->
+      <li>
+        <app-empty-state
+          icon="people"
+          [title]="text.emptyTitle"
+          [description]="text.emptyDescription"
+        />
+      </li>
+    }
+  </ul>
+}

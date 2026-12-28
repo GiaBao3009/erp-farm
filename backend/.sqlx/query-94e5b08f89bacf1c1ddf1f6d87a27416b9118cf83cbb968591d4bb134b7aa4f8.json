@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO staff_days (staff_id, work_date, status, marked_by)\n                 VALUES ($1, $2, $3, $4)\n                 ON CONFLICT (staff_id, work_date) DO UPDATE\n                 SET status = EXCLUDED.status, marked_by = EXCLUDED.marked_by, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "94e5b08f89bacf1c1ddf1f6d87a27416b9118cf83cbb968591d4bb134b7aa4f8"
+}

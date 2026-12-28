@@ -1,5 +1,5 @@
 <!-- Hàng thẻ số -->
-<dl class="stats">
+<dl class="stats" [class.stats--many]="cards().length > 4">
   @for (card of cards(); track card.label) {
     <!-- Một thẻ: tên, số, ghi chú, biểu tượng -->
     <div class="card stat">

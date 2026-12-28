@@ -30,9 +30,10 @@ pub async fn list(
 
 pub async fn summary(
     State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
     Query(period): Query<Period>,
 ) -> Result<Json<ExpenseSummary>, AppError> {
-    Ok(Json(service::summary(&state.db, period).await?))
+    Ok(Json(service::summary(&state.db, &actor, period).await?))
 }
 
 pub async fn create(

@@ -99,3 +99,21 @@ dd {
   background: var(--color-warning-soft);
   color: var(--color-warning);
 }
+
+// Từ 5 thẻ thì ô hẹp, bỏ biểu tượng để không đè lên số tiền
+.stats--many {
+  .icon {
+    display: none;
+  }
+
+  dt {
+    padding-right: 0;
+  }
+
+  .value--text {
+    @media (min-width: 64rem) and (max-width: 99.99rem) {
+      font-size: 1.25rem;
+      line-height: 2.025;
+    }
+  }
+}

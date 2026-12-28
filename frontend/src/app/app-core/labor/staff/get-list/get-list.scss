@@ -1,0 +1,11 @@
+// Máy tính: hai người nằm cạnh nhau
+.staff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 1rem;
+
+  li {
+    min-width: 0;
+    max-width: 40rem;
+  }
+}
