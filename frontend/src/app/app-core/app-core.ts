@@ -23,8 +23,6 @@ export class AppCore {
     MENU.filter((area) => area.modules.some(({ screenCode }) => this.auth.can(screenCode, 'view'))),
   );
 
-  protected readonly canAssign = computed(() => this.auth.can('labor.attendance', 'create'));
-
   // Điện thoại: đang ở mục không có nút dưới đáy thì nút Thêm sáng
   protected readonly isInMore = computed(() => {
     this.router.lastSuccessfulNavigation();

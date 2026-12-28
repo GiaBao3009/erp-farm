@@ -46,13 +46,6 @@
     </a>
   </nav>
 
-  <!-- Điện thoại: nút tròn giao việc, ở màn hình nào cũng bấm được -->
-  @if (canAssign()) {
-    <a class="add" routerLink="/labor/attendance/process" [attr.aria-label]="text.nav.assign">
-      <app-icon name="add" />
-    </a>
-  }
-
   <!-- Máy tính: lối vào Cài đặt và tài khoản. Điện thoại vào từ trang Thêm -->
   <a
     class="settings-link not-phone"

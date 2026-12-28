@@ -12,7 +12,6 @@ export const VI = {
     pests: 'AI Sâu bệnh',
     settings: 'Cài đặt',
     more: 'Thêm',
-    assign: 'Giao việc',
     tabs: 'Màn hình trong mục này',
   },
   more: {
