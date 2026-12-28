@@ -14,7 +14,6 @@ export const VI = {
   },
   overview: {
     title: 'Tổng quan',
-    addPeople: 'Thêm người',
     wholeFarm: 'cả vườn',
     stats: {
       hills: 'Đồi đang trồng',

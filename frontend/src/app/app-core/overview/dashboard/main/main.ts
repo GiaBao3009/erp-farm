@@ -1,11 +1,9 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
-import { Icon } from '~/shared/icon/icon';
 import { StatCard, StatCards } from '~/shared/stat-cards/stat-cards';
 import { longDate } from '~/shared/vn-time';
 import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
@@ -20,17 +18,7 @@ import { PayrollLinks } from '../module/payroll-links/payroll-links';
 import { PeopleDonut } from '../module/people-donut/people-donut';
 
 @Component({
-  imports: [
-    FarmMap,
-    Icon,
-    JobList,
-    LowSupplies,
-    PayrollLinks,
-    PeopleDonut,
-    RouterLink,
-    StatCards,
-    WeatherCard,
-  ],
+  imports: [FarmMap, JobList, LowSupplies, PayrollLinks, PeopleDonut, StatCards, WeatherCard],
   selector: 'app-dashboard-main',
   styleUrl: './main.scss',
   templateUrl: './main.html',
@@ -41,7 +29,7 @@ export class Main {
   protected readonly text = VI.overview;
   protected readonly weatherText = VI.weather;
   protected readonly common = VI.common;
-  protected readonly canAddPeople = computed(() => this.auth.can('labor.attendance', 'create'));
+  protected readonly canAssign = computed(() => this.auth.can('labor.attendance', 'create'));
   protected readonly canOpenHill = computed(() => this.auth.can('farm.plots', 'view'));
 
   protected readonly dashboard = inject(DashboardService).getDashboard();

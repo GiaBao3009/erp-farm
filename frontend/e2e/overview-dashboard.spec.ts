@@ -61,6 +61,9 @@ test('bấm một đồi trên bản đồ thì chỉ xem người và việc c�
   const jobs = page.locator('app-dashboard-job-list');
   const people = page.locator('app-dashboard-people-donut');
 
+  // Thêm người thì vào Chấm công, Tổng quan không có nút này
+  await expect(page.getByRole('link', { name: 'Thêm người' })).toHaveCount(0);
+
   // Cả vườn: hai người cùng việc gom thành một dòng
   await expect(jobs.locator('.job')).toHaveCount(2);
   await expect(jobs).toContainText('Trễ 2 ngày');

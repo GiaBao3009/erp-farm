@@ -1,4 +1,4 @@
-<!-- Tiêu đề, ngày hôm nay, nút thêm người -->
+<!-- Tiêu đề, ngày hôm nay -->
 <header class="page-header">
   <div>
     <h1>
@@ -8,12 +8,6 @@
       {{ dateText() }}
     </p>
   </div>
-  @if (canAddPeople()) {
-    <a class="button button--primary" routerLink="/labor/attendance/process">
-      <app-icon name="add" />
-      {{ text.addPeople }}
-    </a>
-  }
 </header>
 
 <!-- Không tải được số liệu -->
@@ -38,7 +32,7 @@
       [hills]="hills()"
       [selectedId]="selectedId()"
       [canOpenHill]="canOpenHill()"
-      [canAssign]="canAddPeople()"
+      [canAssign]="canAssign()"
       (selected)="selectedId.set($event)"
     />
 

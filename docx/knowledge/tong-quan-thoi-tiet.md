@@ -40,7 +40,7 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 
 ## 4. Lưu ý cho người sau
 
-- Hy đã cho bỏ biểu đồ số người mỗi ngày và khối Nhật ký canh tác khỏi Tổng quan (28/12/2026), đừng thêm lại.
+- Hy đã cho bỏ biểu đồ số người mỗi ngày, khối Nhật ký canh tác và nút Thêm người khỏi Tổng quan (28/12/2026), đừng thêm lại.
 - **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
 - Bắt buộc ghi nguồn MET Norway (CC BY 4.0).
 - Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại (Hy hỏi lại 28/12/2026, đồng ý giữ hình vẽ). Muốn có ảnh thật thì chụp bằng drone.
