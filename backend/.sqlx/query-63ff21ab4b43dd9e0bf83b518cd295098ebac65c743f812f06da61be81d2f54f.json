@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.hill_id, SUM(m.missing) AS \"missing!\"\n           FROM tree_missing m\n           JOIN plots p ON p.id = m.plot_id\n           WHERE m.missing > 0\n           GROUP BY p.hill_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "hill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "missing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "63ff21ab4b43dd9e0bf83b518cd295098ebac65c743f812f06da61be81d2f54f"
+}

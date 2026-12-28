@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO tree_changes\n             (request_id, plot_id, kind, quantity, changed_on, note, created_by)\n         VALUES ($1, $2, $3, $4, $5, $6, $7)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
+  "query": "INSERT INTO tree_changes\n             (request_id, plot_id, kind, quantity, changed_on, note, place, photo, thumbnail,\n              dead_change_id, created_by)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -23,6 +23,10 @@
         "Int4",
         "Date",
         "Text",
+        "Text",
+        "Bytea",
+        "Bytea",
+        "Uuid",
         "Uuid"
       ]
     },
@@ -30,5 +34,5 @@
       false
     ]
   },
-  "hash": "13facbfb0bdcd8d11bc4754aa79635759b33c7b52862ab715f8b2fed81c220dd"
+  "hash": "7c6d743ce77bf957fb9dc5de9bf19d218ea0cc05ab6ff24a7f4504c7af95832e"
 }

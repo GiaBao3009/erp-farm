@@ -55,4 +55,8 @@ pub fn router() -> Router<AppState> {
             "/api/farm/plots/tree-changes/{id}",
             guard(delete(handler::remove_tree_change), Delete, SCREENS),
         )
+        .route(
+            "/api/farm/plots/tree-changes/{id}/photo",
+            guard(get(handler::tree_photo), View, SCREENS),
+        )
 }

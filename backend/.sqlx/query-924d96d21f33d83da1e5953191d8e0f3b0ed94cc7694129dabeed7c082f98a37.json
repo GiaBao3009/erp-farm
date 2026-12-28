@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.plot_id, c.kind AS \"kind: TreeChangeKind\", c.quantity, c.changed_on,\n                  c.note, u.full_name AS created_by_name\n           FROM tree_changes c\n           JOIN users u ON u.id = c.created_by\n           WHERE c.id = $1",
+  "query": "SELECT c.id, c.plot_id, c.kind AS \"kind: TreeChangeKind\", c.quantity, c.changed_on,\n                  c.note, c.place, c.photo IS NOT NULL AS \"has_photo!\", c.dead_change_id,\n                  m.missing AS \"missing!\", u.full_name AS created_by_name\n           FROM tree_changes c\n           JOIN users u ON u.id = c.created_by\n           JOIN tree_missing m ON m.id = c.id\n           WHERE c.plot_id = $1 AND (NOT $2 OR m.missing > 0)\n           ORDER BY c.changed_on DESC, c.id DESC\n           LIMIT 200",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,45 @@
       },
       {
         "ordinal": 6,
+        "name": "place",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "place"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "has_photo!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "dead_change_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "dead_change_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "missing!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tree_missing",
+            "name": "missing"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "created_by_name",
         "type_info": "Text",
         "origin": {
@@ -83,7 +122,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Bool"
       ]
     },
     "nullable": [
@@ -93,8 +133,12 @@
       false,
       false,
       false,
+      false,
+      null,
+      true,
+      true,
       false
     ]
   },
-  "hash": "7571f3da89b58f47f713b68c8fdd9ce5eb1a2cb18f25a88abc87e4edd6b4db93"
+  "hash": "924d96d21f33d83da1e5953191d8e0f3b0ed94cc7694129dabeed7c082f98a37"
 }

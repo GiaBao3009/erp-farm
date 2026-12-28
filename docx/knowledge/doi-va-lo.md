@@ -25,6 +25,8 @@ Khai báo đồi để việc khoán, chi phí, nhật ký gắn vào. Màn hìn
 
 **Sổ cây:** `GET /api/farm/plots/{plotId}/trees`, ghi và xóa qua `/api/farm/plots/tree-changes`. Mỗi lần ghi cập nhật `plots.tree_count` và thêm dòng `tree_changes` trong cùng transaction. Vẫn sửa thẳng số cây trong form đồi được, khi đếm lại cả đồi.
 
+Dòng cây chết có `place` (vị trí) và ảnh. Dòng trồng dặm nối tới dòng cây chết qua `dead_change_id`. View `tree_missing` tính mỗi chỗ còn thiếu mấy cây. Dòng trồng dặm ghi trước 29/12/2026 chưa nối nên không trừ vào số cần dặm.
+
 ## 4. Lưu ý cho người sau
 
 - **Lô ngầm:** mỗi đồi có đúng một dòng trong `plots`. Việc, nhật ký, kho, ảnh sâu bệnh đều gắn `plot_id`, nên giữ bảng này. Số cây, năm trồng, đang canh tác nằm ở `plots`; tên, diện tích nằm ở `hills`. API vẫn trả `plotName` nhưng màn hình không hiện.

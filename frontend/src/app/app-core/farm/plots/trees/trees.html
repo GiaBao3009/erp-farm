@@ -32,8 +32,64 @@
         <dt>{{ text.kinds.replanted }}</dt>
         <dd>{{ book.replantedTotal }}</dd>
       </div>
+      <div class="totals__item totals__item--missing">
+        <dt>{{ text.missing }}</dt>
+        <dd>{{ book.missingTotal }}</dd>
+      </div>
     </dl>
   </section>
+
+  <!-- Những chỗ cây chết chưa dặm -->
+  @if (book.missing.length > 0) {
+    <section class="card" aria-labelledby="trees-missing">
+      <h2 id="trees-missing">
+        {{ text.missingTitle }}
+      </h2>
+      <ul class="list changes">
+        @for (change of book.missing; track change.id) {
+          <!-- Một chỗ: ở đâu, thiếu mấy cây, xem ảnh, đã dặm -->
+          <li class="strip change change--missing">
+            <div class="change__text">
+              <strong>
+                {{ change.place || text.noPlace }}
+              </strong>
+              <span class="hint">
+                {{ text.missingCount }} {{ change.missing }} · {{ text.diedOn }}
+                {{ change.changedOn | date: 'dd/MM/yyyy' }}
+              </span>
+              @if (change.note) {
+                <span>
+                  {{ change.note }}
+                </span>
+              }
+            </div>
+            @if (canCreate()) {
+              <button class="button change__open" type="button" (click)="replant(change)">
+                {{ text.replantedHere }}
+              </button>
+            }
+            @if (change.hasPhoto) {
+              <!-- Ảnh để tìm đúng cây -->
+              <div class="change__photo">
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-expanded]="openPhotoId() === change.id"
+                  (click)="togglePhoto(change.id)"
+                >
+                  <app-icon name="camera" />
+                  {{ text.openPhoto }}
+                </button>
+                @if (openPhotoId() === change.id) {
+                  <app-photo icon="camera" [url]="photoUrl(change.id)" [alt]="text.photoAlt" />
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
   @if (book.treeCount === null) {
     <!-- Chưa có số cây ban đầu thì chưa cộng trừ được -->
@@ -42,7 +98,7 @@
     </p>
   } @else if (canCreate()) {
     <!-- Ghi thêm một dòng -->
-    <form class="card form" [formRoot]="treeForm">
+    <form #formCard class="card form" [formRoot]="treeForm">
       <!-- Chết hay trồng dặm -->
       <div class="chips" role="group" [attr.aria-label]="text.kind">
         @for (kind of kinds; track kind) {
@@ -56,6 +112,41 @@
           </button>
         }
       </div>
+
+      @if (canChooseDead()) {
+        <!-- Dặm vào chỗ nào -->
+        <label class="field">
+          {{ text.where }}
+          <select #dead [formField]="treeForm.deadChangeId" (change)="chooseDead(dead.value)">
+            <option value="">
+              {{ text.chooseDead }}
+            </option>
+            @for (change of book.missing; track change.id) {
+              <option [value]="change.id">
+                {{ change.place || text.noPlace }} ({{ change.changedOn | date: 'dd/MM' }},
+                {{ change.missing }} {{ text.trees }})
+              </option>
+            }
+            <option [value]="elsewhere">
+              {{ text.elsewhere }}
+            </option>
+          </select>
+          <app-field-error [field]="treeForm.deadChangeId" />
+        </label>
+      }
+
+      @if (treeForm.kind().value() === 'dead') {
+        <!-- Cây nào -->
+        <label class="field">
+          {{ text.place }}
+          <input
+            type="text"
+            autocomplete="off"
+            [placeholder]="text.placeExample"
+            [formField]="treeForm.place"
+          />
+        </label>
+      }
 
       <!-- Bao nhiêu cây, ngày nào -->
       <div class="field-row">
@@ -81,6 +172,21 @@
           [formField]="treeForm.note"
         />
       </label>
+
+      @if (treeForm.kind().value() === 'dead') {
+        <!-- Ảnh cây chết -->
+        <div class="photo">
+          @if (thumbnailUrl(); as url) {
+            <img [src]="url" [alt]="text.photoAlt" />
+          }
+          <app-photo-picker [label]="text.takePhoto" (picked)="photo.set($event)" />
+          @if (photo()) {
+            <button class="button" type="button" (click)="photo.set(null)">
+              {{ photoText.remove }}
+            </button>
+          }
+        </div>
+      }
 
       @if (serverError(); as message) {
         <p class="error" role="alert">
@@ -112,7 +218,7 @@
           <li class="strip change" [class.change--dead]="change.kind === 'dead'">
             <div class="change__text">
               <strong>
-                {{ text.kinds[change.kind] }}
+                {{ text.kinds[change.kind] }}{{ change.place && ': ' + change.place }}
               </strong>
               <span class="hint">
                 {{ change.changedOn | date: 'dd/MM/yyyy' }} · {{ change.createdByName }}

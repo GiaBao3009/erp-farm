@@ -126,6 +126,10 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Mỗi đồi có **số cây đang sống**. Cây chết thì trừ, trồng dặm thì cộng, mỗi lần ghi một dòng có ngày và ghi chú.
 - Đồi chưa có số cây thì phải nhập số cây trước. Số cây chết không được nhiều hơn số đang sống.
 - Xóa dòng ghi sai thì số cây trở lại như trước.
+- **Biết cây nào chết, cây nào cần dặm** (Hy chốt 29/12/2026): ghi cây chết thì ghi vị trí (ví dụ hàng 3 cây 12) và chụp ảnh. Không bắt buộc, nhưng bỏ trống thì không biết là cây nào.
+- Số cần dặm = số cây chết trừ số đã dặm **vào đúng chỗ đó**. Hiện ở Sổ cây và trên thẻ đồi.
+- Dặm xong thì bấm "Đã dặm" ở chỗ đó. Dặm một phần cũng được, chỗ đó vẫn còn trong danh sách tới khi đủ. "Trồng thêm chỗ khác" cộng số cây nhưng không trừ số cần dặm.
+- Không dặm quá số còn thiếu, không ghi ngày dặm trước ngày cây chết. Chỗ đã dặm thì phải xóa dòng trồng dặm trước mới xóa được dòng cây chết.
 
 ### Sự cố (28/12/2026)
 
@@ -281,6 +285,7 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Khi nào gửi tin sự cố, nội dung tin | `create` trong `incidents/reports/service.rs` | `backend/tests/push.rs` |
 | Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |
 | Nút bật, tắt tin trên máy | `services/push.service.ts`, `shared/push-toggle` | `push.service.spec.ts` |
+| Số cây cần dặm, chỗ nào chưa dặm | View `tree_missing` (đổi thì tạo migration mới), `add_tree_change` trong `farm/plots/service.rs` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
 | Cách tính lương, trừ ngày nghỉ | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
 | Nửa ngày tính bao nhiêu công | Câu SQL `list` trong `labor/staff/repo.rs` | `backend/tests/labor_staff.rs` |
 | Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |

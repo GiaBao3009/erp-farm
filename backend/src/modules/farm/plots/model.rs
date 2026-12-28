@@ -3,7 +3,10 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::labor::{attendance::model::DayItem, staff::model::StaffToday};
+use crate::{
+    modules::labor::{attendance::model::DayItem, staff::model::StaffToday},
+    shared::photo::PhotoInput,
+};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,6 +34,16 @@ pub struct HillWithPlots {
     #[serde(flatten)]
     pub hill: Hill,
     pub plots: Vec<Plot>,
+}
+
+/// Một đồi trong danh sách.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HillSummary {
+    #[serde(flatten)]
+    pub hill: HillWithPlots,
+    /// Số cây chết chưa trồng dặm
+    pub missing_total: i64,
 }
 
 /// Hôm nay ai đang làm gì, FE xếp vào từng đồi theo `plotId`.
@@ -73,6 +86,13 @@ pub struct TreeChange {
     pub quantity: i32,
     pub changed_on: NaiveDate,
     pub note: String,
+    /// Cây ở đâu trong đồi, ví dụ "Hàng 3 cây 12". Dòng trồng dặm lấy theo dòng cây chết
+    pub place: String,
+    pub has_photo: bool,
+    /// Trồng dặm thay cho dòng cây chết nào
+    pub dead_change_id: Option<Uuid>,
+    /// Dòng cây chết: còn bao nhiêu cây chưa dặm. Dòng trồng dặm: 0
+    pub missing: i32,
     pub created_by_name: String,
 }
 
@@ -85,6 +105,9 @@ pub struct TreeBook {
     pub tree_count: Option<i32>,
     pub dead_total: i64,
     pub replanted_total: i64,
+    pub missing_total: i64,
+    /// Những chỗ cây chết chưa dặm đủ, mới nhất đứng trước
+    pub missing: Vec<TreeChange>,
     /// Mới nhất đứng trước
     pub changes: Vec<TreeChange>,
 }
@@ -99,4 +122,8 @@ pub struct TreeChangeInput {
     pub changed_on: NaiveDate,
     #[serde(default)]
     pub note: String,
+    #[serde(default)]
+    pub place: String,
+    pub photo: Option<PhotoInput>,
+    pub dead_change_id: Option<Uuid>,
 }

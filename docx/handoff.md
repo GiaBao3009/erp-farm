@@ -6,6 +6,7 @@
 
 ## Đang làm
 
+- **29/12/2026:** Sổ cây ghi vị trí và ảnh cây chết, danh sách chỗ chưa dặm, thẻ đồi hiện số cần dặm. Xem `knowledge/doi-va-lo.md`. **Chờ Hy xem.**
 - **29/12/2026:** nhóm Quản trị sai mật khẩu nhiều lần không bị khóa, người khác vẫn khóa 15 phút. Xem `knowledge/dang-nhap-phan-quyen.md`.
 - **28/12/2026:** có sự cố mới thì điện thoại tự hiện tin, nút bật trong Cài đặt. Xem `knowledge/su-co.md`. Cần app có https mới thử được trên điện thoại thật.
 - 28/12/2026 (2a16b8e): giao diện điện thoại 4 nút, Cẩm nang, giao diện chữ to nhỏ, nhóm thuốc IRAC/FRAC, việc kèm vật tư và ảnh, Giao lại, Sự cố, Nói AI, sổ cây, pop-up góc trên Tổng quan.

@@ -1,4 +1,5 @@
 import { FarmLogKind } from '~/shared/farm-work';
+import { ShrunkPhoto } from '~/shared/shrink-photo';
 
 // Lô ngầm: mỗi đồi có một lô, không hiện trên màn hình. Việc, nhật ký, kho gắn theo mã lô
 export interface Plot {
@@ -14,6 +15,8 @@ export interface Hill {
   // Số ha dạng chuỗi, null khi chưa đo
   areaHa: string | null;
   plots: Plot[];
+  // Số cây chết chưa trồng dặm
+  missingTotal: number;
 }
 
 export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id'>;
@@ -27,6 +30,11 @@ export interface TreeChange {
   quantity: number;
   changedOn: string;
   note: string;
+  // Cây ở đâu trong đồi, ví dụ "Hàng 3 cây 12"
+  place: string;
+  hasPhoto: boolean;
+  // Còn bao nhiêu cây chưa dặm ở chỗ này
+  missing: number;
   createdByName: string;
 }
 
@@ -36,6 +44,9 @@ export interface TreeBook {
   treeCount: number | null;
   deadTotal: number;
   replantedTotal: number;
+  missingTotal: number;
+  // Những chỗ cây chết chưa dặm đủ
+  missing: TreeChange[];
   changes: TreeChange[];
 }
 
@@ -46,6 +57,10 @@ export interface TreeChangeInput {
   quantity: number;
   changedOn: string;
   note: string;
+  place: string;
+  photo: ShrunkPhoto | null;
+  // Trồng dặm vào chỗ cây chết nào, null là trồng thêm chỗ khác
+  deadChangeId: string | null;
 }
 
 // Thợ khoán có tên trong danh sách hôm nay. Không có tiền

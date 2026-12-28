@@ -2,16 +2,22 @@ use axum::{
     Extension, Json,
     extract::{Path, State},
     http::StatusCode,
+    response::IntoResponse,
 };
 use uuid::Uuid;
 
 use super::{
-    model::{HillInput, HillWithPlots, PlotsToday, TreeBook, TreeChangeInput},
+    model::{HillInput, HillSummary, HillWithPlots, PlotsToday, TreeBook, TreeChangeInput},
     service,
 };
-use crate::{auth::model::CurrentUser, error::AppError, shared::json::AppJson, state::AppState};
+use crate::{
+    auth::model::CurrentUser,
+    error::AppError,
+    shared::{json::AppJson, photo::jpeg_response},
+    state::AppState,
+};
 
-pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<HillWithPlots>>, AppError> {
+pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<HillSummary>>, AppError> {
     Ok(Json(service::list(&state.db).await?))
 }
 
@@ -53,6 +59,13 @@ pub async fn trees(
     Path(plot_id): Path<Uuid>,
 ) -> Result<Json<TreeBook>, AppError> {
     Ok(Json(service::trees(&state.db, plot_id).await?))
+}
+
+pub async fn tree_photo(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse, AppError> {
+    Ok(jpeg_response(service::tree_photo(&state.db, id).await?))
 }
 
 pub async fn add_tree_change(

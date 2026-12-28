@@ -4,7 +4,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        HillInput, HillWithPlots, PlotsToday, TreeBook, TreeChange, TreeChangeInput, TreeChangeKind,
+        HillInput, HillSummary, HillWithPlots, PlotsToday, TreeBook, TreeChange, TreeChangeInput,
+        TreeChangeKind,
     },
     repo,
 };
@@ -15,21 +16,29 @@ use crate::{
     shared::{
         audit::{self, AuditEntry},
         number::validate_positive,
+        photo::PhotoInput,
     },
 };
 
 const DUPLICATE_HILL: &str = "Đã có đồi tên này";
 
-pub async fn list(db: &PgPool) -> Result<Vec<HillWithPlots>, AppError> {
+pub async fn list(db: &PgPool) -> Result<Vec<HillSummary>, AppError> {
     let hills = repo::list_hills(db).await?;
     let mut plots = repo::list_plots(db).await?;
+    let missing = repo::list_hill_missing(db).await?;
     Ok(hills
         .into_iter()
         .map(|hill| {
             let own = plots.extract_if(.., |plot| plot.hill_id == hill.id);
-            HillWithPlots {
-                plots: own.collect(),
-                hill,
+            HillSummary {
+                missing_total: missing
+                    .iter()
+                    .find(|item| item.hill_id == hill.id)
+                    .map_or(0, |item| item.missing),
+                hill: HillWithPlots {
+                    plots: own.collect(),
+                    hill,
+                },
             }
         })
         .collect())
@@ -115,10 +124,19 @@ pub async fn trees(db: &PgPool, plot_id: Uuid) -> Result<TreeBook, AppError> {
         tree_count: summary.tree_count,
         dead_total: summary.dead_total,
         replanted_total: summary.replanted_total,
-        changes: repo::list_tree_changes(db, plot_id).await?,
+        missing_total: summary.missing_total,
+        missing: repo::list_tree_changes(db, plot_id, true).await?,
+        changes: repo::list_tree_changes(db, plot_id, false).await?,
     })
 }
 
+pub async fn tree_photo(db: &PgPool, id: Uuid) -> Result<Vec<u8>, AppError> {
+    repo::find_tree_photo(db, id)
+        .await?
+        .ok_or(AppError::NotFound)
+}
+
+/// Hy chốt 29/12/2026: cây chết ghi vị trí, dặm thì chọn đúng chỗ đó để biết còn chỗ nào chưa dặm.
 /// Hy chốt 28/12/2026: mỗi đồi ghi số cây đang sống, mỗi lần chết hoặc trồng dặm ghi thêm một dòng.
 pub async fn add_tree_change(
     db: &PgPool,
@@ -130,6 +148,13 @@ pub async fn add_tree_change(
     if note.chars().count() > 500 {
         return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
     }
+    if input.place.trim().chars().count() > 200 {
+        return Err(AppError::validation("Vị trí tối đa 200 ký tự"));
+    }
+    if input.kind == TreeChangeKind::Dead && input.dead_change_id.is_some() {
+        return Err(AppError::validation("Chỉ trồng dặm mới chọn chỗ cây chết"));
+    }
+    let photo = input.photo.as_ref().map(PhotoInput::read).transpose()?;
     if !(1..=100_000).contains(&input.quantity) {
         return Err(AppError::validation("Số cây phải từ 1 đến 100.000"));
     }
@@ -140,9 +165,22 @@ pub async fn add_tree_change(
     // Bước 2: Lưu dòng. Trùng request_id là máy người dùng gửi lại, dòng đã có rồi
     let mut tx = db.begin().await?;
     let living = lock_tree_count(&mut tx, input.plot_id).await?;
-    let Some(id) = repo::insert_tree_change(&mut *tx, actor.id, &input, note).await? else {
+    let dead = match input.dead_change_id {
+        Some(id) => Some(find_dead_change(&mut tx, id, &input).await?),
+        None => None,
+    };
+    let place = dead.as_ref().map_or(input.place.trim(), |dead| &dead.place);
+    let Some(id) =
+        repo::insert_tree_change(&mut *tx, actor.id, &input, note, place, photo.as_ref()).await?
+    else {
         return Ok(());
     };
+    // So sau khi thêm, để máy gửi lại dòng đã lưu không bị báo là dặm quá số
+    if dead.is_some_and(|dead| input.quantity > dead.missing) {
+        return Err(AppError::validation(
+            "Trồng dặm nhiều hơn số cây chưa dặm ở chỗ đó",
+        ));
+    }
 
     // Bước 3: Cộng trừ số cây đang sống
     let living = match input.kind {
@@ -173,7 +211,17 @@ pub async fn remove_tree_change(
     let mut tx = db.begin().await?;
     let change = find_tree_change(&mut tx, id).await?;
     let living = lock_tree_count(&mut tx, change.plot_id).await?;
-    if !repo::delete_tree_change(&mut *tx, id).await? {
+    let is_deleted = repo::delete_tree_change(&mut *tx, id)
+        .await
+        .map_err(|error| {
+            AppError::on_foreign_key(
+                error,
+                AppError::Conflict(
+                    "Chỗ này đã dặm rồi. Hãy xóa dòng trồng dặm của chỗ này trước".into(),
+                ),
+            )
+        })?;
+    if !is_deleted {
         return Err(AppError::NotFound);
     }
 
@@ -199,6 +247,24 @@ async fn lock_tree_count(connection: &mut PgConnection, plot_id: Uuid) -> Result
         .await?
         .ok_or(AppError::NotFound)?
         .ok_or_else(|| AppError::validation("Đồi chưa có số cây. Hãy sửa đồi và ghi số cây trước"))
+}
+
+/// Dòng cây chết được dặm, phải cùng đồi và không sau ngày dặm.
+async fn find_dead_change(
+    connection: &mut PgConnection,
+    id: Uuid,
+    input: &TreeChangeInput,
+) -> Result<TreeChange, AppError> {
+    let dead = repo::find_tree_change(connection, id)
+        .await?
+        .filter(|dead| dead.kind == TreeChangeKind::Dead && dead.plot_id == input.plot_id)
+        .ok_or_else(|| AppError::validation("Chỗ cây chết này không còn, hãy tải lại"))?;
+    if input.changed_on < dead.changed_on {
+        return Err(AppError::validation(
+            "Ngày trồng dặm không được trước ngày cây chết",
+        ));
+    }
+    Ok(dead)
 }
 
 async fn find_tree_change(connection: &mut PgConnection, id: Uuid) -> Result<TreeChange, AppError> {

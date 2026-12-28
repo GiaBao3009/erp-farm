@@ -3,6 +3,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{Hill, HillInput, Plot, TreeChange, TreeChangeInput, TreeChangeKind};
+use crate::shared::photo::Photo;
 
 /// Tên lô ngầm của mỗi đồi, không hiện trên màn hình.
 const PLOT_NAME: &str = "Lô 1";
@@ -146,6 +147,7 @@ pub struct TreeSummary {
     pub tree_count: Option<i32>,
     pub dead_total: i64,
     pub replanted_total: i64,
+    pub missing_total: i64,
 }
 
 pub async fn find_tree_summary(
@@ -157,10 +159,12 @@ pub async fn find_tree_summary(
         r#"SELECT h.name AS hill_name, p.tree_count,
                   COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS "dead_total!",
                   COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'replanted'), 0)
-                      AS "replanted_total!"
+                      AS "replanted_total!",
+                  COALESCE(SUM(m.missing), 0) AS "missing_total!"
            FROM plots p
            JOIN hills h ON h.id = p.hill_id
            LEFT JOIN tree_changes c ON c.plot_id = p.id
+           LEFT JOIN tree_missing m ON m.id = c.id
            WHERE p.id = $1
            GROUP BY h.name, p.tree_count"#,
         plot_id
@@ -169,20 +173,44 @@ pub async fn find_tree_summary(
     .await
 }
 
+pub struct HillMissing {
+    pub hill_id: Uuid,
+    pub missing: i64,
+}
+
+/// Số cây chưa dặm của những đồi còn thiếu cây.
+pub async fn list_hill_missing(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<HillMissing>> {
+    sqlx::query_as!(
+        HillMissing,
+        r#"SELECT p.hill_id, SUM(m.missing) AS "missing!"
+           FROM tree_missing m
+           JOIN plots p ON p.id = m.plot_id
+           WHERE m.missing > 0
+           GROUP BY p.hill_id"#
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// `only_missing`: chỉ những chỗ cây chết chưa dặm đủ.
 pub async fn list_tree_changes(
     db: impl PgExecutor<'_>,
     plot_id: Uuid,
+    only_missing: bool,
 ) -> sqlx::Result<Vec<TreeChange>> {
     sqlx::query_as!(
         TreeChange,
         r#"SELECT c.id, c.plot_id, c.kind AS "kind: TreeChangeKind", c.quantity, c.changed_on,
-                  c.note, u.full_name AS created_by_name
+                  c.note, c.place, c.photo IS NOT NULL AS "has_photo!", c.dead_change_id,
+                  m.missing AS "missing!", u.full_name AS created_by_name
            FROM tree_changes c
            JOIN users u ON u.id = c.created_by
-           WHERE c.plot_id = $1
+           JOIN tree_missing m ON m.id = c.id
+           WHERE c.plot_id = $1 AND (NOT $2 OR m.missing > 0)
            ORDER BY c.changed_on DESC, c.id DESC
            LIMIT 200"#,
-        plot_id
+        plot_id,
+        only_missing
     )
     .fetch_all(db)
     .await
@@ -195,14 +223,23 @@ pub async fn find_tree_change(
     sqlx::query_as!(
         TreeChange,
         r#"SELECT c.id, c.plot_id, c.kind AS "kind: TreeChangeKind", c.quantity, c.changed_on,
-                  c.note, u.full_name AS created_by_name
+                  c.note, c.place, c.photo IS NOT NULL AS "has_photo!", c.dead_change_id,
+                  m.missing AS "missing!", u.full_name AS created_by_name
            FROM tree_changes c
            JOIN users u ON u.id = c.created_by
+           JOIN tree_missing m ON m.id = c.id
            WHERE c.id = $1"#,
         id
     )
     .fetch_optional(db)
     .await
+}
+
+pub async fn find_tree_photo(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Vec<u8>>> {
+    let photo = sqlx::query_scalar!("SELECT photo FROM tree_changes WHERE id = $1", id)
+        .fetch_optional(db)
+        .await?;
+    Ok(photo.flatten())
 }
 
 /// `None` là không có đồi này, `Some(None)` là đồi chưa ghi số cây.
@@ -239,11 +276,14 @@ pub async fn insert_tree_change(
     created_by: Uuid,
     input: &TreeChangeInput,
     note: &str,
+    place: &str,
+    photo: Option<&Photo>,
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "INSERT INTO tree_changes
-             (request_id, plot_id, kind, quantity, changed_on, note, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+             (request_id, plot_id, kind, quantity, changed_on, note, place, photo, thumbnail,
+              dead_change_id, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (request_id) DO NOTHING
          RETURNING id",
         input.request_id,
@@ -252,6 +292,10 @@ pub async fn insert_tree_change(
         input.quantity,
         input.changed_on,
         note,
+        place,
+        photo.map(|photo| photo.photo.as_slice()),
+        photo.map(|photo| photo.thumbnail.as_slice()),
+        input.dead_change_id,
         created_by
     )
     .fetch_optional(db)

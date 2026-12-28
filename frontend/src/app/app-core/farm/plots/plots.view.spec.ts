@@ -10,6 +10,7 @@ const HILL: Hill = {
   id: 'hill-1',
   name: 'Đồi 1',
   areaHa: null,
+  missingTotal: 0,
   plots: [{ ...PLOT, id: 'plot-1' }],
 };
 

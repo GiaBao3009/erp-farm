@@ -81,6 +81,10 @@
                   }
                 </a>
               </dd>
+              <!-- Còn cây chết chưa dặm -->
+              @if (hill.missingTotal > 0) {
+                <dd class="fact__missing">{{ text.missing }} {{ hill.missingTotal }}</dd>
+              }
             </div>
             @if (plot.plantingYear; as year) {
               <div class="fact">

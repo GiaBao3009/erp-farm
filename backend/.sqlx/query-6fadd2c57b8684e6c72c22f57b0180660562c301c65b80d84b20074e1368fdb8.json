@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT h.name AS hill_name, p.tree_count,\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS \"dead_total!\",\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'replanted'), 0)\n                      AS \"replanted_total!\"\n           FROM plots p\n           JOIN hills h ON h.id = p.hill_id\n           LEFT JOIN tree_changes c ON c.plot_id = p.id\n           WHERE p.id = $1\n           GROUP BY h.name, p.tree_count",
+  "query": "SELECT h.name AS hill_name, p.tree_count,\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS \"dead_total!\",\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'replanted'), 0)\n                      AS \"replanted_total!\",\n                  COALESCE(SUM(m.missing), 0) AS \"missing_total!\"\n           FROM plots p\n           JOIN hills h ON h.id = p.hill_id\n           LEFT JOIN tree_changes c ON c.plot_id = p.id\n           LEFT JOIN tree_missing m ON m.id = c.id\n           WHERE p.id = $1\n           GROUP BY h.name, p.tree_count",
   "describe": {
     "columns": [
       {
@@ -36,6 +36,12 @@
         "name": "replanted_total!",
         "type_info": "Int8",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "missing_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -47,8 +53,9 @@
       false,
       true,
       null,
+      null,
       null
     ]
   },
-  "hash": "767e20de3ff6ff88ec933bf59dfccd2c5f6f02099eceeb33398758f9c682e018"
+  "hash": "6fadd2c57b8684e6c72c22f57b0180660562c301c65b80d84b20074e1368fdb8"
 }

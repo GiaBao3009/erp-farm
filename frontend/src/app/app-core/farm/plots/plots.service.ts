@@ -6,6 +6,10 @@ import { Hill, HillInput, PlotsToday, TreeBook, TreeChangeInput } from './plots.
 
 const URL = '/api/farm/plots';
 
+export function treePhotoUrl(id: string): string {
+  return `${URL}/tree-changes/${id}/photo`;
+}
+
 @Service()
 export class PlotsService {
   private readonly http = inject(HttpClient);

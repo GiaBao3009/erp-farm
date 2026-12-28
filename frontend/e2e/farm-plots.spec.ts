@@ -9,7 +9,13 @@ const PLOT = {
   plantingYear: null,
   isActive: true,
 };
-const HILL = { id: 'hill-1', name: 'Đồi 1', areaHa: '2.500', plots: [PLOT] };
+const HILL = {
+  id: 'hill-1',
+  name: 'Đồi 1',
+  areaHa: '2.500',
+  plots: [PLOT],
+  missingTotal: 0,
+};
 
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
@@ -121,6 +127,9 @@ test('sổ cây: ghi cây chết, xóa dòng ghi sai, mất sóng vẫn một m�
     quantity: 5,
     changedOn: '2026-12-20',
     note: 'Úng nước',
+    place: '',
+    hasPhoto: false,
+    missing: 0,
     createdByName: 'Quản trị',
   };
   let isDeleted = false;
@@ -135,6 +144,8 @@ test('sổ cây: ghi cây chết, xóa dòng ghi sai, mất sóng vẫn một m�
         treeCount: isDeleted ? 180 : 175,
         deadTotal: isDeleted ? 0 : 5,
         replantedTotal: 0,
+        missingTotal: 0,
+        missing: [],
         changes: isDeleted ? [] : [dead],
       },
     }),
@@ -169,4 +180,81 @@ test('sổ cây: ghi cây chết, xóa dòng ghi sai, mất sóng vẫn một m�
   await page.getByRole('button', { name: 'Xóa' }).click();
   await page.getByRole('button', { name: 'Xóa, trả lại số cây' }).click();
   await expect(page.getByText('180')).toBeVisible();
+});
+
+test('sổ cây: thấy chỗ cây chết chưa dặm, bấm Đã dặm rồi Lưu', async ({ page }) => {
+  const dead = {
+    id: 'dead-1',
+    kind: 'dead',
+    quantity: 3,
+    changedOn: '2026-12-20',
+    note: 'Đổ do gió',
+    place: 'Hàng 3 cây 12',
+    hasPhoto: true,
+    missing: 2,
+    createdByName: 'Quản trị',
+  };
+  await page.route('**/api/farm/plots', (route) =>
+    route.fulfill({ json: [{ ...HILL, plots: [{ ...PLOT, treeCount: 175 }], missingTotal: 2 }] }),
+  );
+  await page.route('**/api/farm/plots/plot-1/trees', (route) =>
+    route.fulfill({
+      json: {
+        hillName: 'Đồi 1',
+        treeCount: 175,
+        deadTotal: 3,
+        replantedTotal: 1,
+        missingTotal: 2,
+        missing: [dead],
+        changes: [dead],
+      },
+    }),
+  );
+  await page.route('**/api/farm/plots/tree-changes/dead-1/photo', (route) =>
+    route.fulfill({ path: 'public/icons/icon-192x192.png', contentType: 'image/png' }),
+  );
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/farm/plots/tree-changes', (route) => {
+    sent.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ status: 201 });
+  });
+
+  // Thẻ đồi báo còn thiếu mấy cây
+  await page.goto('/farm/plots/get-list');
+  await expect(page.getByText('Cần dặm 2')).toBeVisible();
+  await page.getByRole('link', { name: '175 cây' }).click();
+
+  // Danh sách chỗ chưa dặm, có ảnh để tìm
+  const missing = page.getByRole('region', { name: 'Cây chết chưa dặm' });
+  await expect(missing).toContainText(/Hàng 3 cây 12.*Thiếu 2.*20\/12\/2026.*Đổ do gió/);
+  await missing.getByRole('button', { name: 'Xem ảnh' }).click();
+  await expect(missing.getByRole('img', { name: 'Ảnh cây chết' })).toBeVisible();
+
+  // Bấm Đã dặm thì form điền sẵn chỗ và số cây
+  await missing.getByRole('button', { name: 'Đã dặm' }).click();
+  await expect(page.getByLabel('Dặm vào chỗ nào')).toHaveValue('dead-1');
+  await expect(page.getByLabel('Bao nhiêu cây')).toHaveValue('2');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByLabel('Bao nhiêu cây')).toHaveValue('');
+  expect(sent[0]).toMatchObject({ kind: 'replanted', quantity: 2, deadChangeId: 'dead-1' });
+
+  // Trồng dặm mà chưa chọn chỗ thì nhắc
+  await page.getByLabel('Bao nhiêu cây').fill('1');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Chọn chỗ đã dặm' })).toBeVisible();
+  await page.getByLabel('Dặm vào chỗ nào').selectOption('Trồng thêm chỗ khác');
+  await page.getByLabel('Bao nhiêu cây').fill('1');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toMatchObject({ kind: 'replanted', quantity: 1, deadChangeId: null });
+
+  // Cây chết thì ghi vị trí
+  await page.getByRole('button', { name: 'Cây chết', exact: true }).click();
+  await page.getByLabel('Vị trí cây').fill('Hàng 5 cây 1');
+  await page.getByLabel('Bao nhiêu cây').fill('1');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect(sent[2]).toMatchObject({ kind: 'dead', place: 'Hàng 5 cây 1', deadChangeId: null });
 });

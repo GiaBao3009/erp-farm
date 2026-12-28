@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo FROM tree_changes WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "photo",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "tree_changes",
+            "name": "photo"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "ec11e6c7641cf8b7eedbc3b1b805d550ff8806eed56ff9d0a0e56544cbb4439c"
+}

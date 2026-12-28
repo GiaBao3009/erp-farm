@@ -56,6 +56,13 @@
   }
 }
 
+// Đổi màu để thấy đồi nào còn thiếu cây
+.fact .fact__missing {
+  color: var(--color-warning);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
 // Cả ô bấm được để mở sổ cây
 .fact--trees {
   background: var(--color-primary-soft);

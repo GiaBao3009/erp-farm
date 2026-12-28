@@ -12,7 +12,7 @@
 
 .totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.625rem;
   margin: 0;
 
@@ -41,6 +41,25 @@
   color: var(--color-danger);
 }
 
+.totals__item--missing {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  img {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 0.75rem;
+    object-fit: cover;
+  }
+}
+
 .chips {
   margin: 0;
 }
@@ -61,6 +80,19 @@
 
 .change--dead {
   --strip-color: var(--color-map-late);
+}
+
+.change--missing {
+  --strip-color: var(--color-warning);
+
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.change__photo {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: start;
+  gap: 0.5rem;
 }
 
 .change__text {
