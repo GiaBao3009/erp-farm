@@ -66,10 +66,17 @@ export interface LastSpray {
 // Nhóm UN là chưa rõ cách tác động, hai thuốc cùng ghi UN chưa chắc giống nhau nên không nhắc
 export function repeatedGroups(
   chosen: readonly { moaGroups: readonly string[] }[],
-  last: LastSpray | null | undefined,
-): string[] {
+  lastSprays: readonly LastSpray[],
+): { doneOn: string; groups: string }[] {
   const groups = new Set(chosen.flatMap(({ moaGroups }) => moaGroups));
-  return (last?.moaGroups ?? []).filter((group) => groups.has(group) && !group.endsWith(' UN'));
+  // Nhiều đồi phun cùng ngày, cùng nhóm thì chỉ nhắc một lần
+  const repeats = new Map<string, { doneOn: string; groups: string }>();
+  for (const { doneOn, moaGroups } of lastSprays) {
+    const same = moaGroups.filter((group) => groups.has(group) && !group.endsWith(' UN'));
+    const text = same.join(', ');
+    if (text) repeats.set(`${doneOn}|${text}`, { doneOn, groups: text });
+  }
+  return [...repeats.values()];
 }
 
 // Địa chỉ ảnh vật tư. Kèm giờ chụp để đổi ảnh thì trình duyệt không lấy ảnh cũ
@@ -94,5 +101,6 @@ export interface FinishQuestion {
   supplies: SupplyOption[] | null;
   // Lượng dự kiến lúc giao việc, điền sẵn vào ô
   planned: PlannedSupply[];
-  lastSpray: LastSpray | null;
+  // Lần phun trước ở đồi này, việc của tất cả các đồi thì mỗi đồi một dòng
+  lastSprays: LastSpray[];
 }

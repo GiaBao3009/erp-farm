@@ -64,5 +64,9 @@ describe('hillViews', () => {
       ['idle', 0],
       ['forest', 0],
     ]);
+
+    // Việc của tất cả các đồi thì đồi nào đang canh tác cũng có
+    const everywhere = groupJobs([work({ hillName: null, plotId: null })], TODAY);
+    expect(hillViews(hills, everywhere).map(({ jobCount }) => jobCount)).toEqual([1, 1, 1, 0]);
   });
 });

@@ -1,3 +1,4 @@
+import { hillText } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { formatQuantity } from '~/shared/quantity-pipe';
 import { daysBetween, shortDate } from '~/shared/vn-time';
@@ -41,10 +42,19 @@ function jobDue(item: DayWork, today: string): JobDue {
   return item.endDate === today ? 'today' : 'upcoming';
 }
 
+// Việc của đồi này, hoặc của tất cả các đồi. Đồi chưa canh tác thì không tính việc của tất cả các đồi
+export function isAtHill(
+  item: { hillName: string | null },
+  name: string,
+  isActive: boolean,
+): boolean {
+  return item.hillName === null ? isActive : item.hillName === name;
+}
+
 // Mỗi đồi hiện tình trạng gấp nhất của các việc trên đồi đó
 export function hillViews(hills: readonly HillSummary[], jobs: readonly Job[]): HillView[] {
   return hills.map(({ id, name, mapNumber, activePlotCount }) => {
-    const own = jobs.filter((job) => job.hillName === name);
+    const own = jobs.filter((job) => isAtHill(job, name, activePlotCount > 0));
     const count = (due: JobDue) => own.filter((job) => job.due === due).length;
     let status: HillStatus = activePlotCount === 0 ? 'forest' : 'idle';
     let jobCount = 0;
@@ -63,7 +73,7 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
     id: `job-${job.key}`,
     icon: 'labor',
     tone: job.due === 'late' ? 'danger' : 'warning',
-    title: `${job.taskName}, ${job.hillName}`,
+    title: `${job.taskName}, ${hillText(job.hillName)}`,
     note: job.due === 'late' ? text.late.replace('{days}', String(job.days)) : text.today,
     link: '/labor/attendance/get-list',
   });

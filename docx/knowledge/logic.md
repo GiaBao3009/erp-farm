@@ -1,7 +1,7 @@
 # Ngữ cảnh và luồng logic của app
 
 **Liên quan:** toàn bộ `backend/src/modules/`, `frontend/src/app/app-core/`
-**Cập nhật:** 2026-12-28
+**Cập nhật:** 2026-12-29
 
 > Đọc file này trước khi viết code nghiệp vụ. Đây là bản tóm tắt những gì Hy đã chốt và các phần nối với nhau ra sao. Chi tiết từng phần nằm ở file riêng ghi trong mục 6.
 > Đổi một luật ở đây thì phải hỏi Hy trước, rồi sửa file này cùng lúc với code.
@@ -72,6 +72,7 @@ Chi phí **không chép** tiền công, lương và tiền vật tư sang bảng
 ### Tiền khoán (27/12/2026)
 
 - Mỗi việc là của một thợ, có tiền riêng. Tổ trưởng ghi người và việc trước, giám đốc điền tiền sau.
+- 29/12/2026: người có quyền Sửa ở Tiền khoán thì nhập tiền luôn khi thêm người, **mỗi người một ô riêng**, kiểu trọn gói. Chưa chốt giá thì để trống. Tổ trưởng không thấy ô này, máy chủ cũng chặn. Giao lại thì không chép tiền.
 - Thành tiền: trọn gói là số nhập vào; theo số lượng hoặc diện tích là khối lượng x đơn giá.
 - Trạng thái: chưa xong ⇄ đã xong → đã trả. Trả rồi thì khóa.
 - Thực trả = thành tiền - số trừ. Số trừ và lý do do người trả tự nhập, app không tự trừ.
@@ -206,6 +207,15 @@ flowchart TD
 - Ngày trong nhật ký là ngày người cuối xong. Bấm Về cuối ngày thì chưa ghi.
 - Quản lý vườn, kỹ thuật: chấm Cả ngày hoặc Nửa ngày xong thì chọn thêm đồi và việc, một ngày ghi được nhiều đồi. Phần này chỉ để xem ai ở đâu: **không** đổi ngày công, lương và **không** tự ghi nhật ký.
 
+### Tất cả các đồi (29/12/2026)
+
+- Giao việc và chấm công nhân sự chọn được **Tất cả các đồi**. Trong database là `plot_id` trống.
+- Nghĩa là **mọi đồi đang canh tác**, không gồm đồi đất rừng.
+- Là **một việc**: mỗi người một khoản tiền, bấm Xong một lần, nhập phân thuốc một lần cho cả vườn, nhật ký **một dòng** ghi "Tất cả các đồi". App không chia tiền hay phân thuốc cho từng đồi.
+- Lọc nhật ký theo đồi nào cũng thấy dòng này. Thẻ từng đồi, Tổng quan, Cẩm nang, ngày cách ly và lần phun trước đều tính việc này cho từng đồi.
+- Phun tất cả các đồi thì so nhóm thuốc với lần phun trước của **mọi** đồi, trùng đồi nào cũng nhắc.
+- Form tự ghi nhật ký và Nói AI chưa có lựa chọn này.
+
 ### Chi phí (28/12/2026)
 
 - Xem theo ngày, tháng, năm.
@@ -293,6 +303,8 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Việc nào phải hỏi phân thuốc | `needs_supplies` trong `farm/farm_logs/model.rs` | `backend/tests/labor_farm_logs.rs` |
 | Ô hỏi phân thuốc khi xong việc | `shared/finish-box`, `shared/supplies-used` (form nhật ký cũng dùng) | `labor-attendance.spec.ts`, `farm-logs.spec.ts` |
 | Đồi, lô ngầm, số cây, năm trồng, đang canh tác | `farm/plots/service.rs`, màn hình `farm/plots/process` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
+| Việc cho tất cả các đồi | FE: `shared/hill-pipe.ts`, `isAtHill` trong `overview/dashboard/dashboard.view.ts`. BE: các câu SQL có `plot_id IS NULL` trong `farm/farm_logs/repo.rs`, `farm/guides/repo.rs` | `medicine_groups.rs`, `labor_staff.rs`, `labor-attendance.spec.ts` |
+| Ô tiền khoán khi thêm người | `set_first_amount` trong `labor/work_orders/service.rs`, `attendance/module/worker-picker` | `labor_attendance.rs`, `labor-attendance.spec.ts` |
 | Thẻ đồi hiện hôm nay ai làm gì | `hillToday` trong `farm/plots/plots.view.ts` | `plots.view.spec.ts`, `farm-plots.spec.ts` |
 | Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `staff/module/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
 | Thêm loại việc trên đồi | `FarmLogKind` (BE), `shared/farm-work.ts`, `VI.farmLogs.kinds`, `CHECK` của `farm_logs`, `work_orders`, `staff_day_works` (migration mới) | `farm_logs.rs`, `labor_farm_logs.rs` |

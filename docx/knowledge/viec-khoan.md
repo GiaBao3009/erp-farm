@@ -3,7 +3,7 @@
 **Liên quan:** `frontend/src/app/app-core/labor/work-orders/`, `backend/src/modules/labor/work_orders/`, `backend/migrations/20261227130100_create_work_orders.sql`, `20261227140100_change_work_orders_to_one_worker.sql`, `frontend/e2e/labor-work-orders.spec.ts`, `backend/tests/labor_work_orders.rs`
 **Sơ đồ:** [archify/viec-khoan.html](../archify/viec-khoan.html)
 **Xem thêm:** [danh-sach-ngay.md](danh-sach-ngay.md) (thêm người, chấm giờ)
-**Cập nhật:** 2026-12-27
+**Cập nhật:** 2026-12-29
 
 > 28/12/2026: việc có thêm vật tư dự kiến (`work_order_supplies`) và một ảnh, ghi lúc giao việc ở Chấm công. Chỉ trừ kho khi bấm Xong việc. Luật ở mục 5 của [logic.md](logic.md).
 
@@ -45,6 +45,7 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 
 ## 4. Lưu ý cho người sau
 
+- Tiền nhập lúc thêm người (`amount` của từng người trong `POST /api/labor/attendance`) đi qua `set_first_amount`, đòi quyền Sửa của màn hình này. Gửi lại cùng số tiền thì bỏ qua, khác thì báo lỗi.
 - Module này không tạo việc. Thêm, sửa, xóa việc nằm ở `attendance`, module đó gọi `work_orders::service`.
 - `isLate` tính theo lúc **bấm** xong. Xong đúng hạn mà hôm sau mới bấm thì vẫn báo trễ.
 - Cột `leader_id` và `worker_count` là của kiểu cũ (một tổ trưởng nhận cả khoản), không dùng nữa. Chưa xóa vì phải hỏi Hy. Việc cũ được chuyển sang, lấy tên tổ trưởng làm tên thợ.

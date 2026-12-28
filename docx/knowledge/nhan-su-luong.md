@@ -1,7 +1,7 @@
 # Nhân sự và Lương
 
 **Liên quan:** `frontend/src/app/app-core/labor/{staff,salaries}/`, `backend/src/modules/labor/{staff,salaries}/`, `backend/migrations/20261228130000_create_staff.sql`, `frontend/e2e/labor-staff.spec.ts`, `backend/tests/labor_staff.rs`
-**Cập nhật:** 2026-12-28
+**Cập nhật:** 2026-12-29
 
 ## 1. Mục đích
 
@@ -35,6 +35,7 @@ Quyền của Lương: Xem, Thêm = trả lương, Sửa = đặt mức lương,
 - `staff_payments` giữ mức lương, ngày công, số tiền **lúc trả**. Đổi mức lương sau đó không làm đổi tháng cũ.
 - Tháng chưa trả thì tính theo mức lương hiện tại, chưa có lịch sử mức lương theo thời gian.
 - Người không có quyền xem Lương mở Chi phí: `salaries` là `null` và `total` cũng không gồm lương. Đừng trả tổng có lương cho người này, vì trừ ngược là ra lương.
+- Chọn được Tất cả các đồi (`plot_id` trống), ví dụ tưới cả vườn. Luật ở mục 5 của [logic.md](logic.md).
 - Phần ở đồi nào, làm gì không đổi ngày công, nên tháng đã trả lương vẫn ghi được.
 - Ngày chưa chấm không tính là đi làm, cũng không tính là nghỉ.
 - Người nghỉ hẳn thì bỏ tick "Còn làm ở vườn", không xóa.

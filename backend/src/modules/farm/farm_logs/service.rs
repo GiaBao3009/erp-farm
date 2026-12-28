@@ -215,7 +215,7 @@ fn validate(input: FarmLogInput) -> Result<(SavedLog, Vec<SupplyUse>), AppError>
     Ok((
         SavedLog {
             kind: input.kind,
-            plot_id: input.plot_id,
+            plot_id: Some(input.plot_id),
             done_on: input.done_on,
             quarantine_days: validate_quarantine(input.kind, input.quarantine_days)?,
             note: note.into(),

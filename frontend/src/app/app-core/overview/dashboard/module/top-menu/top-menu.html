@@ -126,7 +126,9 @@
                         <strong>
                           {{ kinds[work.kind] }}
                         </strong>
-                        <span class="hint"> {{ work.hillName }} · {{ work.countText }} </span>
+                        <span class="hint">
+                          {{ work.hillName | hill }} · {{ work.countText }}
+                        </span>
                       </span>
                       <span class="row__ago">
                         {{ work.ago }}
@@ -152,7 +154,8 @@
                               {{ work.note || kinds[work.kind] }}
                             </strong>
                             <span class="hint">
-                              {{ work.note ? kinds[work.kind] + ' · ' : '' }}{{ work.hillName }}
+                              {{ work.note ? kinds[work.kind] + ' · ' : ''
+                              }}{{ work.hillName | hill }}
                             </span>
                           </span>
                         </li>

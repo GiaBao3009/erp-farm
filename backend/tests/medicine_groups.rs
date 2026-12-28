@@ -258,3 +258,71 @@ async fn planned_supplies_are_shared_and_only_taken_when_work_is_done(db: PgPool
     assert_eq!(last.status, StatusCode::NO_CONTENT, "{}", last.body);
     assert_eq!(quantity().await, "6.000");
 }
+
+#[sqlx::test]
+async fn work_on_all_hills_is_one_log_that_counts_for_every_hill(db: PgPool) {
+    let farm = Farm::new(db).await;
+    let supply = farm.stocked("Thuốc A", &["IRAC 4A"], 90).await;
+    let today = vn_today();
+    let options = farm
+        .get("labor.attendance", "/api/labor/attendance/options")
+        .await;
+    let plots = options["plots"].as_array().unwrap();
+    let active: Vec<_> = plots
+        .iter()
+        .filter(|plot| plot["isActive"] == true)
+        .collect();
+    assert!(active.len() > 1 && active.len() < plots.len());
+
+    // Quên gửi đồi thì báo lỗi, không hiểu nhầm thành tất cả các đồi
+    let mut task = farm.labor.task(1, &["Tuấn", "An"], &today, &today);
+    task["taskKind"] = json!("spraying");
+    task.as_object_mut().unwrap().remove("plotId");
+    let missing = farm.labor.send(Method::POST, "", task.clone()).await;
+    assert_eq!(missing.status, StatusCode::UNPROCESSABLE_ENTITY);
+    task["plotId"] = Value::Null;
+    let saved = farm.labor.send(Method::POST, "", task).await;
+    assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+    let day = farm.labor.day(&today).await;
+    assert_eq!(day.len(), 2);
+    assert_eq!(day[0]["hillName"], Value::Null);
+
+    // Hai người chung một việc: người cuối xong mới hỏi lượng, trừ kho và ghi nhật ký một lần
+    let used = json!({
+        "supplies": [{ "supplyId": supply, "quantity": "3" }], "quarantineDays": 7,
+    });
+    for (item, used) in day.iter().zip([Value::Null, used]) {
+        let path = format!("/{}/done", item["id"].as_str().unwrap());
+        let body = json!({ "isDone": true, "suppliesUsed": used });
+        let done = farm.labor.send(Method::PUT, &path, body).await;
+        assert_eq!(done.status, StatusCode::NO_CONTENT, "{}", done.body);
+    }
+
+    // Lọc đồi nào cũng thấy đúng một dòng chung đó
+    for uri in [
+        "/api/farm/farm-logs".to_string(),
+        format!(
+            "/api/farm/farm-logs?plotId={}",
+            active[1]["id"].as_str().unwrap()
+        ),
+    ] {
+        let logs = farm.get("farm.farm-logs", &uri).await;
+        let items = logs["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["hillName"], Value::Null);
+        assert_eq!(items[0]["workers"], json!(["An", "Tuấn"]));
+    }
+
+    // Lần phun trước và ngày cách ly tính cho từng đồi đang canh tác, trừ đồi đất rừng
+    let options = farm
+        .get("farm.farm-logs", "/api/farm/farm-logs/options")
+        .await;
+    assert_eq!(
+        options["lastSprays"].as_array().unwrap().len(),
+        active.len()
+    );
+    let board = farm
+        .get("overview.dashboard", "/api/overview/dashboard")
+        .await;
+    assert_eq!(board["quarantines"].as_array().unwrap().len(), active.len());
+}

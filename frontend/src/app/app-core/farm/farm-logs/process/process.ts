@@ -77,11 +77,11 @@ export class Process {
   );
 
   // Lần phun trước ở đồi đang chọn, để nhắc trùng nhóm thuốc
-  protected readonly lastSpray = computed(() => {
+  protected readonly lastSprays = computed(() => {
     const plotId = this.logForm.plotId().value();
     return this.options.hasValue()
-      ? this.options.value().lastSprays.find((spray) => spray.plotId === plotId)
-      : undefined;
+      ? this.options.value().lastSprays.filter((spray) => spray.plotId === plotId)
+      : [];
   });
 
   private async save(): Promise<void> {

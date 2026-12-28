@@ -79,13 +79,13 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
   let sent: object | undefined;
   await page.route('**/api/labor/staff/staff-1/works', (route) => {
     sent = route.request().postDataJSON() as object;
-    today.works = [
-      { id: 'w1', plotName: 'Lô 1', hillName: 'Đồi 1', kind: 'other', note: 'Sửa máy bơm' },
-    ];
+    const { plotId, kind, note } = sent as { plotId: string | null; kind: string; note: string };
+    const hillName = plotId && 'Đồi 1';
+    today.works = [...today.works, { id: `w${today.works.length + 1}`, hillName, kind, note }];
     return route.fulfill({ status: 201 });
   });
   await page.route('**/api/labor/staff/staff-1/works/w1', (route) => {
-    today.works = [];
+    today.works = today.works.slice(1);
     return route.fulfill({ status: 204 });
   });
   await page.goto('/labor/staff/get-list');
@@ -105,8 +105,15 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
   await expect(works.getByLabel('Ghi chú')).toHaveValue('');
   await expectAccessible(page);
 
+  // Tưới tất cả các đồi trong một dòng
+  await works.getByRole('combobox', { name: /^Đồi/ }).selectOption('Tất cả các đồi');
+  await works.getByRole('combobox', { name: /^Việc/ }).selectOption('watering');
+  await works.getByRole('button', { name: 'Thêm đồi' }).click();
+  await expect(works.getByText('Tất cả các đồi: Tưới')).toBeVisible();
+  expect(sent).toEqual({ date: '2026-12-28', plotId: null, kind: 'watering', note: '' });
+
   await works.getByRole('button', { name: 'Bỏ Đồi 1' }).click();
-  await expect(works.getByRole('listitem')).toHaveCount(0);
+  await expect(works.getByRole('listitem')).toHaveText([/Tất cả các đồi: Tưới/]);
 
   // Ngày nghỉ thì không hỏi ở đồi nào
   await page.getByRole('button', { name: 'Ngày 3: Nghỉ' }).click();

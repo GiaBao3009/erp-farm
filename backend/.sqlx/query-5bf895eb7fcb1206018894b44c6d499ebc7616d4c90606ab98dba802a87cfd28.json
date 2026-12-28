@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT DISTINCT p.id, p.name\n         FROM work_orders this\n         JOIN work_orders w ON w.task_kind = this.task_kind\n             AND lower(w.task_name) = lower(this.task_name)\n             AND w.plot_id = this.plot_id\n             AND w.start_date = this.start_date\n         JOIN workers p ON p.id = w.worker_id\n         WHERE this.id = $1\n         ORDER BY p.name, p.id",
+  "query": "SELECT DISTINCT p.id, p.name\n         FROM work_orders this\n         JOIN work_orders w ON w.task_kind = this.task_kind\n             AND lower(w.task_name) = lower(this.task_name)\n             AND w.plot_id IS NOT DISTINCT FROM this.plot_id\n             AND w.start_date = this.start_date\n         JOIN workers p ON p.id = w.worker_id\n         WHERE this.id = $1\n         ORDER BY p.name, p.id",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "0f6d72ec6803b8070b774ac52212fea5239e6dc8bb20fd16e30831895f3a0dbe"
+  "hash": "5bf895eb7fcb1206018894b44c6d499ebc7616d4c90606ab98dba802a87cfd28"
 }

@@ -76,8 +76,8 @@ export class SuppliesUsedField {
   readonly supplies = input.required<readonly SupplyOption[]>();
   readonly hasQuarantine = input.required<boolean>();
   readonly hint = input<string>(VI.farmLogs.suppliesHint);
-  // Lần phun trước ở đồi này, để nhắc khi trùng nhóm thuốc
-  readonly lastSpray = input<LastSpray | null>();
+  // Lần phun trước ở các đồi sắp làm, để nhắc khi trùng nhóm thuốc
+  readonly lastSprays = input<readonly LastSpray[]>([]);
   // Đang giao việc: chỉ là dự kiến, chưa trừ kho
   readonly isPlan = input(false);
 
@@ -101,7 +101,7 @@ export class SuppliesUsedField {
         .supplies()
         .value()
         .flatMap(({ supplyId }) => this.find(supplyId) ?? []),
-      this.lastSpray(),
+      this.lastSprays(),
     ),
   );
 

@@ -40,8 +40,9 @@ pub struct FarmLogFilter {
 pub struct FarmLogRow {
     pub id: Uuid,
     pub kind: FarmLogKind,
-    pub plot_name: String,
-    pub hill_name: String,
+    pub plot_name: Option<String>,
+    /// Trống là tất cả các đồi đang canh tác
+    pub hill_name: Option<String>,
     pub done_on: NaiveDate,
     pub quarantine_until: Option<NaiveDate>,
     pub is_quarantined: bool,
@@ -84,8 +85,9 @@ pub struct LastSpray {
 pub struct FarmLog {
     pub id: Uuid,
     pub kind: FarmLogKind,
-    pub plot_name: String,
-    pub hill_name: String,
+    pub plot_name: Option<String>,
+    /// Trống là tất cả các đồi đang canh tác
+    pub hill_name: Option<String>,
     pub done_on: NaiveDate,
     /// Ngày hết cách ly: ngày phun cộng số ngày cách ly
     pub quarantine_until: Option<NaiveDate>,
@@ -140,7 +142,8 @@ pub struct SuppliesUsed {
 /// Một việc khoán vừa xong, để ghi thành một dòng nhật ký.
 pub struct FinishedWork {
     pub kind: FarmLogKind,
-    pub plot_id: Uuid,
+    /// Trống là tất cả các đồi đang canh tác
+    pub plot_id: Option<Uuid>,
     pub done_on: NaiveDate,
     pub task_name: String,
     pub used: SuppliesUsed,
@@ -151,7 +154,8 @@ pub struct FinishedWork {
 #[serde(rename_all = "camelCase")]
 pub struct SavedLog {
     pub kind: FarmLogKind,
-    pub plot_id: Uuid,
+    /// Trống là tất cả các đồi đang canh tác
+    pub plot_id: Option<Uuid>,
     pub done_on: NaiveDate,
     pub quarantine_days: Option<i32>,
     pub note: String,
@@ -162,7 +166,8 @@ pub struct SavedLog {
 #[serde(rename_all = "camelCase")]
 pub struct RecentWork {
     pub kind: FarmLogKind,
-    pub hill_name: String,
+    /// Trống là tất cả các đồi
+    pub hill_name: Option<String>,
     pub done_on: NaiveDate,
     /// Số lần trong 30 ngày, tính cả hôm nay
     pub count_30_days: i64,
@@ -174,7 +179,8 @@ pub struct RecentWork {
 pub struct TimelineWork {
     pub id: Uuid,
     pub kind: FarmLogKind,
-    pub hill_name: String,
+    /// Trống là tất cả các đồi
+    pub hill_name: Option<String>,
     pub done_on: NaiveDate,
     pub note: String,
 }

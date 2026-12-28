@@ -417,6 +417,10 @@ export const VI = {
       'Gõ tên để tìm. Người mới thì bấm Thêm tên này. Chọn được nhiều người cùng một việc.',
     addWorker: 'Thêm tên này',
     selected: 'Đã chọn',
+    removeWorker: 'Bỏ',
+    amountExample: 'Tiền khoán, ví dụ 500.000',
+    amountHint:
+      'Tiền khoán riêng của từng người. Chưa chốt giá thì để trống, điền sau ở Tiền khoán.',
     currentTask: 'đang',
     workerRequired: 'Chọn ít nhất một người',
     task: 'Làm việc gì',
@@ -971,6 +975,7 @@ export const VI = {
     'settings.ai-models': 'Cài đặt: model AI',
   },
   common: {
+    allHills: 'Tất cả các đồi',
     save: 'Lưu',
     back: 'Quay lại',
     loading: 'Đang tải...',

@@ -53,7 +53,7 @@
 <p class="work-order__task">
   {{ order().taskName }}
 </p>
-<p class="work-order__place">{{ order().hillName }}</p>
+<p class="work-order__place">{{ order().hillName | hill }}</p>
 <p class="work-order__dates">
   @if (order().endDate !== order().startDate) {
     {{ order().startDate | date: 'dd/MM' }} –

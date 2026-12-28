@@ -2,11 +2,11 @@
 
 **Liên quan:** `frontend/src/app/app-core/labor/attendance/`, `backend/src/modules/labor/attendance/`, `backend/migrations/20261227140000_*` tới `20261227140200_*`, `frontend/e2e/labor-attendance.spec.ts`, `backend/tests/labor_attendance.rs`
 **Xem thêm:** [viec-khoan.md](viec-khoan.md) (tiền của từng người)
-**Cập nhật:** 2026-12-27
+**Cập nhật:** 2026-12-29
 
 ## 1. Mục đích
 
-Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc gì, ở đồi nào, từ ngày tới ngày, vào và về lúc nào. **Không có tiền.**
+Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc gì, ở đồi nào, từ ngày tới ngày, vào và về lúc nào. **Không hiện tiền.** Riêng form thêm người có ô tiền khoán cho ai ghi được Tiền khoán.
 
 ## 2. Cấu trúc file
 
@@ -37,7 +37,8 @@ Màn hình tổ trưởng dùng hằng ngày: hôm nay có ai làm, làm việc 
 
 ## 4. Lưu ý cho người sau
 
-- **Không thêm cột tiền vào API của module này.** Test `leader_never_sees_the_money` chặn việc đó.
+- **API của module này không trả tiền về.** Chỉ nhận `amount` lúc thêm người, thiếu quyền Tiền khoán thì báo 403. Test `leader_never_sees_the_money` chặn việc đó.
+- `plotId` là `null` nghĩa là tất cả các đồi. Phải gửi rõ, thiếu hẳn thì báo lỗi.
 - Hàng chờ chỉ gửi khi màn hình Danh sách ngày đang mở, vì `x-screen-code` lấy theo màn hình.
 - Bấm Xong việc thì FE hỏi `GET .../finish-question` trước. Có `supplies` thì phải nhập phân thuốc đã dùng rồi mới gửi. Luồng đầy đủ ở mục 5 của [logic.md](logic.md).
 - Tổ trưởng bấm Xong việc là ghi nhật ký và trừ kho được, dù không có quyền vào Nhật ký hay Kho. Ô hỏi phân thuốc có tên vật tư và số còn lại, không có tiền.

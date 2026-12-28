@@ -12,7 +12,7 @@ import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
 import { WeatherService } from '~/shared/weather/weather.service';
 
 import { DashboardService } from '../dashboard.service';
-import { groupJobs, hillViews, listNotices } from '../dashboard.view';
+import { groupJobs, hillViews, isAtHill, listNotices } from '../dashboard.view';
 import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
 import { LowSupplies } from '../module/low-supplies/low-supplies';
@@ -136,9 +136,11 @@ export class Main {
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', resume));
   }
 
-  private ofSelectedHill<T extends { hillName: string }>(items: T[]): T[] {
+  private ofSelectedHill<T extends { hillName: string | null }>(items: T[]): T[] {
     const name = this.selectedHill();
-    return name === undefined ? items : items.filter((item) => item.hillName === name);
+    if (name === undefined) return items;
+    const isActive = this.hills().some((hill) => hill.name === name && hill.status !== 'forest');
+    return items.filter((item) => isAtHill(item, name, isActive));
   }
 }
 

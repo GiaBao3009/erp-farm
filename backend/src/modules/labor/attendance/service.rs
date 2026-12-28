@@ -86,7 +86,7 @@ pub async fn photo(db: &PgPool, id: Uuid, is_small: bool) -> Result<Vec<u8>, App
     work_orders::service::photo(db, id, is_small).await
 }
 
-/// Thêm nhiều người cùng một việc: mỗi người thành một việc khoán riêng, chưa có tiền.
+/// Thêm nhiều người cùng một việc: mỗi người thành một việc khoán riêng, tiền riêng.
 pub async fn create(db: &PgPool, actor: &CurrentUser, input: CreateInput) -> Result<(), AppError> {
     // Bước 1: Validate
     if input.workers.is_empty() || input.workers.len() > MAX_PEOPLE {
@@ -109,6 +109,9 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: CreateInput) -> Res
         let request_id = new_worker.request_id;
         let order =
             work_orders::service::create(&mut tx, actor, request_id, worker.id, &task).await?;
+        if let Some(amount) = new_worker.amount {
+            work_orders::service::set_first_amount(&mut tx, actor, &order, amount).await?;
+        }
         if order.status == WorkOrderStatus::InProgress {
             ids.push(order.id);
         }

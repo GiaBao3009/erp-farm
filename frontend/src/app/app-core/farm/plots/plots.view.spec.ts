@@ -51,6 +51,17 @@ describe('hillToday', () => {
     expect(jobs[1].people[0].state).toBeUndefined();
   });
 
+  it('việc của tất cả các đồi hiện ở đồi đang canh tác, không hiện ở đồi đất rừng', () => {
+    const today: PlotsToday = {
+      workers: [worker({ plotId: null })],
+      staff: [{ id: 'staff-1', name: 'Người A', plotId: null, kind: 'watering', note: '' }],
+    };
+    const forest = { ...HILL, plots: HILL.plots.map((plot) => ({ ...plot, isActive: false })) };
+
+    expect(hillToday(HILL, today).map(({ task }) => task)).toEqual(['Cắt cỏ', 'Tưới']);
+    expect(hillToday(forest, today)).toEqual([]);
+  });
+
   it('báo xong rồi thì là Đã xong dù quên bấm Về', () => {
     const today = {
       workers: [worker({ status: 'done', isLate: true, entries: [{ checkOutAt: null }] })],

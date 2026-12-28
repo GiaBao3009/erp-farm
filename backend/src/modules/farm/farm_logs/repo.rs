@@ -23,7 +23,7 @@ pub async fn list(
 ) -> sqlx::Result<Vec<FarmLogRow>> {
     sqlx::query_as!(
         FarmLogRow,
-        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", p.name AS plot_name, h.name AS hill_name,
+        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", p.name AS "plot_name?", h.name AS "hill_name?",
                   l.done_on, l.done_on + l.quarantine_days AS quarantine_until,
                   COALESCE(l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1, FALSE)
                       AS "is_quarantined!",
@@ -38,10 +38,10 @@ pub async fn list(
                   u.full_name AS created_by_name,
                   l.cancelled_at IS NOT NULL AS "is_cancelled!"
            FROM farm_logs l
-           JOIN plots p ON p.id = l.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = l.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            JOIN users u ON u.id = l.created_by
-           WHERE $2::uuid IS NULL OR l.plot_id = $2
+           WHERE $2::uuid IS NULL OR l.plot_id = $2 OR l.plot_id IS NULL
            ORDER BY l.done_on DESC, l.id DESC
            LIMIT $3 OFFSET $4"#,
         today,
@@ -71,11 +71,11 @@ pub async fn list_used_supplies(
     .await
 }
 
-/// Lần gần nhất mỗi đồi có dùng thuốc, theo sổ kho. Nhật ký đã hủy thì bỏ qua.
+/// Lần gần nhất mỗi đồi có dùng thuốc, theo sổ kho. Việc của tất cả các đồi tính cho từng đồi. Nhật ký đã hủy thì bỏ qua.
 pub async fn list_last_sprays(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastSpray>> {
     sqlx::query_as!(
         LastSpray,
-        r#"SELECT DISTINCT ON (l.plot_id) l.plot_id, l.done_on,
+        r#"SELECT DISTINCT ON (p.id) p.id AS plot_id, l.done_on,
                   ARRAY(
                       SELECT DISTINCT g.moa_group
                       FROM stock_movements m
@@ -85,6 +85,7 @@ pub async fn list_last_sprays(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastS
                       ORDER BY g.moa_group
                   ) AS "moa_groups!"
            FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id OR (l.plot_id IS NULL AND p.is_active)
            WHERE l.cancelled_at IS NULL
              AND EXISTS (
                  SELECT 1
@@ -92,7 +93,7 @@ pub async fn list_last_sprays(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastS
                  JOIN supplies s ON s.id = m.supply_id
                  WHERE m.farm_log_id = l.id AND s.category = 'pesticide'
              )
-           ORDER BY l.plot_id, l.done_on DESC, l.id DESC"#
+           ORDER BY p.id, l.done_on DESC, l.id DESC"#
     )
     .fetch_all(db)
     .await
@@ -198,15 +199,15 @@ pub async fn list_recent(
 ) -> sqlx::Result<Vec<RecentWork>> {
     sqlx::query_as!(
         RecentWork,
-        r#"SELECT w.kind AS "kind!: FarmLogKind", w.hill_name AS "hill_name!",
+        r#"SELECT w.kind AS "kind!: FarmLogKind", w.hill_name AS "hill_name?",
                   w.done_on AS "done_on!", w.count_30_days AS "count_30_days!"
            FROM (
                SELECT DISTINCT ON (l.kind) l.kind, h.name AS hill_name, l.done_on,
                       COUNT(*) FILTER (WHERE l.done_on > $1::date - 30)
                           OVER (PARTITION BY l.kind) AS count_30_days
                FROM farm_logs l
-               JOIN plots p ON p.id = l.plot_id
-               JOIN hills h ON h.id = p.hill_id
+               LEFT JOIN plots p ON p.id = l.plot_id
+               LEFT JOIN hills h ON h.id = p.hill_id
                WHERE l.cancelled_at IS NULL
                ORDER BY l.kind, l.done_on DESC, l.id DESC
            ) w
@@ -220,10 +221,10 @@ pub async fn list_recent(
 pub async fn list_timeline(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<TimelineWork>> {
     sqlx::query_as!(
         TimelineWork,
-        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", h.name AS hill_name, l.done_on, l.note
+        r#"SELECT l.id, l.kind AS "kind: FarmLogKind", h.name AS "hill_name?", l.done_on, l.note
            FROM farm_logs l
-           JOIN plots p ON p.id = l.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = l.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE l.cancelled_at IS NULL
            ORDER BY l.done_on DESC, l.id DESC
            LIMIT $1"#,
@@ -241,7 +242,7 @@ pub async fn list_quarantines(
         Quarantine,
         r#"SELECT h.name AS hill_name, MAX(l.done_on + l.quarantine_days) AS "until!"
            FROM farm_logs l
-           JOIN plots p ON p.id = l.plot_id
+           JOIN plots p ON p.id = l.plot_id OR (l.plot_id IS NULL AND p.is_active)
            JOIN hills h ON h.id = p.hill_id
            WHERE l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1
            GROUP BY h.id

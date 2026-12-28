@@ -150,12 +150,12 @@ pub async fn list_works(
 ) -> sqlx::Result<Vec<DayWork>> {
     sqlx::query_as!(
         DayWork,
-        r#"SELECT w.id, d.staff_id, d.work_date, p.name AS plot_name, h.name AS hill_name,
+        r#"SELECT w.id, d.staff_id, d.work_date, p.name AS "plot_name?", h.name AS "hill_name?",
                   w.task_kind AS "kind: FarmLogKind", w.note
            FROM staff_day_works w
            JOIN staff_days d ON d.id = w.staff_day_id
-           JOIN plots p ON p.id = w.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = w.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE d.work_date >= $1 AND d.work_date < $2
            ORDER BY w.id"#,
         start,

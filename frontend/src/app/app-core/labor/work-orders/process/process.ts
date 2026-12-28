@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { FieldError } from '~/shared/field-error/field-error';
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import {
   DECIMAL_PATTERN,
@@ -33,7 +34,7 @@ interface PricingForm {
 
 // Điền tiền khoán cho việc của một người
 @Component({
-  imports: [DatePipe, FieldError, FormField, FormRoot, RouterLink],
+  imports: [DatePipe, FieldError, FormField, FormRoot, HillPipe, RouterLink],
   selector: 'app-work-orders-process',
   styleUrl: './process.scss',
   templateUrl: './process.html',

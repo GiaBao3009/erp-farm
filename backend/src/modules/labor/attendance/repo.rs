@@ -21,16 +21,16 @@ pub async fn list_assignments(
     sqlx::query_as!(
         Assignment,
         r#"SELECT o.id, w.name AS worker_name, o.task_name,
-                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS plot_name,
-                  h.name AS hill_name, o.start_date, o.end_date,
+                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS "plot_name?",
+                  h.name AS "hill_name?", o.start_date, o.end_date,
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
                   o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
-           JOIN plots p ON p.id = o.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = o.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE ($1 BETWEEN o.start_date AND o.end_date
                    AND (o.done_at IS NULL
                         OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))
@@ -54,16 +54,16 @@ pub async fn find_assignment(
     sqlx::query_as!(
         Assignment,
         r#"SELECT o.id, w.name AS worker_name, o.task_name,
-                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS plot_name,
-                  h.name AS hill_name, o.start_date, o.end_date,
+                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS "plot_name?",
+                  h.name AS "hill_name?", o.start_date, o.end_date,
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
                   o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
-           JOIN plots p ON p.id = o.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = o.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE o.id = $1"#,
         id
     )
@@ -323,7 +323,7 @@ pub async fn list_coworkers(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<V
          FROM work_orders this
          JOIN work_orders w ON w.task_kind = this.task_kind
              AND lower(w.task_name) = lower(this.task_name)
-             AND w.plot_id = this.plot_id
+             AND w.plot_id IS NOT DISTINCT FROM this.plot_id
              AND w.start_date = this.start_date
          JOIN workers p ON p.id = w.worker_id
          WHERE this.id = $1

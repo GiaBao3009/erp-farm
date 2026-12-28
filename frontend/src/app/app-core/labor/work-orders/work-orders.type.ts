@@ -10,8 +10,9 @@ export interface WorkOrder {
   workerId: string;
   workerName: string;
   taskName: string;
-  plotId: string;
-  hillName: string;
+  // null là tất cả các đồi
+  plotId: string | null;
+  hillName: string | null;
   startDate: string;
   endDate: string;
   // null là chưa điền tiền

@@ -1,5 +1,14 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { apply, form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import {
+  apply,
+  applyEach,
+  form,
+  FormField,
+  FormRoot,
+  pattern,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
@@ -8,8 +17,9 @@ import { DeleteBox } from '~/shared/delete-box/delete-box';
 import { DraftStore, TaskDraft } from '~/shared/draft-store';
 import { FARM_LOG_KINDS, FarmLogKind, SupplyUse } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
+import { ALL_HILLS, toPlotId } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
-import { decimalInputText } from '~/shared/number-input';
+import { decimalInputText, MONEY_PATTERN, parseMoney } from '~/shared/number-input';
 import { Photo } from '~/shared/photo/photo';
 import { PhotoPicker } from '~/shared/photo-picker/photo-picker';
 import { jpegUrl, ShrunkPhoto } from '~/shared/shrink-photo';
@@ -82,6 +92,7 @@ export class Process {
   protected readonly common = VI.common;
   protected readonly photoText = VI.photo;
   protected readonly aiText = VI.assistant;
+  protected readonly allHills = ALL_HILLS;
   protected readonly kinds = FARM_LOG_KINDS;
   protected readonly kindNames = VI.farmLogs.kinds;
   protected readonly options = this.attendanceService.getOptions();
@@ -110,6 +121,9 @@ export class Process {
     () => this.plots().find((plot) => plot.hillId === this.hillId())?.id ?? '',
   );
 
+  // Tổ trưởng không thấy tiền. Người ghi được Tiền khoán thì nhập luôn lúc giao việc
+  protected readonly canSetMoney = computed(() => this.auth.can('labor.work-orders', 'update'));
+
   protected readonly typedName = signal('');
   protected readonly serverError = signal<string | undefined>(undefined);
   protected readonly taskForm = form(
@@ -129,6 +143,9 @@ export class Process {
     }),
     (path) => {
       apply(path.planned, suppliesSchema);
+      applyEach(path.workers, (worker) => {
+        pattern(worker.amount, MONEY_PATTERN, { message: VI.common.moneyInvalid });
+      });
       validate(path.workers, ({ value }) =>
         this.id() || value().length > 0 || this.typedName().trim()
           ? undefined
@@ -152,9 +169,12 @@ export class Process {
   protected readonly canPlan = computed(
     () => (this.saved()?.status ?? 'in_progress') === 'in_progress',
   );
-  protected readonly lastSpray = computed(() => {
+  protected readonly lastSprays = computed(() => {
     const plotId = this.taskForm.plotId().value();
-    return this.options.value().lastSprays.find((spray) => spray.plotId === plotId);
+    const { lastSprays } = this.options.value();
+    return plotId === ALL_HILLS
+      ? lastSprays
+      : lastSprays.filter((spray) => spray.plotId === plotId);
   });
 
   // Ảnh kèm theo việc: undefined là giữ ảnh cũ, null là bỏ ảnh
@@ -201,6 +221,7 @@ export class Process {
     const newPhoto = this.newPhoto();
     const task = {
       ...value,
+      plotId: toPlotId(value.plotId),
       supplies: this.canPlan() ? toSuppliesUsed(planned, false).supplies : undefined,
       photo:
         newPhoto === undefined ? undefined : newPhoto ? { replace: newPhoto } : ('remove' as const),
@@ -208,7 +229,13 @@ export class Process {
     if (id) {
       await this.attendanceService.updateAssignment(id, task);
     } else {
-      await this.attendanceService.createAssignments({ ...task, workers });
+      await this.attendanceService.createAssignments({
+        ...task,
+        workers: workers.map(({ amount, ...worker }) => ({
+          ...worker,
+          amount: parseMoney(amount) || null,
+        })),
+      });
     }
     // Bước 3: Về danh sách ngày
     await this.router.navigateByUrl(LIST_URL);
@@ -236,7 +263,16 @@ function toForm({
   supplies,
 }: AssignmentDetail): TaskForm {
   const planned = toPlanned(supplies);
-  return { workers: [], taskName, taskKind, plotId, startDate, endDate, note, planned };
+  return {
+    workers: [],
+    taskName,
+    taskKind,
+    plotId: plotId ?? ALL_HILLS,
+    startDate,
+    endDate,
+    note,
+    planned,
+  };
 }
 
 // Giao lại: giống việc cũ, đủ người làm chung (trừ ai đã ẩn), chỉ khác ngày

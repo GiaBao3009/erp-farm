@@ -34,6 +34,7 @@ use crate::{
 const AREA_UNIT: &str = "ha";
 const LOGGED: &str = "Việc này đã ghi vào Nhật ký canh tác. \
                       Bấm \"Chưa xong, làm tiếp\" trước rồi mới sửa hoặc xóa";
+const ALREADY_SAVED: &str = "Việc này đã được lưu ở lần bấm trước. Quay lại danh sách để sửa";
 const LAST_ONE: &str = "Những người khác cùng việc này đã xong. Bấm Xong việc cho người này để nhập \
                         phân thuốc đã dùng, hoặc mở lại việc của một người khác trước";
 
@@ -93,6 +94,30 @@ pub async fn create(
     let after = load(connection, id).await?;
     record(connection, actor, "create", None, Some(&after)).await?;
     Ok(after)
+}
+
+/// Ghi tiền khoán trọn gói ngay lúc giao việc. Gửi lại lần nữa mà cùng số tiền thì không làm gì.
+pub async fn set_first_amount(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    order: &WorkOrder,
+    amount: Decimal,
+) -> Result<(), AppError> {
+    // Bước 1: Chỉ người có quyền Sửa ở Tiền khoán mới được ghi tiền
+    if !can_set_money(actor) {
+        return Err(AppError::Forbidden("Bạn không có quyền ghi tiền khoán"));
+    }
+
+    // Bước 2: Đã có tiền từ lần bấm trước thì đối chiếu
+    let pricing = calculate_pricing(PricingMethod::LumpSum, None, None, None, Some(amount))?;
+    match order.amount {
+        Some(saved) if saved == pricing.amount => return Ok(()),
+        Some(_) => return Err(AppError::Conflict(ALREADY_SAVED.into())),
+        None => {}
+    }
+
+    // Bước 3: Lưu và ghi nhật ký
+    save_pricing(connection, actor, order.id, &pricing).await
 }
 
 /// Ghi vật tư dự kiến và ảnh cho các việc giống nhau. Chưa trừ kho. Việc đã xong thì giữ nguyên.
@@ -173,10 +198,7 @@ pub async fn update_task(
         return Err(AppError::Conflict(LOGGED.into()));
     }
     let is_date_changed = task.start_date != before.start_date || task.end_date != before.end_date;
-    let can_move_late = actor
-        .permissions
-        .allows(LABOR_WORK_ORDERS.code, Action::Update);
-    if before.is_late && is_date_changed && !can_move_late {
+    if before.is_late && is_date_changed && !can_set_money(actor) {
         return Err(AppError::validation(
             "Việc đã trễ hạn nên không đổi ngày được. Nhờ giám đốc đổi",
         ));
@@ -232,13 +254,28 @@ pub async fn set_pricing(
 
     // Bước 3: Lưu và ghi nhật ký từng việc
     for id in ids {
-        let before = load(&mut tx, id).await?;
-        repo::update_pricing(&mut *tx, id, &pricing).await?;
-        let after = load(&mut tx, id).await?;
-        record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+        save_pricing(&mut tx, actor, id, &pricing).await?;
     }
     tx.commit().await?;
     Ok(())
+}
+
+async fn save_pricing(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    id: Uuid,
+    pricing: &Pricing,
+) -> Result<(), AppError> {
+    let before = load(connection, id).await?;
+    repo::update_pricing(&mut *connection, id, pricing).await?;
+    let after = load(connection, id).await?;
+    record(connection, actor, "update", Some(&before), Some(&after)).await
+}
+
+fn can_set_money(actor: &CurrentUser) -> bool {
+    actor
+        .permissions
+        .allows(LABOR_WORK_ORDERS.code, Action::Update)
 }
 
 /// Hỏi trước khi báo xong. Chỉ hỏi người cuối cùng của việc có dùng phân thuốc, hoặc việc có ghi
@@ -254,14 +291,15 @@ pub async fn finish_question(db: &PgPool, id: Uuid) -> Result<FinishQuestion, Ap
     let planned = repo::list_planned(&mut *tx, &[id]).await?;
     let needs_supplies =
         is_last && !is_logged && (order.task_kind.needs_supplies() || !planned.is_empty());
-    let last_spray = farm_logs::service::last_sprays(db)
+    let last_sprays = farm_logs::service::last_sprays(db)
         .await?
         .into_iter()
-        .find(|spray| spray.plot_id == order.plot_id);
+        .filter(|spray| order.plot_id.is_none_or(|plot_id| plot_id == spray.plot_id))
+        .collect();
     Ok(FinishQuestion {
         kind: order.task_kind,
         planned,
-        last_spray,
+        last_sprays,
         supplies: if needs_supplies {
             Some(stock::service::list_active(db).await?)
         } else {
@@ -485,9 +523,7 @@ async fn find_already_saved(
     if is_same {
         Ok(saved)
     } else {
-        Err(AppError::Conflict(
-            "Việc này đã được lưu ở lần bấm trước. Quay lại danh sách để sửa".into(),
-        ))
+        Err(AppError::Conflict(ALREADY_SAVED.into()))
     }
 }
 

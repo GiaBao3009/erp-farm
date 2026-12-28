@@ -45,9 +45,10 @@ pub struct WorkOrder {
     pub worker_name: String,
     pub task_name: String,
     pub task_kind: FarmLogKind,
-    pub plot_id: Uuid,
-    pub plot_name: String,
-    pub hill_name: String,
+    /// Trống là tất cả các đồi đang canh tác
+    pub plot_id: Option<Uuid>,
+    pub plot_name: Option<String>,
+    pub hill_name: Option<String>,
     pub start_date: NaiveDate,
     pub end_date: NaiveDate,
     /// Trống là giám đốc chưa điền tiền
@@ -83,7 +84,9 @@ pub struct WorkOrderDetail {
 pub struct TaskInput {
     pub task_name: String,
     pub task_kind: FarmLogKind,
-    pub plot_id: Uuid,
+    /// `null` là tất cả các đồi. Phải gửi rõ, thiếu thì báo lỗi
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub plot_id: Option<Uuid>,
     pub start_date: NaiveDate,
     pub end_date: NaiveDate,
     #[serde(default)]
@@ -154,8 +157,8 @@ pub struct FinishQuestion {
     pub supplies: Option<Vec<Supply>>,
     /// Lượng dự kiến lúc giao việc, để điền sẵn
     pub planned: Vec<PlannedSupply>,
-    /// Lần dùng thuốc trước ở đồi này
-    pub last_spray: Option<LastSpray>,
+    /// Lần dùng thuốc trước ở đồi này. Việc cho tất cả các đồi thì mỗi đồi một dòng
+    pub last_sprays: Vec<LastSpray>,
 }
 
 /// Một người trong nhóm làm chung một việc.

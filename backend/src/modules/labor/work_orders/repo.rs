@@ -20,7 +20,7 @@ pub async fn list(
         WorkOrder,
         r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name,
                   w.task_kind AS "task_kind: FarmLogKind", w.plot_id,
-                  p.name AS plot_name, h.name AS hill_name, w.start_date, w.end_date,
+                  p.name AS "plot_name?", h.name AS "hill_name?", w.start_date, w.end_date,
                   w.pricing_method AS "pricing_method: PricingMethod",
                   w.quantity, w.unit, w.unit_price, w.amount,
                   w.status AS "status: WorkOrderStatus", w.done_at, w.paid_at, w.note,
@@ -29,8 +29,8 @@ pub async fn list(
                   w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount
            FROM work_orders w
            JOIN workers k ON k.id = w.worker_id
-           JOIN plots p ON p.id = w.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = w.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE ($1::text IS NULL OR w.status = $1) AND (NOT $2 OR w.amount IS NULL)
            ORDER BY w.start_date DESC, w.id DESC
            LIMIT $3 OFFSET $4"#,
@@ -48,7 +48,7 @@ pub async fn find_by_id(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Optio
         WorkOrder,
         r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name,
                   w.task_kind AS "task_kind: FarmLogKind", w.plot_id,
-                  p.name AS plot_name, h.name AS hill_name, w.start_date, w.end_date,
+                  p.name AS "plot_name?", h.name AS "hill_name?", w.start_date, w.end_date,
                   w.pricing_method AS "pricing_method: PricingMethod",
                   w.quantity, w.unit, w.unit_price, w.amount,
                   w.status AS "status: WorkOrderStatus", w.done_at, w.paid_at, w.note,
@@ -57,8 +57,8 @@ pub async fn find_by_id(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Optio
                   w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount
            FROM work_orders w
            JOIN workers k ON k.id = w.worker_id
-           JOIN plots p ON p.id = w.plot_id
-           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN plots p ON p.id = w.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
            WHERE w.id = $1"#,
         id
     )
@@ -76,7 +76,7 @@ pub async fn list_same_unpriced_names(
          FROM work_orders this
          JOIN work_orders w ON w.id <> this.id
              AND lower(w.task_name) = lower(this.task_name)
-             AND w.plot_id = this.plot_id
+             AND w.plot_id IS NOT DISTINCT FROM this.plot_id
              AND w.start_date = this.start_date
              AND w.end_date = this.end_date
          JOIN workers k ON k.id = w.worker_id
@@ -95,7 +95,7 @@ pub async fn lock_same_unpriced(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Resu
          FROM work_orders this
          JOIN work_orders w ON w.id <> this.id
              AND lower(w.task_name) = lower(this.task_name)
-             AND w.plot_id = this.plot_id
+             AND w.plot_id IS NOT DISTINCT FROM this.plot_id
              AND w.start_date = this.start_date
              AND w.end_date = this.end_date
          WHERE this.id = $1 AND w.amount IS NULL
@@ -119,7 +119,7 @@ pub async fn lock_group(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Vec<G
            FROM work_orders this
            JOIN work_orders w ON w.task_kind = this.task_kind
                AND lower(w.task_name) = lower(this.task_name)
-               AND w.plot_id = this.plot_id
+               AND w.plot_id IS NOT DISTINCT FROM this.plot_id
                AND w.start_date = this.start_date
            LEFT JOIN farm_logs l ON l.id = w.farm_log_id AND l.cancelled_at IS NULL
            WHERE this.id = $1

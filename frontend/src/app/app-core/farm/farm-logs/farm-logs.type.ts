@@ -3,7 +3,8 @@ import { FarmLogKind, LastSpray, SuppliesUsed, SupplyOption } from '~/shared/far
 export interface FarmLog {
   id: string;
   kind: FarmLogKind;
-  hillName: string;
+  // null là tất cả các đồi
+  hillName: string | null;
   doneOn: string;
   // Ngày hết cách ly
   quarantineUntil: string | null;

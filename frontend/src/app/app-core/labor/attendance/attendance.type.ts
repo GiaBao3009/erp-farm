@@ -9,8 +9,9 @@ export interface Assignment {
   workerName: string;
   taskName: string;
   taskKind: FarmLogKind;
-  plotId: string;
-  hillName: string;
+  // null là tất cả các đồi đang canh tác
+  plotId: string | null;
+  hillName: string | null;
   startDate: string;
   endDate: string;
   status: AssignmentStatus;
@@ -50,7 +51,8 @@ export interface TaskInput {
   taskName: string;
   // Trống khi form chưa chọn
   taskKind: FarmLogKind | '';
-  plotId: string;
+  // null là tất cả các đồi
+  plotId: string | null;
   startDate: string;
   endDate: string;
   note: string;
@@ -64,10 +66,12 @@ export interface SelectedWorker {
   requestId: string;
   workerId: string | null;
   workerName: string;
+  // Tiền khoán của riêng người này như đang gõ. Trống là điền sau
+  amount: string;
 }
 
 export interface CreateInput extends TaskInput {
-  workers: SelectedWorker[];
+  workers: (Omit<SelectedWorker, 'amount'> & { amount: string | null })[];
 }
 
 export interface TimeInput {

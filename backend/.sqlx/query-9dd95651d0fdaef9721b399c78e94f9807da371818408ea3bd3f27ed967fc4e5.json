@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.id, w.status AS \"status: WorkOrderStatus\",\n                  (w.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS done_on,\n                  l.id AS \"farm_log_id?\"\n           FROM work_orders this\n           JOIN work_orders w ON w.task_kind = this.task_kind\n               AND lower(w.task_name) = lower(this.task_name)\n               AND w.plot_id = this.plot_id\n               AND w.start_date = this.start_date\n           LEFT JOIN farm_logs l ON l.id = w.farm_log_id AND l.cancelled_at IS NULL\n           WHERE this.id = $1\n           ORDER BY w.id\n           FOR UPDATE OF w",
+  "query": "SELECT w.id, w.status AS \"status: WorkOrderStatus\",\n                  (w.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS done_on,\n                  l.id AS \"farm_log_id?\"\n           FROM work_orders this\n           JOIN work_orders w ON w.task_kind = this.task_kind\n               AND lower(w.task_name) = lower(this.task_name)\n               AND w.plot_id IS NOT DISTINCT FROM this.plot_id\n               AND w.start_date = this.start_date\n           LEFT JOIN farm_logs l ON l.id = w.farm_log_id AND l.cancelled_at IS NULL\n           WHERE this.id = $1\n           ORDER BY w.id\n           FOR UPDATE OF w",
   "describe": {
     "columns": [
       {
@@ -55,5 +55,5 @@
       false
     ]
   },
-  "hash": "5d2b239e3405e846dc807b80e08fd028d19ca516d6c073a7209306fa14a2bc3b"
+  "hash": "9dd95651d0fdaef9721b399c78e94f9807da371818408ea3bd3f27ed967fc4e5"
 }

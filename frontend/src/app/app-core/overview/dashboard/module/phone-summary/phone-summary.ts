@@ -10,6 +10,7 @@ import { skyText } from '~/shared/weather/sky-text';
 import { Forecast } from '~/shared/weather/weather.type';
 
 import { HillStatus, HillView, Job, Suggestion } from '../../dashboard.type';
+import { isAtHill } from '../../dashboard.view';
 
 // Màu nhãn tình trạng của đồi
 const BADGES: Record<HillStatus, string> = {
@@ -57,7 +58,7 @@ export class PhoneSummary {
   // Việc gấp nhất đứng đầu, vì danh sách việc đã xếp theo hạn
   protected readonly rows = computed(() =>
     this.hills().map((hill) => {
-      const jobs = this.jobs().filter((job) => job.hillName === hill.name);
+      const jobs = this.jobs().filter((job) => isAtHill(job, hill.name, hill.status !== 'forest'));
       return { ...hill, note: jobNote(jobs), statusText: VI.overview.map.status[hill.status] };
     }),
   );

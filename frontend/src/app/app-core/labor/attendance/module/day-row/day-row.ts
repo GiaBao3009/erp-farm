@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { DayState, dayState } from '~/shared/day-state';
 import { supplyPhotoUrl } from '~/shared/farm-work';
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { InitialPipe } from '~/shared/initial-pipe';
@@ -23,7 +24,7 @@ const STATE_BADGES: Record<DayState, string> = {
 
 // Một người trong danh sách ngày: làm gì, ở đâu, từ ngày tới ngày, giờ vào và về
 @Component({
-  imports: [DatePipe, Icon, InitialPipe, Photo, QuantityPipe, RouterLink],
+  imports: [DatePipe, HillPipe, Icon, InitialPipe, Photo, QuantityPipe, RouterLink],
   selector: 'app-attendance-day-row',
   styleUrl: './day-row.scss',
   templateUrl: './day-row.html',

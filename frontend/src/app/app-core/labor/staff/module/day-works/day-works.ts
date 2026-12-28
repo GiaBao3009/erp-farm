@@ -3,13 +3,14 @@ import { form, FormField, FormRoot, maxLength, required } from '@angular/forms/s
 
 import { FARM_LOG_KINDS, FarmLogKind } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
+import { ALL_HILLS, HillPipe, toPlotId } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 
 import { PlotOption, StaffDay, WorkInput } from '../../staff.type';
 
 // Trong ngày đang chọn, nhân sự ở đồi nào, làm gì. Đi nhiều đồi thì thêm nhiều dòng
 @Component({
-  imports: [FieldError, FormField, FormRoot],
+  imports: [FieldError, FormField, FormRoot, HillPipe],
   selector: 'app-staff-day-works',
   styleUrl: './day-works.scss',
   templateUrl: './day-works.html',
@@ -24,6 +25,8 @@ export class DayWorks {
   readonly removed = output<string>();
 
   protected readonly text = VI.staff;
+  protected readonly common = VI.common;
+  protected readonly allHills = ALL_HILLS;
   protected readonly kinds = FARM_LOG_KINDS;
   protected readonly kindNames = VI.farmLogs.kinds;
 
@@ -45,7 +48,7 @@ export class DayWorks {
   private add(): void {
     const { plotId, kind, note } = this.workForm().value();
     if (!kind) return;
-    this.added.emit({ date: this.day().date, plotId, kind, note });
+    this.added.emit({ date: this.day().date, plotId: toPlotId(plotId), kind, note });
     this.workForm().reset();
   }
 }

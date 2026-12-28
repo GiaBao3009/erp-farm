@@ -1,5 +1,7 @@
 import { Component, computed, input, model } from '@angular/core';
+import { FieldTree, FormField } from '@angular/forms/signals';
 
+import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
 import { createRequestId } from '~/shared/request-id';
 
@@ -9,6 +11,7 @@ const MAX_SHOWN = 40;
 
 // Chọn nhiều người: bấm tên đã có, hoặc gõ tên mới rồi bấm Thêm
 @Component({
+  imports: [FieldError, FormField],
   selector: 'app-attendance-worker-picker',
   styleUrl: './worker-picker.scss',
   templateUrl: './worker-picker.html',
@@ -16,6 +19,8 @@ const MAX_SHOWN = 40;
 export class WorkerPicker {
   readonly workers = input.required<WorkerOption[]>();
   readonly selected = model.required<SelectedWorker[]>();
+  // Có thì mỗi người một dòng kèm ô tiền khoán, không thì chỉ hiện tên
+  readonly rows = input<FieldTree<SelectedWorker[]>>();
   // Tên đang gõ dở, form tự thêm khi bấm Lưu
   readonly text = model.required<string>();
 
@@ -59,6 +64,7 @@ export function addByName(
       requestId: createRequestId(),
       workerId: worker?.id ?? null,
       workerName: worker?.name ?? name,
+      amount: '',
     },
   ];
 }

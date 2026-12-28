@@ -1,4 +1,5 @@
 use chrono::{DateTime, NaiveDate, Utc};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -25,9 +26,10 @@ pub struct Assignment {
     pub worker_name: String,
     pub task_name: String,
     pub task_kind: FarmLogKind,
-    pub plot_id: Uuid,
-    pub plot_name: String,
-    pub hill_name: String,
+    /// Trống là tất cả các đồi đang canh tác
+    pub plot_id: Option<Uuid>,
+    pub plot_name: Option<String>,
+    pub hill_name: Option<String>,
     pub start_date: NaiveDate,
     pub end_date: NaiveDate,
     pub status: WorkOrderStatus,
@@ -146,6 +148,8 @@ pub struct NewWorker {
     pub worker_id: Option<Uuid>,
     /// Thợ mới: chưa có tên này thì tạo luôn
     pub worker_name: Option<String>,
+    /// Tiền khoán trọn gói của riêng người này. Trống là điền sau ở Tiền khoán
+    pub amount: Option<Decimal>,
 }
 
 #[derive(Deserialize)]

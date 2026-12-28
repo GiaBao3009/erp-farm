@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { WORK_ICONS } from '~/shared/icon/work-icons';
@@ -16,7 +17,7 @@ import { FarmLog } from '../farm-logs.type';
 
 // Nhật ký canh tác, mới nhất đứng trước
 @Component({
-  imports: [DatePipe, EmptyState, FormField, Icon, QuantityPipe, RouterLink],
+  imports: [DatePipe, EmptyState, FormField, HillPipe, Icon, QuantityPipe, RouterLink],
   selector: 'app-farm-logs-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',

@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { PushService } from '~/services/push.service';
 import { apiErrorMessage } from '~/shared/api-error';
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { WORK_ICONS } from '~/shared/icon/work-icons';
@@ -25,7 +26,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
 
 // Cụm 3 nút góc trên trang Tổng quan, bấm nút nào thì mở pop-up ở đúng mục đó
 @Component({
-  imports: [Icon, InitialPipe, PushToggle, RouterLink],
+  imports: [HillPipe, Icon, InitialPipe, PushToggle, RouterLink],
   selector: 'app-dashboard-top-menu',
   styleUrl: './top-menu.scss',
   templateUrl: './top-menu.html',

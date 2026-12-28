@@ -295,6 +295,17 @@ async fn staff_can_be_at_several_plots_in_a_day(db: PgPool) {
     );
     let board = read(&app, "/api/farm/plots/today", &farm).await;
     assert_eq!(board["staff"].as_array().unwrap().len(), 1);
+
+    // Tưới tất cả các đồi: bấm hai lần vẫn một dòng, không gắn riêng đồi nào
+    let all = json!({ "date": today, "plotId": null, "kind": "watering", "note": "" });
+    for _ in 0..2 {
+        assert_eq!(add_work(all.clone()).await, StatusCode::CREATED);
+    }
+    let board = read(&app, "/api/farm/plots/today", &farm).await;
+    let staff = board["staff"].as_array().unwrap();
+    assert_eq!(staff.len(), 2);
+    assert_eq!(staff[1]["plotId"], Value::Null);
+
     mark(&app, &caller, &id, &today, json!("off")).await;
     let board = read(&app, "/api/farm/plots/today", &farm).await;
     assert_eq!(board["staff"], json!([]));

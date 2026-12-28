@@ -1,6 +1,7 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { shortDate } from '~/shared/vn-time';
@@ -22,7 +23,7 @@ const text = VI.overview.jobs;
 
 // Việc chưa xong, lọc theo hạn
 @Component({
-  imports: [Icon, RouterLink],
+  imports: [HillPipe, Icon, RouterLink],
   selector: 'app-dashboard-job-list',
   styleUrl: './job-list.scss',
   templateUrl: './job-list.html',

@@ -11,14 +11,16 @@ export interface StaffDay {
 // Trong ngày ở đồi nào, làm gì
 export interface DayWork {
   id: string;
-  hillName: string;
+  // null là tất cả các đồi
+  hillName: string | null;
   kind: FarmLogKind;
   note: string;
 }
 
 export interface WorkInput {
   date: string;
-  plotId: string;
+  // null là tất cả các đồi
+  plotId: string | null;
   kind: FarmLogKind;
   note: string;
 }

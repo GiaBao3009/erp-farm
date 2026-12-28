@@ -9,10 +9,13 @@ const LAST = {
 describe('repeatedGroups', () => {
   it('chỉ báo nhóm trùng với lần phun trước, bỏ qua nhóm chưa rõ', () => {
     const chosen = [{ moaGroups: ['IRAC 4A', 'IRAC UN'] }, { moaGroups: ['IRAC 6'] }];
-    expect(repeatedGroups(chosen, LAST)).toEqual(['IRAC 4A']);
+    // Hai đồi phun cùng ngày, cùng nhóm thì nhắc một lần
+    expect(repeatedGroups(chosen, [LAST, { ...LAST, plotId: 'plot-2' }])).toEqual([
+      { doneOn: '2026-12-20', groups: 'IRAC 4A' },
+    ]);
   });
 
   it('chưa phun lần nào thì không báo', () => {
-    expect(repeatedGroups([{ moaGroups: ['IRAC 4A'] }], null)).toEqual([]);
+    expect(repeatedGroups([{ moaGroups: ['IRAC 4A'] }], [])).toEqual([]);
   });
 });

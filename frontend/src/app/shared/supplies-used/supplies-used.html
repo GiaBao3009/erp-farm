@@ -58,10 +58,10 @@
 </fieldset>
 
 <!-- Nhắc xoay vòng thuốc: trùng nhóm với lần phun trước. Vẫn lưu được -->
-@if (repeated().length > 0) {
+@for (repeat of repeated(); track $index) {
   <p class="notice" role="status">
-    {{ text.repeatedGroup }} {{ repeated().join(', ') }} {{ text.repeatedSince }}
-    {{ lastSpray()?.doneOn | date: 'dd/MM/yyyy' }}. {{ text.repeatedAdvice }}
+    {{ text.repeatedGroup }} {{ repeat.groups }} {{ text.repeatedSince }}
+    {{ repeat.doneOn | date: 'dd/MM/yyyy' }}. {{ text.repeatedAdvice }}
   </p>
 }
 

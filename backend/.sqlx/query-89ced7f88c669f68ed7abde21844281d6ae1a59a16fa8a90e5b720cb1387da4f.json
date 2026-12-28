@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.id, d.staff_id, d.work_date, p.name AS plot_name, h.name AS hill_name,\n                  w.task_kind AS \"kind: FarmLogKind\", w.note\n           FROM staff_day_works w\n           JOIN staff_days d ON d.id = w.staff_day_id\n           JOIN plots p ON p.id = w.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE d.work_date >= $1 AND d.work_date < $2\n           ORDER BY w.id",
+  "query": "SELECT w.id, d.staff_id, d.work_date, p.name AS \"plot_name?\", h.name AS \"hill_name?\",\n                  w.task_kind AS \"kind: FarmLogKind\", w.note\n           FROM staff_day_works w\n           JOIN staff_days d ON d.id = w.staff_day_id\n           LEFT JOIN plots p ON p.id = w.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE d.work_date >= $1 AND d.work_date < $2\n           ORDER BY w.id",
   "describe": {
     "columns": [
       {
@@ -38,7 +38,7 @@
       },
       {
         "ordinal": 3,
-        "name": "plot_name",
+        "name": "plot_name?",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "hill_name",
+        "name": "hill_name?",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -97,5 +97,5 @@
       false
     ]
   },
-  "hash": "b5b550e89e1d1745b27eedac60ad631e19e1b991354997eda2470000e0c56d25"
+  "hash": "89ced7f88c669f68ed7abde21844281d6ae1a59a16fa8a90e5b720cb1387da4f"
 }

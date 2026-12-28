@@ -275,7 +275,7 @@ pub async fn issue_for_farm_log(
     connection: &mut PgConnection,
     actor: &CurrentUser,
     farm_log_id: Uuid,
-    (plot_id, done_on): (Uuid, NaiveDate),
+    (plot_id, done_on): (Option<Uuid>, NaiveDate),
     uses: &[SupplyUse],
 ) -> Result<(), AppError> {
     for supply_use in uses {
@@ -285,7 +285,7 @@ pub async fn issue_for_farm_log(
             quantity: supply_use.quantity,
             unit_price: None,
             moved_on: done_on,
-            plot_id: Some(plot_id),
+            plot_id,
             note: String::new(),
         };
         let supply = lock_supply(connection, movement.supply_id).await?;

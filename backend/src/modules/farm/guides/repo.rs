@@ -50,19 +50,19 @@ pub async fn list_progress(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Progress
     sqlx::query_as!(
         Progress,
         r#"SELECT g.hill_id, t.id AS task_id,
-                  COUNT(l.id) AS "done_count!", MAX(l.done_on) AS last_done_on,
+                  COUNT(DISTINCT l.id) AS "done_count!", MAX(l.done_on) AS last_done_on,
                   EXISTS (
                       SELECT 1
                       FROM work_orders o
-                      JOIN plots op ON op.id = o.plot_id
-                      WHERE op.hill_id = g.hill_id AND o.status = 'in_progress'
+                      LEFT JOIN plots op ON op.id = o.plot_id
+                      WHERE (op.hill_id = g.hill_id OR o.plot_id IS NULL) AND o.status = 'in_progress'
                         AND lower(o.task_name) = lower(t.name)
                   ) AS "is_assigned!"
            FROM hill_stages g
            JOIN guide_tasks t ON t.stage_id = g.stage_id
            LEFT JOIN plots p ON p.hill_id = g.hill_id
            LEFT JOIN farm_logs l
-                  ON l.plot_id = p.id AND l.kind = t.kind
+                  ON (l.plot_id = p.id OR (l.plot_id IS NULL AND p.is_active)) AND l.kind = t.kind
                  AND l.done_on >= g.started_on AND l.cancelled_at IS NULL
                  AND (
                      strpos(lower(l.note), lower(t.name)) > 0

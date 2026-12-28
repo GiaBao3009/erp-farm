@@ -378,3 +378,69 @@ async fn each_action_needs_its_own_right(db: PgPool) {
         assert_eq!(response.status, StatusCode::FORBIDDEN, "{uri}");
     }
 }
+
+#[sqlx::test]
+async fn each_person_gets_their_own_amount_when_added(db: PgPool) {
+    let labor = Labor::new(db).await;
+    let mut body = labor.task(1, &["Tuấn", "An", "Cường"], DAY_14, DAY_16);
+    body["workers"][0]["amount"] = json!("500000");
+    body["workers"][1]["amount"] = json!("300000");
+    let amounts = || async {
+        let caller = labor.admin.on("labor.work-orders");
+        let orders = labor.app.get("/api/labor/work-orders", &caller).await.body;
+        let mut amounts: Vec<_> = orders["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|order| {
+                let name = order["workerName"].as_str().unwrap().to_string();
+                (name, order["amount"].as_str().map(str::to_string))
+            })
+            .collect();
+        amounts.sort();
+        amounts
+    };
+
+    // Mất sóng gửi lại thì không ghi thêm. Người chưa chốt giá thì trống
+    for _ in 0..2 {
+        let saved = labor.send(Method::POST, "", body.clone()).await;
+        assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+    }
+    let saved = amounts().await;
+    let amount_of = |index: usize| saved[index].1.as_deref().and_then(|text| text.parse().ok());
+    assert_eq!(saved.len(), 3);
+    assert_eq!(
+        [amount_of(0), amount_of(1), amount_of(2)],
+        [Some(300_000.0), None, Some(500_000.0)]
+    );
+
+    // Gửi lại với số tiền khác thì báo, số tiền sai thì không lưu ai
+    body["workers"][0]["amount"] = json!("600000");
+    let changed = labor.send(Method::POST, "", body).await;
+    assert_eq!(changed.status, StatusCode::CONFLICT);
+    let mut wrong = labor.task(11, &["Dũng"], DAY_14, DAY_16);
+    wrong["workers"][0]["amount"] = json!("-1");
+    let rejected = labor.send(Method::POST, "", wrong).await;
+    assert_eq!(rejected.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(amounts().await, saved);
+
+    // Tổ trưởng không ghi tiền được, thêm người không có tiền thì vẫn được
+    let leader_id = labor.app.create_user(&labor.admin, "0911111111").await;
+    let rights = json!({ "labor.attendance": rights(true, true, true, true) });
+    labor
+        .app
+        .create_group(&labor.admin, "Tổ trưởng", &[&leader_id], rights)
+        .await;
+    let leader = labor.app.caller("0911111111").await.on("labor.attendance");
+    let mut task = labor.task(21, &["Bình"], DAY_14, DAY_16);
+    for (amount, status) in [
+        (json!("100000"), StatusCode::FORBIDDEN),
+        (Value::Null, StatusCode::CREATED),
+    ] {
+        task["workers"][0]["amount"] = amount;
+        let body = Some(task.clone());
+        let uri = "/api/labor/attendance";
+        let response = labor.app.send(Method::POST, uri, Some(&leader), body).await;
+        assert_eq!(response.status, status, "{}", response.body);
+    }
+}

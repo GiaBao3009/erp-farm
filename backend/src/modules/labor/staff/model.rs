@@ -49,8 +49,9 @@ pub struct DayWork {
     pub staff_id: Uuid,
     #[serde(skip_serializing)]
     pub work_date: NaiveDate,
-    pub plot_name: String,
-    pub hill_name: String,
+    pub plot_name: Option<String>,
+    /// Trống là tất cả các đồi đang canh tác
+    pub hill_name: Option<String>,
     pub kind: FarmLogKind,
     pub note: String,
 }
@@ -59,7 +60,9 @@ pub struct DayWork {
 #[serde(rename_all = "camelCase")]
 pub struct WorkInput {
     pub date: NaiveDate,
-    pub plot_id: Uuid,
+    /// `null` là tất cả các đồi. Phải gửi rõ, thiếu thì báo lỗi
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub plot_id: Option<Uuid>,
     pub kind: FarmLogKind,
     #[serde(default)]
     pub note: String,
@@ -71,7 +74,8 @@ pub struct WorkInput {
 pub struct StaffToday {
     pub id: Uuid,
     pub name: String,
-    pub plot_id: Uuid,
+    /// Trống là tất cả các đồi đang canh tác
+    pub plot_id: Option<Uuid>,
     pub kind: FarmLogKind,
     pub note: String,
 }

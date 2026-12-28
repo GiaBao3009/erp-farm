@@ -1,14 +1,46 @@
 <!-- Người đã chọn, bấm để bỏ -->
 @if (selected().length > 0) {
   <p class="picker__title">{{ label.selected }} ({{ selected().length }})</p>
-  <div class="chips">
-    @for (worker of selected(); track worker.requestId) {
-      <button class="chip" type="button" aria-pressed="true" (click)="remove(worker)">
-        {{ worker.workerName }}
-        <span aria-hidden="true">✕</span>
-      </button>
-    }
-  </div>
+  @if (rows(); as rows) {
+    <!-- Mỗi người một dòng: tên, tiền khoán riêng, nút bỏ -->
+    <ul class="list">
+      @for (row of rows; track row.requestId().value()) {
+        <li class="picker__row">
+          <label class="field">
+            {{ row.workerName().value() }}
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [placeholder]="label.amountExample"
+              [formField]="row.amount"
+            />
+            <app-field-error [field]="row.amount" />
+          </label>
+          <button
+            class="button"
+            type="button"
+            [attr.aria-label]="label.removeWorker + ' ' + row.workerName().value()"
+            (click)="remove(row().value())"
+          >
+            {{ label.removeWorker }}
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="hint">
+      {{ label.amountHint }}
+    </p>
+  } @else {
+    <div class="chips">
+      @for (worker of selected(); track worker.requestId) {
+        <button class="chip" type="button" aria-pressed="true" (click)="remove(worker)">
+          {{ worker.workerName }}
+          <span aria-hidden="true">✕</span>
+        </button>
+      }
+    </div>
+  }
 }
 
 <!-- Gõ tên để tìm hoặc thêm người mới. Enter là thêm, không gửi form -->

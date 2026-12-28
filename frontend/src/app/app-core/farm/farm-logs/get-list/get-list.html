@@ -67,7 +67,7 @@
                 {{ log.note || text.kinds[log.kind] }}
               </strong>
               <span class="hint">
-                {{ log.note ? text.kinds[log.kind] + ' · ' : '' }}{{ log.hillName }}
+                {{ log.note ? text.kinds[log.kind] + ' · ' : '' }}{{ log.hillName | hill }}
               </span>
             </span>
             <span class="summary__date">

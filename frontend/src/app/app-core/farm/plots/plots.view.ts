@@ -21,8 +21,10 @@ export interface TodayJob {
 export function hillToday(hill: Hill, today: PlotsToday): TodayJob[] {
   const plotIds = new Set(hill.plots.map(({ id }) => id));
   const jobs = new Map<string, TodayJob>();
-  const addPerson = (plotId: string, task: string, isLate: boolean, person: TodayPerson) => {
-    if (!plotIds.has(plotId)) return;
+  // Việc của tất cả các đồi thì đồi nào đang canh tác cũng có
+  const isActive = hill.plots.some((plot) => plot.isActive);
+  const addPerson = (plotId: string | null, task: string, isLate: boolean, person: TodayPerson) => {
+    if (plotId === null ? !isActive : !plotIds.has(plotId)) return;
     const key = task.toLowerCase();
     const job = jobs.get(key) ?? {
       key,

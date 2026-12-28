@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { InitialPipe } from '~/shared/initial-pipe';
 import { QuantityPipe } from '~/shared/quantity-pipe';
@@ -12,7 +13,7 @@ import { StatusInput, WorkOrder } from '../../work-orders.type';
 import { PayBox } from '../pay-box/pay-box';
 
 @Component({
-  imports: [DatePipe, InitialPipe, PayBox, QuantityPipe, RouterLink, VndPipe],
+  imports: [DatePipe, HillPipe, InitialPipe, PayBox, QuantityPipe, RouterLink, VndPipe],
   selector: 'app-work-orders-work-order-card',
   styleUrl: './work-order-card.scss',
   templateUrl: './work-order-card.html',

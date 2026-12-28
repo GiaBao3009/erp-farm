@@ -44,6 +44,7 @@
           <app-attendance-worker-picker
             [workers]="options.value().workers"
             [selected]="taskForm.workers().value()"
+            [rows]="canSetMoney() ? taskForm.workers : undefined"
             [(text)]="typedName"
             (selectedChange)="taskForm.workers().value.set($event)"
           />
@@ -102,6 +103,9 @@
             <option value="">
               {{ text.choosePlot }}
             </option>
+            <option [value]="allHills">
+              {{ common.allHills }}
+            </option>
             @for (plot of plots(); track plot.id) {
               <option [value]="plot.id">{{ plot.hillName }}</option>
             }
@@ -132,7 +136,7 @@
             [field]="taskForm.planned"
             [supplies]="options.value().supplies"
             [hint]="text.planHint"
-            [lastSpray]="lastSpray()"
+            [lastSprays]="lastSprays()"
             [hasQuarantine]="false"
             [isPlan]="true"
           />

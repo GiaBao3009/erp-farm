@@ -15,8 +15,9 @@ export interface DayWork {
   id: string;
   workerName: string;
   taskName: string;
-  plotId: string;
-  hillName: string;
+  // null là tất cả các đồi đang canh tác
+  plotId: string | null;
+  hillName: string | null;
   startDate: string;
   endDate: string;
   status: 'in_progress' | 'done' | 'paid';
@@ -83,7 +84,8 @@ export interface Quarantine {
 // Lần gần nhất của một loại việc
 export interface RecentWork {
   kind: FarmLogKind;
-  hillName: string;
+  // null là tất cả các đồi
+  hillName: string | null;
   doneOn: string;
   count30Days: number;
 }
@@ -91,7 +93,8 @@ export interface RecentWork {
 export interface TimelineWork {
   id: string;
   kind: FarmLogKind;
-  hillName: string;
+  // null là tất cả các đồi
+  hillName: string | null;
   doneOn: string;
   note: string;
 }
@@ -119,7 +122,8 @@ export type JobDue = 'late' | 'today' | 'upcoming';
 export interface Job {
   key: string;
   taskName: string;
-  hillName: string;
+  // null là tất cả các đồi
+  hillName: string | null;
   endDate: string;
   due: JobDue;
   // Số ngày trễ hoặc số ngày còn lại

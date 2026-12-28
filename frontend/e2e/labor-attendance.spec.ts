@@ -115,7 +115,11 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
   // Chưa chọn ai thì báo lỗi. Đồi chưa canh tác không chọn được
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByText('Chọn ít nhất một người')).toBeVisible();
-  await expect(page.getByRole('combobox').locator('option')).toHaveCount(2);
+  await expect(page.getByRole('combobox').locator('option')).toHaveText([
+    'Chọn đồi',
+    'Tất cả các đồi',
+    'Đồi 1',
+  ]);
 
   // Gõ không dấu vẫn tìm được người cũ, Enter thêm người mới, tên gõ dở được thêm khi Lưu
   await page.getByLabel('Tên thợ').fill('tuan');
@@ -125,10 +129,19 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
   await expect(page.getByText('Đã chọn (2)')).toBeVisible();
   await page.getByLabel('Tên thợ').fill('Dũng');
 
+  // Mỗi người một ô tiền khoán, số dễ hiểu nhầm thì bắt nhập lại, chưa chốt giá thì để trống
+  const row = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  const amount = row.getByRole('textbox');
+  await amount.fill('500k');
+  await amount.blur();
+  await expect(row.getByRole('alert')).toBeVisible();
+  await amount.fill('500.000');
+  await expect(row.getByRole('alert')).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Cắt cỏ', exact: true }).click();
   // Bấm việc gần đây thì có sẵn cả loại việc
   await expect(page.getByRole('radio', { name: 'Cắt cỏ' })).toBeChecked();
-  await page.getByRole('combobox').selectOption('plot-1');
+  await page.getByRole('combobox').selectOption('Tất cả các đồi');
   await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-15');
   await page.getByLabel('Đến ngày').fill('2026-12-17');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -146,13 +159,13 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
   const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as string;
   expect(request.postDataJSON()).toEqual({
     workers: [
-      { requestId, workerId: 'worker-1', workerName: 'Tuấn' },
-      { requestId, workerId: null, workerName: 'Cường' },
-      { requestId, workerId: null, workerName: 'Dũng' },
+      { requestId, workerId: 'worker-1', workerName: 'Tuấn', amount: '500000' },
+      { requestId, workerId: null, workerName: 'Cường', amount: null },
+      { requestId, workerId: null, workerName: 'Dũng', amount: null },
     ],
     taskName: 'Cắt cỏ',
     taskKind: 'mowing',
-    plotId: 'plot-1',
+    plotId: null,
     startDate: '2026-12-15',
     endDate: '2026-12-17',
     note: '',
@@ -389,6 +402,12 @@ test('tổ trưởng không thấy lối vào tiền khoán', async ({ page }) =
   await expect(page.getByText('Tuấn')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tiền khoán' })).toHaveCount(0);
 
+  // Thêm người thì chỉ chọn tên, không có ô tiền
+  await page.goto('/labor/attendance/process');
+  await page.getByRole('button', { name: /^Tuấn/ }).click();
+  await expect(page.getByRole('button', { name: 'Tuấn', pressed: true })).toBeVisible();
+  await expect(page.getByPlaceholder(/^Tiền khoán/)).toHaveCount(0);
+
   // Gõ thẳng đường dẫn cũng không vào được
   await page.goto('/labor/work-orders/get-list');
   await expect(page).toHaveURL('/settings/menu/main');
@@ -415,7 +434,7 @@ test('sửa tên thợ gõ sai', async ({ page }) => {
 test('xong việc: cắt cỏ báo xong luôn, bón phân phải nhập lượng đã dùng', async ({ page }) => {
   await mockDay(page);
   await page.route(`${API}/work-1/finish-question`, (route) =>
-    route.fulfill({ json: { kind: 'mowing', supplies: null, planned: [], lastSpray: null } }),
+    route.fulfill({ json: { kind: 'mowing', supplies: null, planned: [], lastSprays: [] } }),
   );
   const supply = {
     category: 'fertilizer',
@@ -430,7 +449,7 @@ test('xong việc: cắt cỏ báo xong luôn, bón phân phải nhập lượng
         kind: 'fertilizing',
         supplies: [{ ...supply, id: 'npk', name: 'Phân NPK', quantity: '100.000' }],
         planned: [],
-        lastSpray: null,
+        lastSprays: [],
       },
     }),
   );
@@ -486,7 +505,7 @@ test('xong việc có vật tư mang theo: điền sẵn lượng dự kiến, s
         kind: 'spraying',
         supplies: OPTIONS.supplies,
         planned: [PLANNED],
-        lastSpray: OPTIONS.lastSprays[0],
+        lastSprays: OPTIONS.lastSprays,
       },
     }),
   );

@@ -14,7 +14,7 @@
   <!-- Người này làm gì, ở đâu, từ ngày tới ngày -->
   <section class="card form">
     <p>
-      <strong>{{ order.taskName }}</strong>, {{ order.hillName }}
+      <strong>{{ order.taskName }}</strong>, {{ order.hillName | hill }}
     </p>
     <p>
       {{ order.startDate | date: 'dd/MM/yyyy' }}

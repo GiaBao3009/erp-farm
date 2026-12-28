@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT l.id, l.kind AS \"kind: FarmLogKind\", h.name AS hill_name, l.done_on, l.note\n           FROM farm_logs l\n           JOIN plots p ON p.id = l.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE l.cancelled_at IS NULL\n           ORDER BY l.done_on DESC, l.id DESC\n           LIMIT $1",
+  "query": "SELECT l.id, l.kind AS \"kind: FarmLogKind\", h.name AS \"hill_name?\", l.done_on, l.note\n           FROM farm_logs l\n           LEFT JOIN plots p ON p.id = l.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE l.cancelled_at IS NULL\n           ORDER BY l.done_on DESC, l.id DESC\n           LIMIT $1",
   "describe": {
     "columns": [
       {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "hill_name",
+        "name": "hill_name?",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -72,5 +72,5 @@
       false
     ]
   },
-  "hash": "6d6b7d533e55706fe539b0b80346a3e5d25e888d494a9f1405175f080551272e"
+  "hash": "3958c50c6ce94463dcdfd69f58e6c0e367a3e848d0ae78f9152a638a1f2a5165"
 }

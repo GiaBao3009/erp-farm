@@ -68,7 +68,8 @@ export interface WorkerToday {
   id: string;
   workerName: string;
   taskName: string;
-  plotId: string;
+  // null là tất cả các đồi
+  plotId: string | null;
   status: 'in_progress' | 'done' | 'paid';
   isLate: boolean;
   entries: { checkOutAt: string | null }[];
@@ -78,7 +79,8 @@ export interface WorkerToday {
 export interface StaffToday {
   id: string;
   name: string;
-  plotId: string;
+  // null là tất cả các đồi
+  plotId: string | null;
   kind: FarmLogKind;
   note: string;
 }
