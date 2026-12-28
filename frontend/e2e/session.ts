@@ -17,6 +17,9 @@ export const ADMIN = {
     'labor.attendance': ALL,
     'labor.work-orders': ALL,
     'finance.expenses': ALL,
+    'finance.labor-costs': ALL,
+    'finance.capital': ALL,
+    'pests.diagnoses': ALL,
     'settings.users': ALL,
     'settings.permission-groups': ALL,
   },
@@ -69,6 +72,31 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   await page.route('**/api/warehouse/stock/movements?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
+  await page.route('**/api/finance/expenses?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
+  await page.route('**/api/finance/expenses/summary?*', (route) =>
+    route.fulfill({
+      json: {
+        total: '0',
+        labor: { amount: '0', count: 0 },
+        supplies: { amount: '0', count: 0, unpricedCount: 0 },
+        otherAmount: '0',
+        otherCount: 0,
+      },
+    }),
+  );
+  await page.route('**/api/finance/labor-costs?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/finance/capital?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
+  await page.route('**/api/finance/capital/summary', (route) =>
+    route.fulfill({ json: { totals: [], loanLeft: '0', depositLeft: '0', advanceLeft: '0' } }),
+  );
+  await page.route('**/api/pests/diagnoses?*', (route) =>
+    route.fulfill({ json: { items: [], hasMore: false } }),
+  );
+  await page.route('**/api/pests/diagnoses/plots', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/attendance?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/work-orders?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),

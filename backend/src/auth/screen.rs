@@ -41,7 +41,14 @@ pub const WAREHOUSE_PRICES: Screen = screen("warehouse.prices", VIEW_ONLY);
 pub const LABOR_WORK_ORDERS: Screen = screen("labor.work-orders", NO_CREATE_DELETE);
 /// Tổ trưởng dùng màn hình này. API của nó không được trả về tiền.
 pub const LABOR_ATTENDANCE: Screen = screen("labor.attendance", ALL);
-pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", ALL);
+/// Ghi sai thì xóa rồi ghi lại, không sửa.
+pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", NO_UPDATE);
+/// Tiền công của từng thợ, chỉ xem.
+pub const FINANCE_LABOR_COSTS: Screen = screen("finance.labor-costs", VIEW_ONLY);
+/// Vốn, nợ vay. Hy và nhóm Cổ đông góp vốn.
+pub const FINANCE_CAPITAL: Screen = screen("finance.capital", NO_UPDATE);
+/// Ảnh sâu bệnh: chụp, xem lại, xóa. Không sửa.
+pub const PESTS_DIAGNOSES: Screen = screen("pests.diagnoses", NO_UPDATE);
 /// Người dùng không xóa mà chỉ khóa, để giữ lịch sử sổ sách.
 pub const SETTINGS_USERS: Screen = screen("settings.users", NO_DELETE);
 pub const SETTINGS_PERMISSION_GROUPS: Screen = screen("settings.permission-groups", ALL);
@@ -56,6 +63,9 @@ pub const SCREENS: &[Screen] = &[
     LABOR_ATTENDANCE,
     LABOR_WORK_ORDERS,
     FINANCE_EXPENSES,
+    FINANCE_LABOR_COSTS,
+    FINANCE_CAPITAL,
+    PESTS_DIAGNOSES,
     SETTINGS_USERS,
     SETTINGS_PERMISSION_GROUPS,
 ];

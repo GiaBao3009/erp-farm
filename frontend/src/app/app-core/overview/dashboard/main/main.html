@@ -44,10 +44,17 @@
         <app-dashboard-job-list class="card jobs" [jobs]="jobs()" [place]="place()" />
       }
 
-      <!-- Thời tiết tại vườn -->
-      <section class="card">
+      <!-- Thời tiết tại vườn, bấm chỗ nào trong khối cũng mở trang Thời tiết -->
+      <section class="card weather">
         <h2>
-          {{ weatherText.atFarm }}
+          @if (canOpenWeather()) {
+            <a class="weather__link" routerLink="/weather/forecast/main">
+              {{ weatherText.atFarm }}
+              <app-icon name="next" />
+            </a>
+          } @else {
+            {{ weatherText.atFarm }}
+          }
         </h2>
         @if (weather(); as value) {
           <app-weather-card [forecast]="value" />

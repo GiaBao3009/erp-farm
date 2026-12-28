@@ -1,0 +1,78 @@
+<!-- Tiêu đề, cách hiểu số liệu -->
+<h1>
+  {{ text.title }}
+</h1>
+
+<!-- Chọn tháng -->
+<app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
+<p class="hint">
+  {{ text.hint }}
+</p>
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!reports.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (reports.value().length === 0) {
+  <!-- Trạng thái chưa có dữ liệu -->
+  <app-empty-state icon="people" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+} @else {
+  <!-- Mỗi thợ một dòng. Điện thoại: mỗi thợ một khối, có tên cột bên trái -->
+  <table class="card report">
+    <thead>
+      <tr>
+        <th scope="col">
+          {{ text.worker }}
+        </th>
+        <th scope="col">
+          {{ text.doneCount }}
+        </th>
+        <th scope="col">
+          {{ text.doneAmount }}
+        </th>
+        <th scope="col">
+          {{ text.paidAmount }}
+        </th>
+        <th scope="col">
+          {{ text.unpaidAmount }}
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (report of reports.value(); track report.workerId) {
+        <!-- Một thợ -->
+        <tr>
+          <th scope="row">
+            {{ report.workerName }}
+          </th>
+          <td [attr.data-label]="text.doneCount">
+            {{ report.doneCount }}
+          </td>
+          <td [attr.data-label]="text.doneAmount">
+            {{ report.doneAmount | vnd }}
+          </td>
+          <td [attr.data-label]="text.paidAmount">
+            {{ report.paidAmount | vnd }}
+          </td>
+          <td [attr.data-label]="text.unpaidAmount">
+            <span>
+              <strong>
+                {{ report.unpaidAmount | vnd }}
+              </strong>
+              @if (report.unpricedCount > 0) {
+                <span class="badge badge--danger">
+                  {{ report.unpricedCount }} {{ text.unpriced }}
+                </span>
+              }
+            </span>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

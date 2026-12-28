@@ -1,7 +1,72 @@
-<!-- Tiêu đề màn hình -->
-<h1>
-  {{ text.title }}
-</h1>
+<!-- Tiêu đề, nút ghi chi phí khác -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="../process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
 
-<!-- Trạng thái chưa có dữ liệu -->
-<app-empty-state icon="finance" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+<!-- Chọn ngày, tháng, năm -->
+<app-period-picker [(unit)]="unit" [(date)]="date" />
+
+<!-- Lỗi khi xóa -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!summary.hasValue() || !expenses.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Tổng, nhân công, vật tư, chi khác -->
+  <app-stat-cards [cards]="cards()" />
+
+  <!-- Phiếu nhập kho thiếu giá -->
+  @if (unpricedCount() > 0) {
+    <p class="notice">{{ unpricedCount() }} {{ text.unpriced }}</p>
+  }
+
+  <!-- Các khoản chi khác tự ghi -->
+  <h2>
+    {{ text.otherTitle }}
+  </h2>
+  @if (items().length === 0 && page() === 1) {
+    <app-empty-state
+      icon="finance"
+      [title]="text.emptyTitle"
+      [description]="text.emptyDescription"
+    />
+  } @else {
+    <app-money-list
+      [items]="items()"
+      [canDelete]="canDelete()"
+      [isBusy]="isBusy()"
+      (deleted)="remove($event)"
+    />
+  }
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (page() > 1 || hasMore()) {
+    <nav class="actions" [attr.aria-label]="common.paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        {{ common.previousPage }}
+      </button>
+      <button class="button" type="button" [disabled]="!hasMore()" (click)="page.set(page() + 1)">
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

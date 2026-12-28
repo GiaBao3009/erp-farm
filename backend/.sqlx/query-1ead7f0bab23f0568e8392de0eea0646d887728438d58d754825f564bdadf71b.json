@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(ROUND(m.quantity * m.unit_price)), 0) AS \"amount!\",\n                  COUNT(*) AS \"count!\",\n                  COUNT(*) FILTER (WHERE m.unit_price IS NULL) AS \"unpriced_count!\"\n           FROM stock_movements m\n           WHERE m.kind = 'receipt' AND m.moved_on BETWEEN $1 AND $2\n             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "unpriced_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1ead7f0bab23f0568e8392de0eea0646d887728438d58d754825f564bdadf71b"
+}

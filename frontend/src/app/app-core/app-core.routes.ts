@@ -33,8 +33,13 @@ export const appCoreRoutes: Routes = [
   },
   {
     path: 'finance',
-    title: `${VI.finance.title} | ${VI.appName}`,
+    title: `${VI.nav.finance} | ${VI.appName}`,
     loadChildren: () => import('./finance/finance.routes').then((m) => m.financeRoutes),
+  },
+  {
+    path: 'pests',
+    title: `${VI.pests.title} | ${VI.appName}`,
+    loadChildren: () => import('./pests/pests.routes').then((m) => m.pestsRoutes),
   },
   {
     path: 'settings',

@@ -1,0 +1,42 @@
+use chrono::NaiveDate;
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::modules::{labor::work_orders::model::PaidTotal, warehouse::stock::model::BoughtTotal};
+
+/// Một khoản chi khác. Tiền là chuỗi để không sai số.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Expense {
+    pub id: Uuid,
+    pub spent_on: NaiveDate,
+    pub amount: Decimal,
+    /// Mua cái gì
+    pub note: String,
+    pub created_by_name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpenseInput {
+    pub request_id: Uuid,
+    pub spent_on: NaiveDate,
+    pub amount: Decimal,
+    pub note: String,
+}
+
+pub struct OtherTotal {
+    pub amount: Decimal,
+    pub count: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpenseSummary {
+    pub total: Decimal,
+    pub labor: PaidTotal,
+    pub supplies: BoughtTotal,
+    pub other_amount: Decimal,
+    pub other_count: i64,
+}

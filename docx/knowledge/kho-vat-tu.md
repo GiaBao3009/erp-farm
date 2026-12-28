@@ -52,6 +52,6 @@ Mỗi phiếu có `request_id`: mất sóng rồi bấm Lưu lại thì không g
 - Thuốc có thêm số ngày cách ly (`supplies.quarantine_days`) để nhật ký phun tự điền.
 - Phiếu do Nhật ký canh tác tự tạo thì hủy ở nhật ký, xem `nhat-ky-canh-tac.md`.
 - Vật tư đã nhập kho thì không đổi đơn vị và không xóa được, chỉ ẩn.
-- Tiền trong kho chưa nối với Chi phí.
+- Tiền mua của phiếu nhập tự vào Chi phí theo ngày nhập, xem `logic.md`.
 - Chưa có kiểm kê. Kho thực tế lệch với app thì ghi phiếu nhập hoặc xuất kèm ghi chú.
 - Màn hình Tổng quan lấy danh sách sắp hết qua `stock::service::list_low`, cần quyền xem Kho.

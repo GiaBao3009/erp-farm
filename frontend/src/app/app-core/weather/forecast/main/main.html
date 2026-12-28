@@ -1,7 +1,13 @@
-<!-- Tiêu đề màn hình -->
-<h1>
-  {{ text.title }}
-</h1>
+<!-- Tiêu đề, nút về Tổng quan vì màn hình này không có trong menu -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  <a class="button" routerLink="/overview">
+    <app-icon name="previous" />
+    {{ text.backToOverview }}
+  </a>
+</header>
 
 @if (errorMessage(); as message) {
   <!-- Không lấy được dự báo -->

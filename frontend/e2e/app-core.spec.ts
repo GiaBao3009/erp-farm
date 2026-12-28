@@ -6,10 +6,10 @@ import { horizontalOverflow, mockSession } from './session';
 const SCREENS = [
   { path: '/overview/dashboard/main', link: 'Tổng quan', heading: 'Tổng quan' },
   { path: '/farm/plots/get-list', link: 'Đồi canh tác', heading: 'Đồi canh tác' },
-  { path: '/weather/forecast/main', link: 'Thời tiết', heading: 'Thời tiết' },
   { path: '/warehouse/stock/get-list', link: 'Kho', heading: 'Kho' },
   { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
-  { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí và vật tư' },
+  { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí' },
+  { path: '/pests/diagnoses/get-list', link: 'AI Sâu bệnh', heading: 'AI Sâu bệnh' },
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
 ];
 
@@ -24,7 +24,7 @@ for (const screen of SCREENS) {
     await page.goto('/');
 
     // Bấm menu thì sang đúng màn hình
-    const link = page.getByRole('link', { name: screen.link, exact: true });
+    const link = page.getByRole('link', { name: screen.link, exact: true }).first();
     await link.click();
     await expect(page).toHaveURL(screen.path);
     await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
@@ -68,6 +68,11 @@ test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', asyn
 test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ page }) => {
   const paths = [
     ...SCREENS.map(({ path }) => path),
+    '/weather/forecast/main',
+    '/finance/expenses/process',
+    '/finance/labor-costs/get-list',
+    '/finance/capital/get-list',
+    '/finance/capital/process',
     '/farm/plots/process',
     '/farm/plots/hill',
     '/farm/farm-logs/get-list',

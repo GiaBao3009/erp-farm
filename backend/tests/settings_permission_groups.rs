@@ -116,10 +116,10 @@ async fn invalid_permissions_are_rejected(db: PgPool) {
         StatusCode::CONFLICT
     );
 
-    // Tất cả đều rollback, chỉ còn nhóm Quản trị
+    // Tất cả đều rollback, chỉ còn 2 nhóm có sẵn: Quản trị, Cổ đông góp vốn
     assert_eq!(
         app.get(GROUPS, &admin).await.body.as_array().unwrap().len(),
-        1
+        2
     );
 }
 
@@ -131,7 +131,7 @@ async fn group_manager_cannot_grant_more_than_they_have(db: PgPool) {
     let staff = staff.on("settings.permission-groups");
     let stronger = json!({
         "settings.permission-groups": rights(true, true, true, true),
-        "finance.expenses": rights(true, true, true, true),
+        "farm.plots": rights(true, true, true, true),
     });
     let other_id = app
         .create_group(&admin, "Tài chính", &[], stronger.clone())

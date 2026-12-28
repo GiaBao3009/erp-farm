@@ -211,3 +211,15 @@ test('điện thoại: nút chỉ đường không che nhãn đồi', async ({ p
     expect(isBelow || isLeft).toBe(true);
   }
 });
+
+test('bấm khối thời tiết thì mở trang Thời tiết, có nút về Tổng quan', async ({ page }) => {
+  await openDashboard(page);
+  // Bấm vào giữa khối, không cần trúng chữ
+  await page.locator('app-weather-card').scrollIntoViewIfNeeded();
+  const card = (await page.locator('app-weather-card').boundingBox())!;
+  await page.mouse.click(card.x + card.width / 2, card.y + 40);
+  await expect(page).toHaveURL('/weather/forecast/main');
+  await expect(page.getByRole('heading', { level: 1, name: 'Thời tiết' })).toBeVisible();
+  await page.getByRole('link', { name: 'Về Tổng quan' }).click();
+  await expect(page).toHaveURL('/overview/dashboard/main');
+});

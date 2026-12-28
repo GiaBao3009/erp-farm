@@ -49,4 +49,4 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 - Ô khối lượng không nhận `1.500` vì có thể là 1500 hoặc 1,5. Xem `shared/number-input.ts`.
 - Ai có quyền Sửa màn hình này đều bấm trả tiền được. Tách riêng khi làm phân quyền chi tiết.
 - Trả nhầm thì chưa có cách mở khóa trong app.
-- Chưa có chụp ảnh (chưa chốt nơi lưu) và chưa tự sang Chi phí (chưa có module đó).
+- Chưa có chụp ảnh (chưa chốt nơi lưu). Tiền đã trả tự vào Chi phí theo ngày trả, xem `logic.md`.

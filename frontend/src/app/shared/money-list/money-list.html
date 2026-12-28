@@ -1,0 +1,56 @@
+<!-- Danh sách các khoản, mới nhất đứng trước -->
+<ul class="card list">
+  @for (item of items(); track item.id) {
+    <!-- Một khoản: tên, ngày, số tiền -->
+    <li class="item">
+      <div class="item__info">
+        <strong>
+          {{ item.title }}
+        </strong>
+        <p class="hint">
+          {{ item.date | date: 'dd/MM/yyyy' }}
+          @if (item.detail) {
+            · {{ item.detail }}
+          }
+        </p>
+      </div>
+      <strong class="item__amount">
+        {{ item.amount | vnd }}
+      </strong>
+
+      <!-- Xóa khoản ghi sai, có hỏi lại -->
+      @if (canDelete()) {
+        <div
+          class="actions item__actions"
+          [class.item__actions--asking]="confirmingId() === item.id"
+        >
+          @if (confirmingId() === item.id) {
+            <p>
+              {{ text.question }}
+            </p>
+            <button class="button" type="button" (click)="confirmingId.set(undefined)">
+              {{ common.deleteNo }}
+            </button>
+            <button
+              class="button button--danger"
+              type="button"
+              [disabled]="isBusy()"
+              (click)="deleted.emit(item.id)"
+            >
+              {{ common.deleteYes }}
+            </button>
+          } @else {
+            <button
+              class="button"
+              type="button"
+              [attr.aria-label]="text.delete + ' ' + item.title"
+              (click)="confirmingId.set(item.id)"
+            >
+              {{ text.delete }}
+            </button>
+          }
+        </div>
+      }
+    </li>
+  }
+</ul>

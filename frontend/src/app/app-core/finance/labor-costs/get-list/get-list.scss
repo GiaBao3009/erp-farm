@@ -1,0 +1,79 @@
+.hint {
+  margin-bottom: 1rem;
+}
+
+.report {
+  display: table;
+  width: 100%;
+  padding: 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.75rem 1.25rem;
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+tbody tr {
+  border-top: 1px solid var(--color-border);
+}
+
+td .badge {
+  margin-left: 0.5rem;
+}
+
+// Điện thoại: mỗi thợ một khối
+@media (max-width: 47.99rem) {
+  .report,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    padding: 0.75rem 1.25rem;
+  }
+
+  tbody tr:first-child {
+    border-top: 0;
+  }
+
+  tbody th {
+    padding: 0 0 0.25rem;
+    font-size: 1.0625rem;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.125rem 0;
+
+    &::before {
+      content: attr(data-label);
+      color: var(--color-text-muted);
+    }
+  }
+}

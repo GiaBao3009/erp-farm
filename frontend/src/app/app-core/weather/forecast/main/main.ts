@@ -1,13 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
+import { Icon } from '~/shared/icon/icon';
 import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
 import { WeatherService } from '~/shared/weather/weather.service';
 
 @Component({
-  imports: [EmptyState, WeatherCard],
+  imports: [EmptyState, Icon, RouterLink, WeatherCard],
   selector: 'app-forecast-main',
   styleUrl: './main.scss',
   templateUrl: './main.html',

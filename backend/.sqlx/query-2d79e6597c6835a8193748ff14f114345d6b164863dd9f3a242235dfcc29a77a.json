@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM capital_entries WHERE id = $1\n           RETURNING request_id, kind AS \"kind: CapitalKind\", entered_on, amount, party, note",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: CapitalKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "entered_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "entered_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "party",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "party"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2d79e6597c6835a8193748ff14f114345d6b164863dd9f3a242235dfcc29a77a"
+}

@@ -163,3 +163,13 @@ pub struct IssueInput {
     #[serde(default)]
     pub note: String,
 }
+
+/// Tiền vật tư mua về kho trong một khoảng ngày.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoughtTotal {
+    pub amount: Decimal,
+    pub count: i64,
+    /// Phiếu nhập chưa ghi giá, nên số tiền đang thiếu
+    pub unpriced_count: i64,
+}

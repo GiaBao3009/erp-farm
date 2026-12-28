@@ -1,0 +1,53 @@
+<div class="period">
+  <!-- Xem theo ngày, tháng hay năm -->
+  @if (units().length > 1) {
+    <div class="segmented" role="group" [attr.aria-label]="text.label">
+      @for (item of units(); track item) {
+        <button
+          class="segmented__item"
+          type="button"
+          [attr.aria-pressed]="unit() === item"
+          (click)="choose(item)"
+        >
+          {{ text.units[item] }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Lùi, tên kỳ đang xem, tới -->
+  <div class="period__move">
+    <button
+      class="button button--icon"
+      type="button"
+      [attr.aria-label]="text.previous"
+      (click)="move(-1)"
+    >
+      <app-icon name="previous" />
+    </button>
+    @if (unit() === 'day') {
+      <input
+        #day
+        class="period__day"
+        type="date"
+        [attr.aria-label]="text.pickDay"
+        [max]="today"
+        [value]="date()"
+        (change)="pick(day.value)"
+      />
+    } @else {
+      <strong class="period__label" aria-live="polite">
+        {{ label() }}
+      </strong>
+    }
+    <button
+      class="button button--icon"
+      type="button"
+      [attr.aria-label]="text.next"
+      [disabled]="isLatest()"
+      (click)="move(1)"
+    >
+      <app-icon name="next" />
+    </button>
+  </div>
+</div>

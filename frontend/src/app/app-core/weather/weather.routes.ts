@@ -2,10 +2,8 @@ import { Routes } from '@angular/router';
 
 import { screenGuard } from '~/services/auth-guard';
 
-import { redirectToArea } from '../router';
-
 export const weatherRoutes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: redirectToArea('/weather') },
+  { path: '', pathMatch: 'full', redirectTo: 'forecast' },
   {
     path: 'forecast',
     data: { screenCode: 'weather.forecast' },

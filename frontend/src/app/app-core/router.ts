@@ -40,12 +40,6 @@ export const MENU: readonly MenuArea[] = [
     ],
   },
   {
-    icon: 'weather',
-    title: VI.nav.weather,
-    link: '/weather',
-    modules: [{ link: '/weather/forecast', screenCode: 'weather.forecast' }],
-  },
-  {
     icon: 'stock',
     title: VI.nav.warehouse,
     link: '/warehouse',
@@ -72,7 +66,22 @@ export const MENU: readonly MenuArea[] = [
     icon: 'finance',
     title: VI.nav.finance,
     link: '/finance',
-    modules: [{ link: '/finance/expenses', screenCode: 'finance.expenses' }],
+    modules: [
+      { link: '/finance/expenses', title: VI.expenses.title, screenCode: 'finance.expenses' },
+      {
+        link: '/finance/labor-costs',
+        title: VI.laborCosts.title,
+        screenCode: 'finance.labor-costs',
+      },
+      { link: '/finance/capital', title: VI.capital.title, screenCode: 'finance.capital' },
+    ],
+  },
+  // Thời tiết không nằm trong menu: bấm khối thời tiết ở Tổng quan để mở
+  {
+    icon: 'camera',
+    title: VI.nav.pests,
+    link: '/pests',
+    modules: [{ link: '/pests/diagnoses', screenCode: 'pests.diagnoses' }],
   },
 ];
 

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT photo FROM pest_diagnoses WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "photo",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "photo"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5e15b6eb7391e3446d66ce6c5400c0f320fa51f8a994da9c238cdde21a9b02f3"
+}

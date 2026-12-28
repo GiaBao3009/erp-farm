@@ -94,3 +94,31 @@ h1 {
     }
   }
 }
+
+.weather {
+  position: relative;
+}
+
+.weather__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  text-decoration: none;
+
+  app-icon {
+    --icon-size: 1.125rem;
+  }
+
+  // Vùng bấm phủ cả khối
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+  }
+
+  &:hover {
+    color: var(--color-link);
+  }
+}

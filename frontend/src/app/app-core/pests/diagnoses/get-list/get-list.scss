@@ -1,0 +1,139 @@
+// Chọn đồi và nút chụp: điện thoại xếp dọc, rộng hơn thì cùng một hàng
+.capture {
+  display: grid;
+  align-items: end;
+  gap: 0.75rem;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: minmax(0, 20rem) auto 1fr;
+  }
+}
+
+.capture__button {
+  position: relative;
+  justify-self: stretch;
+
+  // Ô chọn file trong suốt nằm phủ lên nút: bấm và dùng bàn phím đều được
+  &:focus-within {
+    outline: 3px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}
+
+.capture__file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+
+  &::file-selector-button {
+    cursor: pointer;
+  }
+}
+
+.draft {
+  display: grid;
+  gap: 1rem;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 32rem);
+  }
+}
+
+.draft__photo,
+.item__photo {
+  width: 100%;
+  max-height: 70vh;
+  border-radius: var(--radius-small);
+  background: var(--color-neutral-soft);
+  object-fit: contain;
+}
+
+.draft__form {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.ai-note {
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-small);
+  background: var(--color-left-soft);
+  color: var(--color-left-text);
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.history-head__period {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text-muted);
+
+  select {
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-small);
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+}
+
+.history {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.item {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+// Đang xem ảnh lớn thì chiếm cả hàng
+.item--open {
+  grid-column: 1 / -1;
+
+  @media (min-width: 48rem) {
+    max-width: 44rem;
+  }
+}
+
+.item__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item__thumbnail {
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  border-radius: var(--radius-small);
+  background: var(--color-neutral-soft);
+  object-fit: cover;
+}
+
+.item__text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,47 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.add }}
+</h1>
+
+<!-- Phiếu ghi chi phí khác -->
+<form class="card form" [formRoot]="expenseForm">
+  <!-- Mua cái gì -->
+  <label class="field">
+    {{ text.note }}
+    <textarea
+      rows="2"
+      [placeholder]="text.notePlaceholder"
+      [formField]="expenseForm.note"
+    ></textarea>
+    <app-field-error [field]="expenseForm.note" />
+  </label>
+
+  <!-- Số tiền, ngày chi -->
+  <div class="field-row">
+    <label class="field">
+      {{ text.amount }}
+      <input type="text" inputmode="numeric" autocomplete="off" [formField]="expenseForm.amount" />
+      <app-field-error [field]="expenseForm.amount" />
+    </label>
+    <label class="field">
+      {{ text.spentOn }}
+      <input type="date" [formField]="expenseForm.spentOn" />
+      <app-field-error [field]="expenseForm.spentOn" />
+    </label>
+  </div>
+
+  <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+  @if (serverError(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  }
+  <div class="actions">
+    <a class="button" routerLink="../get-list">
+      {{ common.back }}
+    </a>
+    <button class="button button--primary" type="submit" [disabled]="expenseForm().submitting()">
+      {{ common.save }}
+    </button>
+  </div>
+</form>

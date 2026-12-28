@@ -1,0 +1,26 @@
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.period__move {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.period__label {
+  min-width: 9rem;
+  text-align: center;
+}
+
+.period__day {
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-raised);
+  color: var(--color-text);
+}

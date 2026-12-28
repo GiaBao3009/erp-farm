@@ -11,6 +11,9 @@ export type ScreenCode =
   | 'labor.attendance'
   | 'labor.work-orders'
   | 'finance.expenses'
+  | 'finance.labor-costs'
+  | 'finance.capital'
+  | 'pests.diagnoses'
   | 'settings.users'
   | 'settings.permission-groups';
 

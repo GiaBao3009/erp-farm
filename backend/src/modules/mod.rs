@@ -1,6 +1,8 @@
 pub mod farm;
+pub mod finance;
 pub mod labor;
 pub mod overview;
+pub mod pests;
 pub mod settings;
 pub mod warehouse;
 pub mod weather;
@@ -13,8 +15,10 @@ use crate::state::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         .merge(farm::router())
+        .merge(finance::router())
         .merge(labor::router())
         .merge(overview::router())
+        .merge(pests::router())
         .merge(settings::router())
         .merge(warehouse::router())
         .merge(weather::router())

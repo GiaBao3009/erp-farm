@@ -1,0 +1,214 @@
+<!-- Tiêu đề, hướng dẫn ngắn -->
+<header class="page-header">
+  <div>
+    <h1>
+      {{ text.title }}
+    </h1>
+    <p class="hint">
+      {{ text.intro }}
+    </p>
+  </div>
+</header>
+
+<!-- Khối chụp ảnh -->
+@if (canCreate()) {
+  <form class="card" [formRoot]="photoForm">
+    <!-- Chọn đồi, nút chụp hoặc chọn ảnh có sẵn -->
+    <div class="capture">
+      <label class="field capture__plot">
+        {{ text.plot }}
+        <select [formField]="photoForm.plotId">
+          <option value="">
+            {{ text.noPlot }}
+          </option>
+          @for (plot of plots.value(); track plot.id) {
+            <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="button capture__button" [class.button--primary]="!draft()">
+        <app-icon name="camera" />
+        {{ isReading() ? text.reading : draft() ? text.retake : text.take }}
+        <input
+          #file
+          class="capture__file"
+          type="file"
+          accept="image/*"
+          [disabled]="isReading()"
+          (change)="readPhoto(file)"
+        />
+      </label>
+    </div>
+    <p class="hint">
+      {{ text.tip }}
+    </p>
+
+    <!-- Không đọc được ảnh vừa chọn -->
+    @if (photoError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+
+    <!-- Xem lại ảnh vừa chụp, ghi chú rồi lưu -->
+    @if (draft()) {
+      <div class="draft">
+        <img class="draft__photo" [src]="draftUrl()" [alt]="text.draftAlt" />
+        <div class="draft__form">
+          <label class="field">
+            {{ text.note }}
+            <textarea
+              rows="3"
+              [placeholder]="text.notePlaceholder"
+              [formField]="photoForm.note"
+            ></textarea>
+          </label>
+          @if (serverError(); as message) {
+            <p class="error" role="alert">
+              {{ message }}
+            </p>
+          }
+          <div class="actions">
+            <button class="button" type="button" (click)="discard()">
+              {{ text.discard }}
+            </button>
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="photoForm().submitting()"
+            >
+              {{ text.save }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Chưa nối dịch vụ AI -->
+    <p class="ai-note">
+      {{ text.aiOff }}
+    </p>
+  </form>
+}
+
+<!-- Tiêu đề lịch sử, lọc theo thời gian -->
+<div class="history-head">
+  <h2>
+    {{ text.history }}
+  </h2>
+  <label class="history-head__period">
+    {{ text.period }}
+    <select [formField]="daysField">
+      @for (period of text.periods; track period.days) {
+        <option [value]="period.days">
+          {{ period.label }}
+        </option>
+      }
+    </select>
+  </label>
+</div>
+
+<!-- Lỗi khi xóa -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được lịch sử -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (diagnoses.status() === 'loading') {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else if (items().length === 0 && page() === 1) {
+  <!-- Chưa có ảnh nào -->
+  <app-empty-state icon="camera" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+} @else {
+  <!-- Lịch sử, mới nhất đứng trước -->
+  <ul class="list history">
+    @for (item of items(); track item.id) {
+      <!-- Một lần chụp: ảnh nhỏ, nơi chụp, ngày. Bấm vào để xem ảnh lớn -->
+      <li class="card item" [class.item--open]="openId() === item.id">
+        <button
+          class="item__summary"
+          type="button"
+          [attr.aria-expanded]="openId() === item.id"
+          (click)="toggle(item.id)"
+        >
+          <img class="item__thumbnail" alt="" [src]="item.thumbnailUrl" />
+          <span class="item__text">
+            <strong>
+              {{ item.note || text.noNote }}
+            </strong>
+            <span class="hint">
+              {{ item.place }}
+            </span>
+            <span class="hint">
+              {{ item.createdAt | date: 'HH:mm dd/MM/yyyy' : timezone }}
+            </span>
+          </span>
+        </button>
+
+        <!-- Ảnh lớn, người chụp, nút xóa -->
+        @if (openId() === item.id) {
+          @if (openError(); as message) {
+            <p class="error" role="alert">
+              {{ message }}
+            </p>
+          } @else if (photoUrl(); as url) {
+            <img class="item__photo" [src]="url" [alt]="text.photoAlt" />
+          } @else {
+            <p>
+              {{ common.loading }}
+            </p>
+          }
+          <p class="hint">{{ text.by }}: {{ item.createdByName }}</p>
+          @if (canDelete()) {
+            @if (confirmingId() === item.id) {
+              <p>
+                {{ text.deleteConfirm }}
+              </p>
+              <div class="actions">
+                <button class="button" type="button" (click)="confirmingId.set(undefined)">
+                  {{ common.deleteNo }}
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="isBusy()"
+                  (click)="remove(item.id)"
+                >
+                  {{ common.deleteYes }}
+                </button>
+              </div>
+            } @else {
+              <button
+                class="button button--danger"
+                type="button"
+                (click)="confirmingId.set(item.id)"
+              >
+                {{ text.delete }}
+              </button>
+            }
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
+  @if (page() > 1 || hasMore()) {
+    <nav class="actions" [attr.aria-label]="common.paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        {{ common.previousPage }}
+      </button>
+      <button class="button" type="button" [disabled]="!hasMore()" (click)="page.set(page() + 1)">
+        {{ common.nextPage }}
+      </button>
+    </nav>
+  }
+}

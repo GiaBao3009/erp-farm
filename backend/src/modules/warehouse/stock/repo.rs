@@ -4,9 +4,10 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    DayCounts, Movement, MovementKind, MovementRecord, PlotOption, Supply, SupplyCategory,
-    SupplyInput, SupplyValue,
+    BoughtTotal, DayCounts, Movement, MovementKind, MovementRecord, PlotOption, Supply,
+    SupplyCategory, SupplyInput, SupplyValue,
 };
+use crate::shared::period::Period;
 
 pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
     sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS "today!""#)
@@ -329,5 +330,22 @@ pub async fn list_movements(
         offset
     )
     .fetch_all(db)
+    .await
+}
+
+/// Tiền mua = số lượng x giá của từng phiếu nhập, mỗi phiếu làm tròn tới 1 đồng. Bỏ phiếu đã hủy.
+pub async fn bought_total(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<BoughtTotal> {
+    sqlx::query_as!(
+        BoughtTotal,
+        r#"SELECT COALESCE(SUM(ROUND(m.quantity * m.unit_price)), 0) AS "amount!",
+                  COUNT(*) AS "count!",
+                  COUNT(*) FILTER (WHERE m.unit_price IS NULL) AS "unpriced_count!"
+           FROM stock_movements m
+           WHERE m.kind = 'receipt' AND m.moved_on BETWEEN $1 AND $2
+             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)"#,
+        period.from,
+        period.to
+    )
+    .fetch_one(db)
     .await
 }

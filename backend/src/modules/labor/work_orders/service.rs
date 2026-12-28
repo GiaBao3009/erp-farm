@@ -4,8 +4,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput, WorkOrder,
-        WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
+        Deduction, PaidTotal, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput,
+        WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus, WorkerReport,
     },
     repo,
 };
@@ -19,6 +19,7 @@ use crate::{
         audit::{self, AuditEntry},
         number::validate_positive,
         pagination::{Page, PageQuery},
+        period::Period,
     },
 };
 
@@ -39,6 +40,16 @@ pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<WorkOrderDetail, AppErro
         order: repo::find_by_id(db, id).await?.ok_or(AppError::NotFound)?,
         same_unpriced_workers: repo::list_same_unpriced_names(db, id).await?,
     })
+}
+
+/// Cho trang Chi phí.
+pub async fn paid_total(db: &PgPool, period: Period) -> Result<PaidTotal, AppError> {
+    Ok(repo::paid_total(db, period).await?)
+}
+
+/// Cho trang Nhân công trong menu Chi phí.
+pub async fn worker_reports(db: &PgPool, period: Period) -> Result<Vec<WorkerReport>, AppError> {
+    Ok(repo::list_worker_reports(db, period).await?)
 }
 
 /// Ghi việc cho một thợ, chạy trong transaction của module attendance. `task` phải qua

@@ -127,3 +127,27 @@ pub struct Pricing {
     pub unit_price: Option<Decimal>,
     pub amount: Decimal,
 }
+
+/// Tiền công đã trả trong một khoảng ngày.
+#[derive(Debug, Serialize)]
+pub struct PaidTotal {
+    pub amount: Decimal,
+    pub count: i64,
+}
+
+/// Một thợ trong báo cáo nhân công theo tháng.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkerReport {
+    pub worker_id: Uuid,
+    pub worker_name: String,
+    /// Số việc làm xong trong tháng, tiền khoán của những việc đó
+    pub done_count: i64,
+    pub done_amount: Decimal,
+    /// Thực trả trong tháng, kể cả trả cho việc của tháng trước
+    pub paid_amount: Decimal,
+    /// Cộng dồn tới hết tháng: việc đã xong mà chưa trả
+    pub unpaid_amount: Decimal,
+    /// Việc đã xong, chưa trả mà chưa ghi tiền khoán, nên số còn nợ đang thiếu
+    pub unpriced_count: i64,
+}

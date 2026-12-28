@@ -2,8 +2,10 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Deduction, Pricing, PricingMethod, TaskInput, WorkOrder, WorkOrderFilter, WorkOrderStatus,
+    Deduction, PaidTotal, Pricing, PricingMethod, TaskInput, WorkOrder, WorkOrderFilter,
+    WorkOrderStatus, WorkerReport,
 };
+use crate::shared::period::Period;
 
 pub async fn list(
     db: impl PgExecutor<'_>,
@@ -225,4 +227,59 @@ pub async fn delete(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {
         .execute(db)
         .await?;
     Ok(())
+}
+
+/// Thực trả = tiền khoán - tiền trừ, tính vào ngày trả theo giờ Việt Nam.
+pub async fn paid_total(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<PaidTotal> {
+    sqlx::query_as!(
+        PaidTotal,
+        r#"SELECT COALESCE(SUM(amount - deduction), 0) AS "amount!", COUNT(*) AS "count!"
+           FROM work_orders
+           WHERE paid_at >= $1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+             AND paid_at < ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'"#,
+        period.from,
+        period.to
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Mỗi thợ một dòng. Thợ không có việc xong, tiền trả hay tiền nợ thì không hiện.
+pub async fn list_worker_reports(
+    db: impl PgExecutor<'_>,
+    period: Period,
+) -> sqlx::Result<Vec<WorkerReport>> {
+    sqlx::query_as!(
+        WorkerReport,
+        r#"WITH bounds AS (
+               SELECT $1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS start_at,
+                      ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS end_at
+           ), flags AS (
+               SELECT o.worker_id, o.amount, o.deduction,
+                      o.done_at >= b.start_at AS is_done,
+                      o.paid_at IS NOT NULL AND o.paid_at >= b.start_at AND o.paid_at < b.end_at
+                          AS is_paid,
+                      o.paid_at IS NULL OR o.paid_at >= b.end_at AS is_unpaid
+               FROM work_orders o
+               CROSS JOIN bounds b
+               WHERE o.done_at < b.end_at
+           )
+           SELECT f.worker_id, k.name AS worker_name,
+                  COUNT(*) FILTER (WHERE f.is_done) AS "done_count!",
+                  COALESCE(SUM(f.amount) FILTER (WHERE f.is_done), 0) AS "done_amount!",
+                  COALESCE(SUM(f.amount - f.deduction) FILTER (WHERE f.is_paid), 0)
+                      AS "paid_amount!",
+                  COALESCE(SUM(f.amount) FILTER (WHERE f.is_unpaid), 0) AS "unpaid_amount!",
+                  COUNT(*) FILTER (WHERE f.is_unpaid AND f.amount IS NULL) AS "unpriced_count!"
+           FROM flags f
+           JOIN workers k ON k.id = f.worker_id
+           WHERE f.is_done OR f.is_paid OR f.is_unpaid
+           GROUP BY f.worker_id, k.name
+           ORDER BY lower(k.name), f.worker_id
+           LIMIT 2000"#,
+        period.from,
+        period.to
+    )
+    .fetch_all(db)
+    .await
 }

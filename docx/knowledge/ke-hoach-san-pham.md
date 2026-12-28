@@ -14,7 +14,7 @@ Hai vấn đề cốt lõi: (1) khó kiểm soát chi phí chăm sóc, gồm ti�
 |---|---|---|
 | Hy, chủ vườn | Xem tình hình, ghi chi phí, trả tiền khoán, xem mọi số tiền | |
 | Tổ trưởng | Nhập ai làm gì ở đâu, chấm giờ vào và về, báo xong việc, chụp ảnh | **Không thấy tiền** |
-| Người góp vốn | Xem phần vốn, chi phí, bảng cân đối | Chỉ xem |
+| Người góp vốn | Xem trang Tài chính (Hy chốt 28/12/2026) | Chỉ xem |
 | Nhân công | Không đăng nhập, tổ trưởng ghi thay | |
 
 Ba vai trò trên là 3 nhóm quyền, quản trị tự tạo và tick quyền trong app (Cài đặt → Nhóm quyền). Chỉ quản trị tạo tài khoản, không cho tự đăng ký.
@@ -25,7 +25,7 @@ Môi trường dùng: ngoài trời nắng nên chữ to, tương phản cao. S�
 
 ## 2. Tính năng
 
-App có 7 phần: Tổng quan, Đồi canh tác, Thời tiết, Kho, Chấm công và nhân sự, Chi phí và vật tư, Cài đặt.
+App có các phần: Tổng quan (bấm khối thời tiết để mở Thời tiết), Đồi canh tác, Kho, Chấm công, Chi phí, AI Sâu bệnh, Cài đặt. Luật đã chốt nằm ở `logic.md`, khác với file này thì theo `logic.md`.
 
 ### Giai đoạn 1
 
@@ -124,13 +124,15 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Đồi và lô (tên và diện tích đang là tạm, chờ Hy nhập)
 - [x] Chấm công: danh sách ngày, giờ vào và về, tiền khoán từng người
 - [x] Làm lại giao diện mọi màn hình theo mẫu Hy gửi (chờ Hy xem)
-- Phần tính tiền: **tạm dừng** (Hy chốt 27/12/2026), người khác làm sau theo cách tính Hy đưa. Màn hình Tiền khoán đã có thì giữ nguyên
+- Phần tính tiền: Hy cho làm lại ngày 28/12/2026, theo cách tính trong `logic.md`
 - [x] Kho vật tư: nhập, xuất, sổ kho, tiền hàng (chờ Hy xem)
 - [ ] Chụp ảnh khi xong việc (chờ chốt nơi lưu ảnh)
-- [ ] Ghi chi phí
+- [x] Chi phí theo ngày, tháng, năm; nhân công từng thợ theo tháng (chờ Hy xem)
 - [x] Nhật ký canh tác, tự trừ kho (chờ Hy xem)
 - [ ] Lịch việc theo lô
-- [ ] Vốn, hạn mức, bảng cân đối
+- [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hy chọn không làm bảng cân đối. Hạn mức: chưa làm
+- [x] AI Sâu bệnh: chụp ảnh, lịch sử (chờ Hy xem)
+- [ ] AI Sâu bệnh: nối dịch vụ AI (chờ Hy chọn)
 - [x] Tổng quan: bản đồ vườn, người và việc hôm nay, giao diện theo Mẫu 3 (chờ Hy xem)
 - [ ] Thời tiết: đã có hiện tại và 3 ngày tới. Còn gợi ý phun, tưới (chờ Hy cho ngưỡng gió, mưa)
 - [ ] Nhật ký chỉnh sửa trên giao diện, xuất Excel (việc ghi lại chỉnh sửa làm cùng từng bảng, ngay từ đầu)

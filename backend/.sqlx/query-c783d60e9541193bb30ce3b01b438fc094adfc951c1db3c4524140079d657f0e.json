@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind AS \"kind: CapitalKind\", SUM(amount) AS \"amount!\"\n           FROM capital_entries GROUP BY kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind: CapitalKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "c783d60e9541193bb30ce3b01b438fc094adfc951c1db3c4524140079d657f0e"
+}

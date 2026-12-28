@@ -9,14 +9,15 @@
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
 - Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
 - Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
-- **Không làm thêm phần tính tiền**, trừ tiền hàng trong kho Hy đã chốt cách tính ngày 28/12/2026. Hy sẽ giao người khác, làm theo cách tính Hy đưa. Màn hình Tiền khoán giữ nguyên chức năng.
+- Vừa thêm menu **AI Sâu bệnh** (chưa nối AI), menu **Chi phí** có 3 thẻ Chi phí, Nhân công, Tài chính. Thời tiết bỏ khỏi menu, mở từ Tổng quan. **Chờ Hy xem.**
+- Mọi luật Hy đã chốt gom ở `knowledge/logic.md`. Chưa rõ thì hỏi Hy, không tự ý làm.
 - Hy muốn làm xong các màn hình trước, phân quyền chi tiết để sau.
 
 ## Đã xong
 
 - AI workflow chuyển sang Angular 22 + Rust (Axum + SQLx) + PostgreSQL: rule, skill, script tạo module FE/BE.
 - Ghi kế hoạch sản phẩm vào `knowledge/ke-hoach-san-pham.md`, xóa skill `zalo-mini-app`.
-- Khung `frontend/`: 7 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass. Chi phí mới có trạng thái rỗng.
+- Khung `frontend/`: 7 mảng, chia theo module, URL trùng đường dẫn folder `app-core/<mang>/<module>/<man-hinh>/`, menu điện thoại và máy tính, PWA, proxy sang BE. Build, unit test, Playwright (desktop + mobile) pass.
 - Khung `backend/` + PostgreSQL 18 trong Docker (cổng 5433), API `/api/health`, khối "Kết nối máy chủ" ở màn Cài đặt. `sqlx-cli` đã cài.
 - Đăng nhập SĐT, đổi/đặt lại mật khẩu, module `settings/users`, `settings/permission-groups`, `x-screen-code`, nhật ký `audit_logs`. Xem `knowledge/dang-nhap-phan-quyen.md`.
 - `farm/plots`, `labor/attendance`, `labor/work-orders`, cả FE lẫn BE. Xem `knowledge/doi-va-lo.md`, `knowledge/danh-sach-ngay.md`, `knowledge/viec-khoan.md`.
@@ -27,7 +28,7 @@
 ## Việc tiếp theo
 
 1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
-2. Hỏi Hy làm gì tiếp: Ghi chi phí có tính tiền nên đang vướng ý "tính tiền để người khác làm". Lịch việc theo lô thì không vướng.
+2. Hỏi Hy chọn dịch vụ AI cho AI Sâu bệnh.
 3. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết

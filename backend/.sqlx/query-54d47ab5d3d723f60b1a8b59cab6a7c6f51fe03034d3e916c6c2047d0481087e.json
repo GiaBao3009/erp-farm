@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM capital_entries\n               WHERE request_id = $1 AND kind = $2 AND entered_on = $3 AND amount = $4\n                 AND party = $5 AND note = $6 AND created_by = $7\n           ) AS \"exists!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Date",
+        "Numeric",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "54d47ab5d3d723f60b1a8b59cab6a7c6f51fe03034d3e916c6c2047d0481087e"
+}
