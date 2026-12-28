@@ -60,6 +60,15 @@
           </p>
         </header>
 
+        <!-- Hôm nay ai đang làm gì ở đồi này -->
+        @if (today.hasValue()) {
+          <app-plots-hill-today [hill]="hill" [today]="today.value()" />
+        } @else if (today.error()) {
+          <p class="hint">
+            {{ text.todayError }}
+          </p>
+        }
+
         <!-- Các lô của đồi -->
         <ul class="list">
           @for (plot of hill.plots; track plot.id) {

@@ -5,7 +5,10 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    model::{DayInput, StaffDay, StaffInput, StaffMonth, StaffRow},
+    model::{
+        DayInput, DayStatus, PlotOption, StaffDay, StaffInput, StaffMonth, StaffRow, StaffToday,
+        WorkInput,
+    },
     repo,
 };
 use crate::{
@@ -53,6 +56,7 @@ pub async fn list(db: &PgPool, month: NaiveDate) -> Result<Vec<StaffMonth>, AppE
     let (start, next) = month_bounds(month)?;
     let rows = repo::list(db, start, next).await?;
     let days = repo::list_days(db, start, next).await?;
+    let works = repo::list_works(db, start, next).await?;
     Ok(rows
         .into_iter()
         .map(|row| StaffMonth {
@@ -62,6 +66,11 @@ pub async fn list(db: &PgPool, month: NaiveDate) -> Result<Vec<StaffMonth>, AppE
                 .map(|day| StaffDay {
                     date: day.work_date,
                     status: day.status,
+                    works: works
+                        .iter()
+                        .filter(|work| work.staff_id == row.id && work.work_date == day.work_date)
+                        .cloned()
+                        .collect(),
                 })
                 .collect(),
             id: row.id,
@@ -129,9 +138,54 @@ pub async fn mark_day(
         status: repo::find_day(&mut *tx, id, input.date).await?,
     };
     repo::save_day(&mut *tx, id, actor.id, input).await?;
+    if input.status == Some(DayStatus::Off) {
+        repo::delete_works_of_day(&mut *tx, id, input.date).await?;
+    }
     record(&mut tx, actor, "mark_day", id, Some(&before), &input).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Ghi thêm trong ngày ở lô nào, làm gì. Không đổi ngày công nên tháng đã trả lương vẫn ghi được.
+pub async fn add_work(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: WorkInput,
+) -> Result<(), AppError> {
+    let note = input.note.trim();
+    if note.chars().count() > 200 {
+        return Err(AppError::validation("Ghi chú tối đa 200 ký tự"));
+    }
+    let input = WorkInput {
+        note: note.into(),
+        ..input
+    };
+    let is_saved = repo::save_work(db, id, actor.id, &input)
+        .await
+        .map_err(|error| {
+            AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
+        })?;
+    if is_saved {
+        Ok(())
+    } else {
+        Err(AppError::validation(
+            "Chấm Cả ngày hoặc Nửa ngày trước rồi mới ghi được đồi và việc",
+        ))
+    }
+}
+
+pub async fn remove_work(db: &PgPool, id: Uuid, work_id: Uuid) -> Result<(), AppError> {
+    Ok(repo::delete_work(db, id, work_id).await?)
+}
+
+pub async fn list_plots(db: &PgPool) -> Result<Vec<PlotOption>, AppError> {
+    Ok(repo::list_plots(db).await?)
+}
+
+/// Hôm nay nhân sự ở lô nào, cho màn hình Đồi canh tác.
+pub async fn at_plots_today(db: &PgPool) -> Result<Vec<StaffToday>, AppError> {
+    Ok(repo::list_today(db).await?)
 }
 
 fn validate(input: StaffInput) -> Result<StaffInput, AppError> {

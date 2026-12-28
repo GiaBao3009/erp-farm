@@ -13,8 +13,11 @@ use super::{
     service,
 };
 use crate::{
-    auth::model::CurrentUser, error::AppError, modules::labor::work_orders::model::TaskInput,
-    shared::json::AppJson, state::AppState,
+    auth::model::CurrentUser,
+    error::AppError,
+    modules::labor::work_orders::model::{FinishQuestion, TaskInput},
+    shared::json::AppJson,
+    state::AppState,
 };
 
 pub async fn day(
@@ -63,13 +66,20 @@ pub async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
+pub async fn finish_question(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<FinishQuestion>, AppError> {
+    Ok(Json(service::finish_question(&state.db, id).await?))
+}
+
 pub async fn set_done(
     State(state): State<AppState>,
     Extension(actor): Extension<CurrentUser>,
     Path(id): Path<Uuid>,
     AppJson(input): AppJson<DoneInput>,
 ) -> Result<StatusCode, AppError> {
-    service::set_done(&state.db, &actor, id, input.is_done).await?;
+    service::set_done(&state.db, &actor, id, input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

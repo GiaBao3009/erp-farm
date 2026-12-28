@@ -5,6 +5,8 @@ import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { DAY_STATES, dayState } from '~/shared/day-state';
 import { EmptyState } from '~/shared/empty-state/empty-state';
+import { FinishQuestion, SuppliesUsed } from '~/shared/farm-work';
+import { FinishBox } from '~/shared/finish-box/finish-box';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { createRequestId } from '~/shared/request-id';
@@ -28,7 +30,7 @@ interface OpenTime {
 }
 
 @Component({
-  imports: [DayRow, DayStats, EmptyState, Icon, RouterLink, TimeForm],
+  imports: [DayRow, DayStats, EmptyState, FinishBox, Icon, RouterLink, TimeForm],
   providers: [AttendanceStore],
   selector: 'app-attendance-get-list',
   styleUrl: './get-list.scss',
@@ -79,6 +81,10 @@ export class GetList {
   protected readonly isBusy = signal(false);
   protected readonly actionError = signal<string | undefined>(undefined);
   protected readonly openTime = signal<OpenTime | undefined>(undefined);
+  // Người đang hỏi phân thuốc đã dùng trước khi báo xong
+  protected readonly finishing = signal<{ itemId: string; question: FinishQuestion } | undefined>(
+    undefined,
+  );
 
   protected setView(view: View): void {
     this.view.set(view);
@@ -91,7 +97,7 @@ export class GetList {
 
   protected goToDate(date: string): void {
     if (!date) return;
-    this.openTime.set(undefined);
+    this.closeForms();
     this.isConfirmingAll.set(false);
     this.store.date.set(date);
   }
@@ -103,26 +109,53 @@ export class GetList {
 
   protected openTimeForm(item: DayItem, entry: AttendanceEntry | undefined): void {
     this.actionError.set(undefined);
+    this.finishing.set(undefined);
     this.openTime.set({ itemId: item.id, newId: createRequestId(), entry });
   }
 
   protected saveTime(open: OpenTime, time: TimeInput): Promise<void> {
-    return this.run(() =>
-      open.entry
+    return this.run(async () => {
+      await (open.entry
         ? this.attendanceService.updateEntry(open.entry.id, time)
-        : this.attendanceService.addEntry(open.newId, open.itemId, time),
-    );
+        : this.attendanceService.addEntry(open.newId, open.itemId, time));
+      this.closeForms();
+      this.store.day.reload();
+    });
   }
 
   protected deleteTime(entry: AttendanceEntry | undefined): Promise<void> {
     return this.run(async () => {
       if (entry) await this.attendanceService.deleteEntry(entry.id);
+      this.closeForms();
+      this.store.day.reload();
     });
   }
 
   protected setDone(item: DayItem, isDone: boolean): Promise<void> {
+    this.closeForms();
+    return this.run(async () => {
+      // Người cuối của việc có phân thuốc thì phải nhập lượng đã dùng trước
+      const question = isDone ? await this.attendanceService.askFinish(item.id) : undefined;
+      if (question?.supplies) {
+        this.finishing.set({ itemId: item.id, question });
+        return;
+      }
+      await this.attendanceService.setDone(item.id, isDone);
+      this.store.day.reload();
+    });
+  }
+
+  protected finish(id: string, used: SuppliesUsed): Promise<void> {
+    return this.run(async () => {
+      await this.attendanceService.setDone(id, true, used);
+      this.closeForms();
+      this.store.day.reload();
+    });
+  }
+
+  private closeForms(): void {
     this.openTime.set(undefined);
-    return this.run(() => this.attendanceService.setDone(item.id, isDone));
+    this.finishing.set(undefined);
   }
 
   private async run(action: () => Promise<void>): Promise<void> {
@@ -131,12 +164,10 @@ export class GetList {
     this.isBusy.set(true);
     this.actionError.set(undefined);
     try {
-      // Bước 2: Lưu, xong thì đóng ô nhập giờ và tải lại danh sách
+      // Bước 2: Lưu
       await action();
-      this.openTime.set(undefined);
-      this.store.day.reload();
     } catch (error) {
-      // Bước 3: Lỗi thì giữ ô nhập giờ đang mở để sửa
+      // Bước 3: Lỗi thì giữ ô nhập đang mở để sửa
       this.actionError.set(apiErrorMessage(error));
     } finally {
       this.isBusy.set(false);

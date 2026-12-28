@@ -1,0 +1,23 @@
+.works {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.work {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.new-work {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.new-work__add {
+  justify-self: start;
+}

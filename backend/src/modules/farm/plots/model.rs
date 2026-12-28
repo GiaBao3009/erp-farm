@@ -2,6 +2,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::modules::labor::{attendance::model::DayItem, staff::model::StaffToday};
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Hill {
@@ -27,6 +29,15 @@ pub struct HillWithPlots {
     #[serde(flatten)]
     pub hill: Hill,
     pub plots: Vec<Plot>,
+}
+
+/// Hôm nay ai đang làm gì, FE xếp vào từng đồi theo `plotId`.
+#[derive(Debug, Serialize)]
+pub struct PlotsToday {
+    /// Thợ khoán
+    pub workers: Vec<DayItem>,
+    /// Quản lý vườn, kỹ thuật
+    pub staff: Vec<StaffToday>,
 }
 
 #[derive(Deserialize)]

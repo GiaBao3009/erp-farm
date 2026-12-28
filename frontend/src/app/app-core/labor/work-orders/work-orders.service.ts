@@ -2,6 +2,8 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { FinishQuestion } from '~/shared/farm-work';
+
 import {
   PricingInput,
   StatusInput,
@@ -33,6 +35,11 @@ export class WorkOrdersService {
 
   async setPricing(id: string, input: PricingInput): Promise<void> {
     await firstValueFrom(this.http.put(`${URL}/${id}/pricing`, input));
+  }
+
+  // Hỏi máy chủ có phải nhập phân thuốc đã dùng trước khi báo xong không
+  async askFinish(id: string): Promise<FinishQuestion> {
+    return firstValueFrom(this.http.get<FinishQuestion>(`${URL}/${id}/finish-question`));
   }
 
   async changeStatus(id: string, input: StatusInput): Promise<void> {

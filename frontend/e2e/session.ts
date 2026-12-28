@@ -54,6 +54,9 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   );
   // Danh sách rỗng mặc định, test nào cần dữ liệu thì khai báo lại sau hàm này
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/farm/plots/today', (route) =>
+    route.fulfill({ json: { workers: [], staff: [] } }),
+  );
   await page.route('**/api/farm/farm-logs?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
@@ -101,6 +104,7 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
       },
     }),
   );
+  await page.route('**/api/labor/staff/plots', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/staff?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/labor/salaries?*', (route) =>
     route.fulfill({ json: { total: '0', paid: '0', unpaid: '0', items: [] } }),

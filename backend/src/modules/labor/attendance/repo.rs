@@ -3,9 +3,11 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Assignment, Attendance, PlotOption, TimeInput, Worker, WorkerInput, WorkerOption,
+    Assignment, Attendance, PlotOption, RecentTask, TimeInput, Worker, WorkerInput, WorkerOption,
 };
-use crate::modules::labor::work_orders::model::WorkOrderStatus;
+use crate::modules::{
+    farm::farm_logs::model::FarmLogKind, labor::work_orders::model::WorkOrderStatus,
+};
 
 /// Người có mặt trong danh sách của một ngày:
 /// - việc còn trong hạn và chưa xong trước ngày đó: tự có mặt mỗi ngày
@@ -17,7 +19,8 @@ pub async fn list_assignments(
 ) -> sqlx::Result<Vec<Assignment>> {
     sqlx::query_as!(
         Assignment,
-        r#"SELECT o.id, w.name AS worker_name, o.task_name, o.plot_id, p.name AS plot_name,
+        r#"SELECT o.id, w.name AS worker_name, o.task_name,
+                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS plot_name,
                   h.name AS hill_name, o.start_date, o.end_date,
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
@@ -49,7 +52,8 @@ pub async fn find_assignment(
 ) -> sqlx::Result<Option<Assignment>> {
     sqlx::query_as!(
         Assignment,
-        r#"SELECT o.id, w.name AS worker_name, o.task_name, o.plot_id, p.name AS plot_name,
+        r#"SELECT o.id, w.name AS worker_name, o.task_name,
+                  o.task_kind AS "task_kind: FarmLogKind", o.plot_id, p.name AS plot_name,
                   h.name AS hill_name, o.start_date, o.end_date,
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
@@ -100,11 +104,15 @@ pub async fn list_plot_options(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Plot
 }
 
 /// Mỗi tên việc một lần, mới nhất trước.
-pub async fn list_recent_tasks(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<String>> {
-    sqlx::query_scalar!(
-        r#"SELECT task_name AS "task_name!"
+pub async fn list_recent_tasks(
+    db: impl PgExecutor<'_>,
+    limit: i64,
+) -> sqlx::Result<Vec<RecentTask>> {
+    sqlx::query_as!(
+        RecentTask,
+        r#"SELECT task_name AS "name!", task_kind AS "kind!: FarmLogKind"
            FROM (
-               SELECT DISTINCT ON (lower(task_name)) task_name, created_at, id
+               SELECT DISTINCT ON (lower(task_name)) task_name, task_kind, created_at, id
                FROM work_orders
                ORDER BY lower(task_name), created_at DESC, id DESC
            ) latest

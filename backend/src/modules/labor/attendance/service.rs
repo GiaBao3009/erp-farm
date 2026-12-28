@@ -8,7 +8,7 @@ use uuid::Uuid;
 use super::{
     model::{
         Assignment, Attendance, AttendanceOptions, CheckInInput, CheckOutInput, CreateInput,
-        DayItem, NewWorker, TimeInput, Worker, WorkerInput,
+        DayItem, DoneInput, NewWorker, TimeInput, Worker, WorkerInput,
     },
     repo::{self, NewAttendance},
 };
@@ -17,7 +17,7 @@ use crate::{
     error::AppError,
     modules::labor::work_orders::{
         self,
-        model::{StatusInput, TaskInput, WorkOrderStatus},
+        model::{FinishQuestion, StatusInput, TaskInput, WorkOrderStatus},
     },
     shared::audit::{self, AuditEntry},
 };
@@ -45,6 +45,11 @@ pub async fn day(db: &PgPool, date: NaiveDate) -> Result<Vec<DayItem>, AppError>
             }
         })
         .collect())
+}
+
+/// Danh sách của hôm nay, cho màn hình Đồi canh tác.
+pub async fn today(db: &PgPool) -> Result<Vec<DayItem>, AppError> {
+    day(db, vn_date(Utc::now())).await
 }
 
 pub async fn options(db: &PgPool) -> Result<AttendanceOptions, AppError> {
@@ -100,14 +105,18 @@ pub async fn remove(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), Ap
     work_orders::service::remove(db, actor, id).await
 }
 
+pub async fn finish_question(db: &PgPool, id: Uuid) -> Result<FinishQuestion, AppError> {
+    work_orders::service::finish_question(db, id).await
+}
+
 /// Tổ trưởng chỉ báo xong hoặc chưa xong. Thanh toán nằm ở màn hình tiền khoán.
 pub async fn set_done(
     db: &PgPool,
     actor: &CurrentUser,
     id: Uuid,
-    is_done: bool,
+    input: DoneInput,
 ) -> Result<(), AppError> {
-    let status = if is_done {
+    let status = if input.is_done {
         WorkOrderStatus::Done
     } else {
         WorkOrderStatus::InProgress
@@ -116,6 +125,7 @@ pub async fn set_done(
         status,
         deduction: None,
         deduction_reason: String::new(),
+        supplies_used: input.supplies_used,
     };
     work_orders::service::change_status(db, actor, id, input).await?;
     Ok(())

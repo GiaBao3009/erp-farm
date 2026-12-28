@@ -35,5 +35,7 @@ Mỗi lần ghi có `request_id`: mất sóng rồi bấm Lưu lại thì không
 - Người có quyền ghi nhật ký thì trừ được kho dù không có quyền vào menu Kho. API của nhật ký không trả tiền.
 - Chỉ Phun thuốc và Xử lý ra hoa có số ngày cách ly.
 - Ô chọn vật tư bỏ nhóm nông cụ, máy, vì dùng xong vẫn còn.
-- Danh sách loại việc nằm ở `chk_farm_logs_kind`, `FarmLogKind` (BE), `FARM_LOG_KINDS` (FE) và `VI.farmLogs.kinds`. Thêm loại mới thì sửa cả bốn chỗ.
+- Danh sách loại việc dùng chung với việc khoán và nhân sự. Thêm loại mới thì xem bảng "Muốn sửa thì sửa ở đâu" trong [logic.md](logic.md).
+- Dòng tự ghi từ việc khoán có `work_orders.farm_log_id` trỏ tới, ghi chú là tên việc, `workers` là tên thợ. `request_id` do máy chủ tạo.
+- Hủy dòng tự ghi ở Nhật ký thì hàng về kho, còn việc khoán vẫn là đã xong. Muốn app ghi lại thì mở lại việc rồi bấm Xong việc.
 - Chưa có lịch việc nhắc phun, tưới theo số ngày.

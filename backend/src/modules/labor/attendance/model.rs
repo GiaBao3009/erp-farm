@@ -2,7 +2,10 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::labor::work_orders::model::{TaskInput, WorkOrderStatus};
+use crate::modules::{
+    farm::farm_logs::model::{FarmLogKind, SuppliesUsed},
+    labor::work_orders::model::{TaskInput, WorkOrderStatus},
+};
 
 /// Thợ thuê, không đăng nhập.
 #[derive(Debug, Serialize)]
@@ -20,6 +23,7 @@ pub struct Assignment {
     pub id: Uuid,
     pub worker_name: String,
     pub task_name: String,
+    pub task_kind: FarmLogKind,
     pub plot_id: Uuid,
     pub plot_name: String,
     pub hill_name: String,
@@ -63,8 +67,14 @@ pub struct DayQuery {
 pub struct AttendanceOptions {
     pub workers: Vec<WorkerOption>,
     pub plots: Vec<PlotOption>,
-    /// Tên các việc ghi gần đây
-    pub tasks: Vec<String>,
+    /// Các việc ghi gần đây
+    pub tasks: Vec<RecentTask>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RecentTask {
+    pub name: String,
+    pub kind: FarmLogKind,
 }
 
 #[derive(Debug, Serialize)]
@@ -109,6 +119,8 @@ pub struct NewWorker {
 #[serde(rename_all = "camelCase")]
 pub struct DoneInput {
     pub is_done: bool,
+    /// Phân thuốc đã dùng, chỉ khi `FinishQuestion` có hỏi
+    pub supplies_used: Option<SuppliesUsed>,
 }
 
 #[derive(Deserialize)]

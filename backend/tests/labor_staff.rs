@@ -82,7 +82,7 @@ async fn days_are_counted_by_month(db: PgPool) {
     assert_eq!(list[0]["days"].as_array().unwrap().len(), 4);
     assert_eq!(
         list[0]["days"][1],
-        json!({ "date": "2026-11-02", "status": "half" })
+        json!({ "date": "2026-11-02", "status": "half", "works": [] })
     );
 
     // Ngày chưa tới, tên trùng, tên trống
@@ -237,4 +237,61 @@ async fn manager_marks_days_but_never_sees_salaries(db: PgPool) {
     let expenses = read(&app, summary, &manager.on("finance.expenses")).await;
     assert_eq!(expenses["salaries"], Value::Null);
     assert_eq!(number(&expenses["total"]), 0.0);
+}
+
+#[sqlx::test]
+async fn staff_can_be_at_several_plots_in_a_day(db: PgPool) {
+    let app = TestApp::new(db);
+    let admin = app.admin().await;
+    let caller = admin.on("labor.staff");
+    let id = add(&app, &caller, "Người A").await;
+    let today = (chrono::Utc::now() + chrono::TimeDelta::hours(7)).date_naive();
+    let today = today.to_string();
+    let plots = read(&app, &format!("{STAFF}/plots"), &caller).await;
+    let uri = format!("{STAFF}/{id}/works");
+    let work = |plot: usize, kind: &str, note: &str| json!({ "date": today, "plotId": plots[plot]["id"], "kind": kind, "note": note });
+
+    // Chưa chấm công, hoặc chấm Nghỉ thì chưa ghi được
+    let add_work = async |body| send(&app, Method::POST, &uri, &caller, body).await;
+    assert_eq!(
+        add_work(work(0, "other", "")).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    mark(&app, &caller, &id, &today, json!("full")).await;
+    // Bấm hai lần chỉ thành một dòng, giữ ghi chú sau
+    for (plot, kind, note) in [
+        (0, "other", ""),
+        (0, "other", " Sửa máy bơm "),
+        (1, "watering", ""),
+    ] {
+        assert_eq!(add_work(work(plot, kind, note)).await, StatusCode::CREATED);
+    }
+
+    // Màn hình Đồi canh tác thấy hôm nay ai ở đâu
+    let farm = admin.on("farm.plots");
+    let board = read(&app, "/api/farm/plots/today", &farm).await;
+    let staff = board["staff"].as_array().unwrap();
+    assert_eq!(staff.len(), 2);
+    assert_eq!(staff[0]["name"], "Người A");
+    assert_eq!(staff[0]["plotId"], plots[0]["id"]);
+    assert_eq!(staff[0]["note"], "Sửa máy bơm");
+
+    // Bỏ một dòng, rồi chấm lại Nghỉ thì bỏ hết. Ngày công không đổi vì ghi đồi
+    let list = read(&app, &format!("{STAFF}?month={today}"), &caller).await;
+    assert_eq!(number(&list[0]["workedDays"]), 1.0);
+    let work_id = list[0]["days"][0]["works"][0]["id"].as_str().unwrap();
+    let removed = send(
+        &app,
+        Method::DELETE,
+        &format!("{uri}/{work_id}"),
+        &caller,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(removed, StatusCode::NO_CONTENT);
+    let board = read(&app, "/api/farm/plots/today", &farm).await;
+    assert_eq!(board["staff"].as_array().unwrap().len(), 1);
+    mark(&app, &caller, &id, &today, json!("off")).await;
+    let board = read(&app, "/api/farm/plots/today", &farm).await;
+    assert_eq!(board["staff"], json!([]));
 }

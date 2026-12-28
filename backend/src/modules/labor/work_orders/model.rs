@@ -3,6 +3,11 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::modules::{
+    farm::farm_logs::model::{FarmLogKind, SuppliesUsed},
+    warehouse::stock::model::Supply,
+};
+
 /// Cách tính tiền khoán.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +41,7 @@ pub struct WorkOrder {
     pub worker_id: Uuid,
     pub worker_name: String,
     pub task_name: String,
+    pub task_kind: FarmLogKind,
     pub plot_id: Uuid,
     pub plot_name: String,
     pub hill_name: String,
@@ -73,6 +79,7 @@ pub struct WorkOrderDetail {
 #[serde(rename_all = "camelCase")]
 pub struct TaskInput {
     pub task_name: String,
+    pub task_kind: FarmLogKind,
     pub plot_id: Uuid,
     pub start_date: NaiveDate,
     pub end_date: NaiveDate,
@@ -103,6 +110,27 @@ pub struct StatusInput {
     pub deduction: Option<Decimal>,
     #[serde(default)]
     pub deduction_reason: String,
+    /// Phân thuốc đã dùng, chỉ khi báo xong và `FinishQuestion` có hỏi
+    pub supplies_used: Option<SuppliesUsed>,
+}
+
+/// Trước khi báo xong: có phải nhập phân thuốc đã dùng không. Không có tiền.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FinishQuestion {
+    pub kind: FarmLogKind,
+    /// Vật tư để chọn. Trống là không phải hỏi, báo xong được luôn
+    pub supplies: Option<Vec<Supply>>,
+}
+
+/// Một người trong nhóm làm chung một việc.
+pub struct GroupMember {
+    pub id: Uuid,
+    pub status: WorkOrderStatus,
+    /// Ngày xong theo giờ Việt Nam
+    pub done_on: Option<NaiveDate>,
+    /// Dòng nhật ký đã ghi và chưa hủy
+    pub farm_log_id: Option<Uuid>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

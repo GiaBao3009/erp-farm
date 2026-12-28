@@ -104,6 +104,10 @@
                 {{ text.noSuppliesUsed }}
               </p>
             }
+            <!-- Những người làm việc khoán này -->
+            @if (log.workers.length > 0) {
+              <p>{{ text.workers }}: {{ log.workers.join(', ') }}</p>
+            }
             <p class="hint">{{ text.by }}: {{ log.createdByName }}</p>
 
             <!-- Hủy dòng ghi sai, có hỏi lại -->

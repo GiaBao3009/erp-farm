@@ -223,6 +223,7 @@ impl Labor {
         json!({
             "workers": workers,
             "taskName": " Cắt cỏ ",
+            "taskKind": "mowing",
             "plotId": self.plot_id,
             "startDate": start,
             "endDate": end,

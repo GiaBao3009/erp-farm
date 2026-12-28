@@ -1,9 +1,10 @@
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
     model::{
-        FarmLog, FarmLogFilter, FarmLogInput, FarmLogOptions, FarmLogRow, SavedLog, UsedSupply,
+        FarmLog, FarmLogFilter, FarmLogInput, FarmLogKind, FarmLogOptions, FarmLogRow,
+        FinishedWork, SavedLog, UsedSupply,
     },
     repo,
 };
@@ -56,6 +57,7 @@ async fn with_supplies(db: &PgPool, rows: Vec<FarmLogRow>) -> Result<Vec<FarmLog
             quarantine_until: row.quarantine_until,
             is_quarantined: row.is_quarantined,
             note: row.note,
+            workers: row.workers,
             created_by_name: row.created_by_name,
             is_cancelled: row.is_cancelled,
         })
@@ -80,7 +82,7 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: FarmLogInput) -> Re
     }
 
     // Bước 2: Ghi nhật ký. Trùng request_id thì đối chiếu với dòng đã ghi
-    let inserted = repo::insert(&mut *tx, request_id, actor.id, &log)
+    let inserted = repo::insert(&mut *tx, Some(request_id), actor.id, &log)
         .await
         .map_err(|error| {
             AppError::on_foreign_key(error, AppError::validation("Lô không còn tồn tại"))
@@ -104,18 +106,52 @@ pub async fn create(db: &PgPool, actor: &CurrentUser, input: FarmLogInput) -> Re
     Ok(())
 }
 
+/// Ghi nhật ký cho việc khoán đã xong, chạy trong transaction của module work_orders.
+pub async fn create_for_work(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    work: FinishedWork,
+) -> Result<Uuid, AppError> {
+    // Bước 1: Validate
+    let log = SavedLog {
+        kind: work.kind,
+        plot_id: work.plot_id,
+        done_on: work.done_on,
+        quarantine_days: validate_quarantine(work.kind, work.used.quarantine_days)?,
+        note: work.task_name,
+    };
+    let uses = validate_uses(work.used.supplies)?;
+
+    // Bước 2: Ghi nhật ký và xuất kho
+    let id = repo::insert(&mut *connection, None, actor.id, &log)
+        .await?
+        .ok_or_else(|| AppError::Conflict("Mã gửi đã được dùng".into()))?;
+    let place = (log.plot_id, log.done_on);
+    stock::service::issue_for_farm_log(connection, actor, id, place, &uses).await?;
+    Ok(id)
+}
+
 /// Hủy dòng ghi sai: giữ lại trên nhật ký, trả hàng về kho.
 pub async fn cancel(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
-    let is_cancelled_now = repo::cancel(&mut *tx, id, actor.id)
+    cancel_in(&mut tx, actor, id).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Như trên, chạy trong transaction có sẵn khi mở lại việc khoán.
+pub async fn cancel_in(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    id: Uuid,
+) -> Result<(), AppError> {
+    let is_cancelled_now = repo::cancel(&mut *connection, id, actor.id)
         .await?
         .ok_or(AppError::NotFound)?;
     if !is_cancelled_now {
         return Err(AppError::Conflict("Nhật ký này đã hủy rồi".into()));
     }
-    stock::service::reverse_for_farm_log(&mut tx, actor, id).await?;
-    tx.commit().await?;
-    Ok(())
+    stock::service::reverse_for_farm_log(connection, actor, id).await
 }
 
 fn validate(input: FarmLogInput) -> Result<(SavedLog, Vec<SupplyUse>), AppError> {
@@ -123,24 +159,28 @@ fn validate(input: FarmLogInput) -> Result<(SavedLog, Vec<SupplyUse>), AppError>
     if note.chars().count() > 500 {
         return Err(AppError::validation("Ghi chú tối đa 500 ký tự"));
     }
-    if let Some(days) = input.quarantine_days {
-        if !input.kind.has_quarantine() {
+    Ok((
+        SavedLog {
+            kind: input.kind,
+            plot_id: input.plot_id,
+            done_on: input.done_on,
+            quarantine_days: validate_quarantine(input.kind, input.quarantine_days)?,
+            note: note.into(),
+        },
+        validate_uses(input.supplies)?,
+    ))
+}
+
+fn validate_quarantine(kind: FarmLogKind, days: Option<i32>) -> Result<Option<i32>, AppError> {
+    if let Some(days) = days {
+        if !kind.has_quarantine() {
             return Err(AppError::validation(
                 "Chỉ phun thuốc và xử lý ra hoa mới có ngày cách ly",
             ));
         }
         stock::service::validate_quarantine_days(days)?;
     }
-    Ok((
-        SavedLog {
-            kind: input.kind,
-            plot_id: input.plot_id,
-            done_on: input.done_on,
-            quarantine_days: input.quarantine_days,
-            note: note.into(),
-        },
-        validate_uses(input.supplies)?,
-    ))
+    Ok(days)
 }
 
 /// Xếp theo vật tư để hai người ghi cùng lúc khóa kho theo cùng thứ tự.

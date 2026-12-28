@@ -1,0 +1,31 @@
+<form class="finish-box" [formRoot]="finishForm">
+  <!-- Câu hỏi -->
+  <p>
+    <strong>
+      {{ text.finishTitle }}
+    </strong>
+  </p>
+
+  <!-- Vật tư đã dùng, số ngày cách ly -->
+  <app-supplies-used
+    [field]="finishForm"
+    [supplies]="supplies()"
+    [hasQuarantine]="hasQuarantine()"
+    [hint]="text.finishHint"
+  />
+
+  <!-- Lỗi từ máy chủ, ví dụ trong kho không đủ -->
+  @if (error(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  }
+  <div class="actions">
+    <button class="button" type="button" (click)="closed.emit()">
+      {{ text.finishCancel }}
+    </button>
+    <button class="button button--primary" type="submit" [disabled]="isBusy()">
+      {{ text.finishSave }}
+    </button>
+  </div>
+</form>

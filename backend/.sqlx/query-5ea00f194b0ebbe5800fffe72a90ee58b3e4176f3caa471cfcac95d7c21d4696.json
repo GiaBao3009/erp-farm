@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO work_orders\n             (request_id, created_by, worker_id, task_name, plot_id, start_date, end_date, note)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
+  "query": "INSERT INTO work_orders\n             (request_id, created_by, worker_id, task_name, task_kind, plot_id, start_date,\n              end_date, note)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -21,6 +21,7 @@
         "Uuid",
         "Uuid",
         "Text",
+        "Text",
         "Uuid",
         "Date",
         "Date",
@@ -31,5 +32,5 @@
       false
     ]
   },
-  "hash": "5144554cc22219f93d06186d63726e655865f8802935e841901ab41718a5e97e"
+  "hash": "5ea00f194b0ebbe5800fffe72a90ee58b3e4176f3caa471cfcac95d7c21d4696"
 }

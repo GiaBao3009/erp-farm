@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Hill, HillInput, PlotInput } from './plots.type';
+import { Hill, HillInput, PlotInput, PlotsToday } from './plots.type';
 
 const URL = '/api/farm/plots';
 
@@ -13,6 +13,11 @@ export class PlotsService {
   // Đồi kèm các lô của nó. Gọi trong lúc khởi tạo component
   getHills() {
     return httpResource<Hill[]>(() => URL, { defaultValue: [] });
+  }
+
+  // Hôm nay ai đang làm gì ở từng lô
+  getToday() {
+    return httpResource<PlotsToday>(() => `${URL}/today`);
   }
 
   async savePlot(id: string | undefined, input: PlotInput): Promise<void> {

@@ -95,7 +95,7 @@ async fn plot_with_data_can_only_be_hidden(db: PgPool) {
             "requestId": "0b7f3c1e-58f5-4d0c-9a51-0f7f0d3f1a01",
             "workerName": "Tuấn",
         }],
-        "taskName": "Cắt cỏ", "plotId": plot_id,
+        "taskName": "Cắt cỏ", "taskKind": "mowing", "plotId": plot_id,
         "startDate": "2026-12-14", "endDate": "2026-12-14",
     });
     let labor = admin.on("labor.attendance");

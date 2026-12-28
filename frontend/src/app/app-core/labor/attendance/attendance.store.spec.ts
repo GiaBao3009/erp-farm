@@ -18,6 +18,7 @@ const ITEM: DayItem = {
   id: 'work-1',
   workerName: 'Tuấn',
   taskName: 'Cắt cỏ',
+  taskKind: 'mowing',
   plotId: 'plot-1',
   plotName: 'Lô 1',
   hillName: 'Đồi 1',

@@ -125,8 +125,8 @@
   </div>
 }
 
-<!-- Lỗi khi đổi trạng thái. Đang mở ô nhập giờ thì lỗi hiện ở đó -->
-@if (!openTime() && actionError(); as message) {
+<!-- Lỗi khi đổi trạng thái. Đang mở ô nhập thì lỗi hiện ở đó -->
+@if (!openTime() && !finishing() && actionError(); as message) {
   <p class="notice" role="alert">
     {{ message }}
   </p>
@@ -207,6 +207,19 @@
                     (doneChanged)="setDone(item, $event)"
                     (timeOpened)="openTimeForm(item, $event)"
                   />
+
+                  <!-- Hỏi phân thuốc đã dùng trước khi báo xong -->
+                  @if (finishing(); as open) {
+                    @if (open.itemId === item.id) {
+                      <app-finish-box
+                        [question]="open.question"
+                        [isBusy]="isBusy()"
+                        [error]="actionError()"
+                        (finished)="finish(item.id, $event)"
+                        (closed)="finishing.set(undefined)"
+                      />
+                    }
+                  }
 
                   <!-- Ô nhập giờ của người này -->
                   @if (openTime(); as open) {

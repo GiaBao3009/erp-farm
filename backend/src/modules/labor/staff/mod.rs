@@ -5,7 +5,7 @@ pub mod service;
 
 use axum::{
     Router,
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
 };
 
 use crate::{
@@ -39,5 +39,18 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/labor/staff/{id}/days",
             guard(put(handler::mark_day), Update, SCREENS),
+        )
+        // Trong ngày ở lô nào, làm gì. Là một phần của chấm công nên dùng quyền Sửa
+        .route(
+            "/api/labor/staff/plots",
+            guard(get(handler::list_plots), View, SCREENS),
+        )
+        .route(
+            "/api/labor/staff/{id}/works",
+            guard(post(handler::add_work), Update, SCREENS),
+        )
+        .route(
+            "/api/labor/staff/{id}/works/{work_id}",
+            guard(delete(handler::remove_work), Update, SCREENS),
         )
 }

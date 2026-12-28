@@ -5,13 +5,14 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { DeleteBox } from '~/shared/delete-box/delete-box';
+import { FARM_LOG_KINDS } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
 import { submission } from '~/shared/submission';
 import { vnToday } from '~/shared/vn-time';
 
 import { AttendanceService } from '../attendance.service';
-import { Assignment, CreateInput } from '../attendance.type';
+import { Assignment, AttendanceOptions, CreateInput } from '../attendance.type';
 import { addByName, WorkerPicker } from '../module/worker-picker/worker-picker';
 
 const LIST_URL = '/labor/attendance/get-list';
@@ -34,6 +35,8 @@ export class Process {
 
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
+  protected readonly kinds = FARM_LOG_KINDS;
+  protected readonly kindNames = VI.farmLogs.kinds;
   protected readonly options = this.attendanceService.getOptions();
   protected readonly assignment = this.attendanceService.getAssignment(this.id);
   protected readonly saved = computed(() =>
@@ -69,6 +72,7 @@ export class Process {
           : { kind: 'workers', message: VI.attendance.workerRequired },
       );
       required(path.taskName, { message: VI.common.required });
+      required(path.taskKind, { message: VI.common.required });
       required(path.plotId, { message: VI.common.required });
       required(path.startDate, { message: VI.common.required });
       required(path.endDate, { message: VI.common.required });
@@ -85,6 +89,11 @@ export class Process {
     () => !!this.id() && !this.isPaid() && this.auth.can('labor.attendance', 'delete'),
   );
   protected readonly deleteError = signal<string | undefined>(undefined);
+
+  protected useRecent(task: AttendanceOptions['tasks'][number]): void {
+    this.taskForm.taskName().value.set(task.name);
+    this.taskForm.taskKind().value.set(task.kind);
+  }
 
   protected async deleteAssignment(): Promise<void> {
     const id = this.id();
@@ -120,6 +129,7 @@ function toForm(saved: Assignment | undefined, plotId: string): CreateInput {
   return {
     workers: [],
     taskName: saved?.taskName ?? '',
+    taskKind: saved?.taskKind ?? '',
     plotId: saved?.plotId ?? plotId,
     startDate: saved?.startDate ?? today,
     endDate: saved?.endDate ?? today,

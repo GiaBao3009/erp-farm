@@ -1,3 +1,5 @@
+import { FarmLogKind } from '~/shared/farm-work';
+
 export type AssignmentStatus = 'in_progress' | 'done' | 'paid';
 
 // Việc của một người. Không có tiền vì tổ trưởng xem được
@@ -5,6 +7,7 @@ export interface Assignment {
   id: string;
   workerName: string;
   taskName: string;
+  taskKind: FarmLogKind;
   plotId: string;
   plotName: string;
   hillName: string;
@@ -36,6 +39,8 @@ export interface DayItem extends Assignment {
 
 export interface TaskInput {
   taskName: string;
+  // Trống khi form chưa chọn
+  taskKind: FarmLogKind | '';
   plotId: string;
   startDate: string;
   endDate: string;
@@ -81,7 +86,8 @@ export interface PlotOption {
 export interface AttendanceOptions {
   workers: WorkerOption[];
   plots: PlotOption[];
-  tasks: string[];
+  // Việc gần đây, bấm vào thì điền cả tên và loại
+  tasks: { name: string; kind: FarmLogKind }[];
 }
 
 // Lượt chấm nằm chờ gửi trên máy

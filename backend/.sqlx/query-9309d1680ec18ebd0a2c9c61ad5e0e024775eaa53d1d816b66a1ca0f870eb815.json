@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.id, w.name AS worker_name, o.task_name, o.plot_id, p.name AS plot_name,\n                  h.name AS hill_name, o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           JOIN plots p ON p.id = o.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE ($1 BETWEEN o.start_date AND o.end_date\n                   AND (o.done_at IS NULL\n                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))\n              OR (o.status = 'in_progress' AND o.end_date < $1\n                   AND $1 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)\n              OR EXISTS (\n                   SELECT 1 FROM attendances a WHERE a.work_order_id = o.id AND a.work_date = $1\n              )\n           ORDER BY lower(o.task_name), h.name, p.name, lower(w.name), o.id\n           LIMIT 1000",
+  "query": "SELECT o.id, w.name AS worker_name, o.task_name,\n                  o.task_kind AS \"task_kind: FarmLogKind\", o.plot_id, p.name AS plot_name,\n                  h.name AS hill_name, o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           JOIN plots p ON p.id = o.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE ($1 BETWEEN o.start_date AND o.end_date\n                   AND (o.done_at IS NULL\n                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))\n              OR (o.status = 'in_progress' AND o.end_date < $1\n                   AND $1 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)\n              OR EXISTS (\n                   SELECT 1 FROM attendances a WHERE a.work_order_id = o.id AND a.work_date = $1\n              )\n           ORDER BY lower(o.task_name), h.name, p.name, lower(w.name), o.id\n           LIMIT 1000",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "task_kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "plot_id",
         "type_info": "Uuid",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "plot_name",
         "type_info": "Text",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "hill_name",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "start_date",
         "type_info": "Date",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "end_date",
         "type_info": "Date",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "status: WorkOrderStatus",
         "type_info": "Text",
         "origin": {
@@ -103,13 +114,13 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "is_late!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "note",
         "type_info": "Text",
         "origin": {
@@ -135,9 +146,10 @@
       false,
       false,
       false,
+      false,
       null,
       false
     ]
   },
-  "hash": "f20ecee528e9986fc6ba9a43e7f47928dc498d46b667002f335c6c32bca0560c"
+  "hash": "9309d1680ec18ebd0a2c9c61ad5e0e024775eaa53d1d816b66a1ca0f870eb815"
 }

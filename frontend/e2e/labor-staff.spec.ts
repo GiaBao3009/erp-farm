@@ -12,9 +12,9 @@ const PERSON = {
   offDays: 1,
   isLocked: false,
   days: [
-    { date: '2026-12-01', status: 'full' },
-    { date: '2026-12-02', status: 'half' },
-    { date: '2026-12-03', status: 'off' },
+    { date: '2026-12-01', status: 'full', works: [] as object[] },
+    { date: '2026-12-02', status: 'half', works: [] as object[] },
+    { date: '2026-12-03', status: 'off', works: [] as object[] },
   ],
 };
 const DAILY = {
@@ -65,6 +65,52 @@ test('Nhân sự: chấm hôm nay, chấm bù ngày khác, bấm lại là bỏ 
   const previous = page.waitForRequest(/labor\/staff\?month=2026-11-01/);
   await page.getByRole('button', { name: 'Kỳ trước' }).click();
   await previous;
+});
+
+test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) => {
+  await mockSession(page);
+  const today = { date: '2026-12-28', status: 'full', works: [] as object[] };
+  await page.route('**/api/labor/staff?*', (route) =>
+    route.fulfill({ json: [{ ...PERSON, days: [...PERSON.days, today] }] }),
+  );
+  await page.route('**/api/labor/staff/plots', (route) =>
+    route.fulfill({ json: [{ id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1' }] }),
+  );
+  let sent: object | undefined;
+  await page.route('**/api/labor/staff/staff-1/works', (route) => {
+    sent = route.request().postDataJSON() as object;
+    today.works = [
+      { id: 'w1', plotName: 'Lô 1', hillName: 'Đồi 1', kind: 'other', note: 'Sửa máy bơm' },
+    ];
+    return route.fulfill({ status: 201 });
+  });
+  await page.route('**/api/labor/staff/staff-1/works/w1', (route) => {
+    today.works = [];
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/labor/staff/get-list');
+
+  const works = page.getByRole('region', { name: 'Ở đồi nào, làm gì Người A' });
+  await works.getByRole('combobox', { name: /^Đồi/ }).selectOption('plot-1');
+  await works.getByRole('combobox', { name: /^Việc/ }).selectOption('other');
+  await works.getByLabel('Ghi chú').fill('Sửa máy bơm');
+  await works.getByRole('button', { name: 'Thêm đồi' }).click();
+  await expect(works.getByText('Đồi 1, Lô 1: Việc khác')).toBeVisible();
+  expect(sent).toEqual({
+    date: '2026-12-28',
+    plotId: 'plot-1',
+    kind: 'other',
+    note: 'Sửa máy bơm',
+  });
+  await expect(works.getByLabel('Ghi chú')).toHaveValue('');
+  await expectAccessible(page);
+
+  await works.getByRole('button', { name: 'Bỏ Đồi 1, Lô 1' }).click();
+  await expect(works.getByRole('listitem')).toHaveCount(0);
+
+  // Ngày nghỉ thì không hỏi ở đồi nào
+  await page.getByRole('button', { name: 'Ngày 3: Nghỉ' }).click();
+  await expect(works).toHaveCount(0);
 });
 
 test('Nhân sự: tháng đã trả lương thì khóa', async ({ page }) => {

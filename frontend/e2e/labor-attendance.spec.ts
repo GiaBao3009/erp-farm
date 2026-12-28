@@ -16,6 +16,7 @@ const ITEM = {
   id: 'work-1',
   workerName: 'Tuấn',
   taskName: 'Cắt cỏ',
+  taskKind: 'mowing',
   plotId: 'plot-1',
   plotName: 'Lô 1',
   hillName: 'Đồi 1',
@@ -31,6 +32,7 @@ const LATE = {
   id: 'work-2',
   workerName: 'An',
   taskName: 'Bón phân',
+  taskKind: 'fertilizing',
   startDate: '2026-12-10',
   endDate: '2026-12-12',
   isLate: true,
@@ -45,7 +47,7 @@ const OPTIONS = {
     { id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1', isActive: true },
     { id: 'plot-2', name: 'Lô cũ', hillName: 'Đồi 2', isActive: false },
   ],
-  tasks: ['Cắt cỏ'],
+  tasks: [{ name: 'Cắt cỏ', kind: 'mowing' }],
 };
 
 // BE giả giữ giờ vào, giờ về để thử cả luồng trong ngày
@@ -101,6 +103,8 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
   await page.getByLabel('Tên thợ').fill('Dũng');
 
   await page.getByRole('button', { name: 'Cắt cỏ', exact: true }).click();
+  // Bấm việc gần đây thì có sẵn cả loại việc
+  await expect(page.getByRole('radio', { name: 'Cắt cỏ' })).toBeChecked();
   await page.getByRole('combobox').selectOption('plot-1');
   await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-15');
   await page.getByLabel('Đến ngày').fill('2026-12-17');
@@ -124,6 +128,7 @@ test('thêm nhiều người cùng một việc, mỗi người một dòng', as
       { requestId, workerId: null, workerName: 'Dũng' },
     ],
     taskName: 'Cắt cỏ',
+    taskKind: 'mowing',
     plotId: 'plot-1',
     startDate: '2026-12-15',
     endDate: '2026-12-17',
@@ -320,4 +325,60 @@ test('sửa tên thợ gõ sai', async ({ page }) => {
   const saving = page.waitForRequest(`${API}/workers/worker-1`);
   await page.getByRole('button', { name: 'Lưu' }).click();
   expect((await saving).postDataJSON()).toEqual({ name: 'Tuấn', isActive: true });
+});
+
+test('xong việc: cắt cỏ báo xong luôn, bón phân phải nhập lượng đã dùng', async ({ page }) => {
+  await mockDay(page);
+  await page.route(`${API}/work-1/finish-question`, (route) =>
+    route.fulfill({ json: { kind: 'mowing', supplies: null } }),
+  );
+  const supply = { category: 'fertilizer', unit: 'kg', quarantineDays: null };
+  await page.route(`${API}/work-2/finish-question`, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'fertilizing',
+        supplies: [{ ...supply, id: 'npk', name: 'Phân NPK', quantity: '100.000' }],
+      },
+    }),
+  );
+  const sent: object[] = [];
+  let isShort = true;
+  await page.route(`${API}/*/done`, (route) => {
+    sent.push(route.request().postDataJSON() as object);
+    const isRejected = isShort && sent.length === 2;
+    isShort = !isRejected && isShort;
+    return isRejected
+      ? route.fulfill({ status: 422, json: { message: 'Phân NPK: trong kho chỉ còn 100 kg' } })
+      : route.fulfill({ status: 204 });
+  });
+  await page.goto('/labor/attendance/get-list');
+
+  const tuan = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
+  await tuan.getByRole('button', { name: 'Xong việc' }).click();
+  await expect.poll(() => sent).toEqual([{ isDone: true }]);
+
+  const an = page.getByRole('listitem').filter({ hasText: /\bAn\b/ });
+  await an.getByRole('button', { name: 'Xong việc' }).click();
+  await expect(an.getByText('Đã dùng bao nhiêu phân thuốc?')).toBeVisible();
+  // Phân thì không hỏi ngày cách ly
+  await expect(an.getByLabel('Số ngày cách ly')).toHaveCount(0);
+  const save = an.getByRole('button', { name: 'Lưu, xong việc' });
+  await save.click();
+  await expect(an.getByText('Không được để trống').first()).toBeVisible();
+  expect(sent).toHaveLength(1);
+  await an.getByLabel('Tên vật tư').selectOption('npk');
+  await an.getByLabel('Số lượng (kg)').fill('120');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  // Kho không đủ thì báo ngay tại ô nhập, sửa rồi lưu lại
+  await save.click();
+  await expect(an.getByRole('alert')).toContainText('trong kho chỉ còn 100 kg');
+  await an.getByLabel('Số lượng (kg)').fill('12,5');
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(sent[2]).toEqual({
+    isDone: true,
+    suppliesUsed: { quarantineDays: null, supplies: [{ supplyId: 'npk', quantity: '12.5' }] },
+  });
 });

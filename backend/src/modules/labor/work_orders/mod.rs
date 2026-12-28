@@ -40,4 +40,8 @@ pub fn router() -> Router<AppState> {
             "/api/labor/work-orders/{id}/status",
             guard(put(handler::change_status), Update, SCREENS),
         )
+        .route(
+            "/api/labor/work-orders/{id}/finish-question",
+            guard(get(handler::finish_question), Update, SCREENS),
+        )
 }

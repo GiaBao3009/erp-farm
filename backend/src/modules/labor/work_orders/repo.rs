@@ -2,10 +2,10 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Deduction, PaidTotal, Pricing, PricingMethod, TaskInput, WorkOrder, WorkOrderFilter,
-    WorkOrderStatus, WorkerReport,
+    Deduction, GroupMember, PaidTotal, Pricing, PricingMethod, TaskInput, WorkOrder,
+    WorkOrderFilter, WorkOrderStatus, WorkerReport,
 };
-use crate::shared::period::Period;
+use crate::{modules::farm::farm_logs::model::FarmLogKind, shared::period::Period};
 
 pub async fn list(
     db: impl PgExecutor<'_>,
@@ -15,7 +15,8 @@ pub async fn list(
 ) -> sqlx::Result<Vec<WorkOrder>> {
     sqlx::query_as!(
         WorkOrder,
-        r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name, w.plot_id,
+        r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name,
+                  w.task_kind AS "task_kind: FarmLogKind", w.plot_id,
                   p.name AS plot_name, h.name AS hill_name, w.start_date, w.end_date,
                   w.pricing_method AS "pricing_method: PricingMethod",
                   w.quantity, w.unit, w.unit_price, w.amount,
@@ -42,7 +43,8 @@ pub async fn list(
 pub async fn find_by_id(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<WorkOrder>> {
     sqlx::query_as!(
         WorkOrder,
-        r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name, w.plot_id,
+        r#"SELECT w.id, w.worker_id, k.name AS worker_name, w.task_name,
+                  w.task_kind AS "task_kind: FarmLogKind", w.plot_id,
                   p.name AS plot_name, h.name AS hill_name, w.start_date, w.end_date,
                   w.pricing_method AS "pricing_method: PricingMethod",
                   w.quantity, w.unit, w.unit_price, w.amount,
@@ -102,6 +104,45 @@ pub async fn lock_same_unpriced(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Resu
     .await
 }
 
+/// Những người làm chung một việc, kể cả người này: cùng loại, cùng tên việc, cùng lô, cùng ngày
+/// bắt đầu. Không xét ngày kết thúc vì có thể dời hạn cho riêng một người.
+/// Khóa theo cùng thứ tự để hai người cuối bấm xong cùng lúc vẫn ghi đúng một dòng nhật ký.
+pub async fn lock_group(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Vec<GroupMember>> {
+    sqlx::query_as!(
+        GroupMember,
+        r#"SELECT w.id, w.status AS "status: WorkOrderStatus",
+                  (w.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS done_on,
+                  l.id AS "farm_log_id?"
+           FROM work_orders this
+           JOIN work_orders w ON w.task_kind = this.task_kind
+               AND lower(w.task_name) = lower(this.task_name)
+               AND w.plot_id = this.plot_id
+               AND w.start_date = this.start_date
+           LEFT JOIN farm_logs l ON l.id = w.farm_log_id AND l.cancelled_at IS NULL
+           WHERE this.id = $1
+           ORDER BY w.id
+           FOR UPDATE OF w"#,
+        id
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn set_farm_log(
+    db: impl PgExecutor<'_>,
+    ids: &[Uuid],
+    farm_log_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE work_orders SET farm_log_id = $2, updated_at = now() WHERE id = ANY($1)",
+        ids,
+        farm_log_id
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// Khóa dòng để không ai sửa hay thanh toán cùng lúc.
 pub async fn lock_status(
     db: impl PgExecutor<'_>,
@@ -125,14 +166,16 @@ pub async fn insert(
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "INSERT INTO work_orders
-             (request_id, created_by, worker_id, task_name, plot_id, start_date, end_date, note)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             (request_id, created_by, worker_id, task_name, task_kind, plot_id, start_date,
+              end_date, note)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (request_id) DO NOTHING
          RETURNING id",
         request_id,
         created_by,
         worker_id,
         task.task_name,
+        task.task_kind as FarmLogKind,
         task.plot_id,
         task.start_date,
         task.end_date,
@@ -159,11 +202,12 @@ pub async fn find_id_by_request(
 pub async fn update_task(db: impl PgExecutor<'_>, id: Uuid, task: &TaskInput) -> sqlx::Result<()> {
     sqlx::query!(
         "UPDATE work_orders
-         SET task_name = $2, plot_id = $3, start_date = $4, end_date = $5, note = $6,
-             updated_at = now()
+         SET task_name = $2, task_kind = $3, plot_id = $4, start_date = $5, end_date = $6,
+             note = $7, updated_at = now()
          WHERE id = $1",
         id,
         task.task_name,
+        task.task_kind as FarmLogKind,
         task.plot_id,
         task.start_date,
         task.end_date,

@@ -24,7 +24,15 @@ pub async fn list(
                   l.done_on, l.done_on + l.quarantine_days AS quarantine_until,
                   COALESCE(l.cancelled_at IS NULL AND l.done_on + l.quarantine_days > $1, FALSE)
                       AS "is_quarantined!",
-                  l.note, u.full_name AS created_by_name,
+                  l.note,
+                  ARRAY(
+                      SELECT k.name
+                      FROM work_orders o
+                      JOIN workers k ON k.id = o.worker_id
+                      WHERE o.farm_log_id = l.id
+                      ORDER BY lower(k.name), k.id
+                  ) AS "workers!",
+                  u.full_name AS created_by_name,
                   l.cancelled_at IS NOT NULL AS "is_cancelled!"
            FROM farm_logs l
            JOIN plots p ON p.id = l.plot_id
@@ -74,17 +82,17 @@ pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>
     .await
 }
 
-/// Trả về `None` khi `request_id` đã được ghi trước đó.
+/// Trả về `None` khi `request_id` đã được ghi trước đó. `request_id` trống thì tự tạo mã.
 pub async fn insert(
     db: impl PgExecutor<'_>,
-    request_id: Uuid,
+    request_id: Option<Uuid>,
     created_by: Uuid,
     log: &SavedLog,
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "INSERT INTO farm_logs
              (request_id, created_by, kind, plot_id, done_on, quarantine_days, note)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         VALUES (COALESCE($1, uuidv7()), $2, $3, $4, $5, $6, $7)
          ON CONFLICT (request_id) DO NOTHING
          RETURNING id",
         request_id,

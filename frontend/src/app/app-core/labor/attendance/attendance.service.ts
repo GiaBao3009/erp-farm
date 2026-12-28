@@ -2,6 +2,8 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { FinishQuestion, SuppliesUsed } from '~/shared/farm-work';
+
 import {
   Assignment,
   AttendanceEntry,
@@ -53,8 +55,13 @@ export class AttendanceService {
     await firstValueFrom(this.http.delete(`${URL}/${id}`));
   }
 
-  async setDone(id: string, isDone: boolean): Promise<void> {
-    await firstValueFrom(this.http.put(`${URL}/${id}/done`, { isDone }));
+  // Hỏi máy chủ có phải nhập phân thuốc đã dùng trước khi báo xong không
+  async askFinish(id: string): Promise<FinishQuestion> {
+    return firstValueFrom(this.http.get<FinishQuestion>(`${URL}/${id}/finish-question`));
+  }
+
+  async setDone(id: string, isDone: boolean, suppliesUsed?: SuppliesUsed): Promise<void> {
+    await firstValueFrom(this.http.put(`${URL}/${id}/done`, { isDone, suppliesUsed }));
   }
 
   // Gửi một lượt chấm đang chờ, trả về các lượt BE đã lưu

@@ -6,13 +6,17 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput},
+    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput, PlotsToday},
     service,
 };
 use crate::{auth::model::CurrentUser, error::AppError, shared::json::AppJson, state::AppState};
 
 pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<HillWithPlots>>, AppError> {
     Ok(Json(service::list(&state.db).await?))
+}
+
+pub async fn today(State(state): State<AppState>) -> Result<Json<PlotsToday>, AppError> {
+    Ok(Json(service::today(&state.db).await?))
 }
 
 pub async fn create_hill(

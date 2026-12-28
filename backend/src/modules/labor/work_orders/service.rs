@@ -4,8 +4,9 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, LaborReport, PaidTotal, Pricing, PricingInput, PricingMethod, StatusInput,
-        TaskInput, WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
+        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, Pricing, PricingInput,
+        PricingMethod, StatusInput, TaskInput, WorkOrder, WorkOrderDetail, WorkOrderFilter,
+        WorkOrderStatus,
     },
     repo,
 };
@@ -15,6 +16,13 @@ use crate::{
         screen::{Action, LABOR_WORK_ORDERS},
     },
     error::AppError,
+    modules::{
+        farm::farm_logs::{
+            self,
+            model::{FinishedWork, SuppliesUsed},
+        },
+        warehouse::stock,
+    },
     shared::{
         audit::{self, AuditEntry},
         number::validate_positive,
@@ -24,6 +32,10 @@ use crate::{
 };
 
 const AREA_UNIT: &str = "ha";
+const LOGGED: &str = "Việc này đã ghi vào Nhật ký canh tác. \
+                      Bấm \"Chưa xong, làm tiếp\" trước rồi mới sửa hoặc xóa";
+const LAST_ONE: &str = "Những người khác cùng việc này đã xong. Bấm Xong việc cho người này để nhập \
+                        phân thuốc đã dùng, hoặc mở lại việc của một người khác trước";
 
 pub async fn list(
     db: &PgPool,
@@ -96,7 +108,15 @@ pub async fn update_task(
     // Bước 2: Đã thanh toán thì khóa. Đã trễ hạn thì chỉ người quản lý tiền khoán được dời ngày,
     // nếu không tổ trưởng dời hạn là giám đốc không thấy việc bị trễ nữa
     let mut tx = db.begin().await?;
+    let group = repo::lock_group(&mut *tx, id).await?;
     let before = lock_unpaid(&mut tx, id).await?;
+    let is_same_job = task.task_kind == before.task_kind
+        && task.task_name == before.task_name
+        && task.plot_id == before.plot_id
+        && task.start_date == before.start_date;
+    if !is_same_job && is_logged(&group, id) {
+        return Err(AppError::Conflict(LOGGED.into()));
+    }
     let is_date_changed = task.start_date != before.start_date || task.end_date != before.end_date;
     let can_move_late = actor
         .permissions
@@ -113,6 +133,11 @@ pub async fn update_task(
         .map_err(write_error)?;
     let after = load(&mut tx, id).await?;
     record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+
+    // Bước 4: Người này sang việc khác, những người còn lại có thể đã xong hết
+    if !is_same_job {
+        log_without(&mut tx, actor, group, &before).await?;
+    }
     tx.commit().await?;
     Ok(())
 }
@@ -152,6 +177,28 @@ pub async fn set_pricing(
     Ok(())
 }
 
+/// Hỏi trước khi báo xong. Chỉ hỏi người cuối cùng của việc có dùng phân thuốc.
+pub async fn finish_question(db: &PgPool, id: Uuid) -> Result<FinishQuestion, AppError> {
+    let mut tx = db.begin().await?;
+    let order = load(&mut tx, id).await?;
+    let group = repo::lock_group(&mut *tx, id).await?;
+    let is_last = group
+        .iter()
+        .all(|member| member.id == id || member.status != WorkOrderStatus::InProgress);
+    let is_logged = group.iter().any(|member| member.farm_log_id.is_some());
+    let needs_supplies = is_last && !is_logged && order.task_kind.needs_supplies();
+    Ok(FinishQuestion {
+        kind: order.task_kind,
+        supplies: if needs_supplies {
+            Some(stock::service::list_active(db).await?)
+        } else {
+            None
+        },
+    })
+}
+
+/// Xong hết thì tự ghi nhật ký canh tác, mở lại thì hủy dòng nhật ký đó.
+///
 /// Chưa xong ⇄ đã xong → đã thanh toán. Thanh toán rồi thì khóa, không quay lại được.
 pub async fn change_status(
     db: &PgPool,
@@ -161,6 +208,7 @@ pub async fn change_status(
 ) -> Result<WorkOrder, AppError> {
     // Bước 1: Khóa dòng, kiểm tra được phép chuyển
     let mut tx = db.begin().await?;
+    let group = repo::lock_group(&mut *tx, id).await?;
     let before = lock_unpaid(&mut tx, id).await?;
     if before.status == input.status {
         return Ok(before);
@@ -183,19 +231,38 @@ pub async fn change_status(
     repo::update_status(&mut *tx, id, input.status, &deduction).await?;
     let after = load(&mut tx, id).await?;
     record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+
+    // Bước 3: Nhật ký canh tác
+    match after.status {
+        WorkOrderStatus::Done => {
+            let group = repo::lock_group(&mut *tx, id).await?;
+            log_finished(&mut tx, actor, &group, &after, input.supplies_used).await?;
+        }
+        WorkOrderStatus::InProgress => {
+            if let Some(log_id) = group.iter().find_map(|member| member.farm_log_id) {
+                farm_logs::service::cancel_in(&mut tx, actor, log_id).await?;
+            }
+        }
+        WorkOrderStatus::Paid => {}
+    }
     tx.commit().await?;
     Ok(after)
 }
 
 pub async fn remove(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
+    let group = repo::lock_group(&mut *tx, id).await?;
     let before = lock_unpaid(&mut tx, id).await?;
+    if is_logged(&group, id) {
+        return Err(AppError::Conflict(LOGGED.into()));
+    }
     repo::delete(&mut *tx, id).await.map_err(|error| {
         let message = "Người này đã được điểm danh cho việc này nên không xóa được. \
                        Xóa các lượt điểm danh trước";
         AppError::on_foreign_key(error, AppError::Conflict(message.into()))
     })?;
     record(&mut tx, actor, "delete", Some(&before), None).await?;
+    log_without(&mut tx, actor, group, &before).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -215,6 +282,82 @@ pub fn validate_task(input: TaskInput) -> Result<TaskInput, AppError> {
         note: note.into(),
         ..input
     })
+}
+
+fn is_logged(group: &[GroupMember], id: Uuid) -> bool {
+    group
+        .iter()
+        .any(|member| member.id == id && member.farm_log_id.is_some())
+}
+
+/// Mọi người trong nhóm đã xong thì ghi một dòng nhật ký chung. Đã có dòng rồi (thêm người sau)
+/// thì chỉ gắn thêm người vào. Ngày làm là ngày người cuối xong.
+async fn log_finished(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    group: &[GroupMember],
+    order: &WorkOrder,
+    used: Option<SuppliesUsed>,
+) -> Result<(), AppError> {
+    // Bước 1: Còn người chưa xong thì chờ
+    let Some(done_on) = group.iter().filter_map(|member| member.done_on).max() else {
+        return Ok(());
+    };
+    if group
+        .iter()
+        .any(|member| member.status == WorkOrderStatus::InProgress)
+    {
+        return Ok(());
+    }
+
+    // Bước 2: Dùng lại dòng đã có, hoặc ghi dòng mới và trừ kho
+    let log_id = if let Some(log_id) = group.iter().find_map(|member| member.farm_log_id) {
+        log_id
+    } else {
+        let used = match used {
+            Some(used) => used,
+            None if order.task_kind.needs_supplies() => {
+                return Err(AppError::Conflict("Chưa nhập phân thuốc đã dùng".into()));
+            }
+            None => SuppliesUsed {
+                supplies: Vec::new(),
+                quarantine_days: None,
+            },
+        };
+        let work = FinishedWork {
+            kind: order.task_kind,
+            plot_id: order.plot_id,
+            done_on,
+            task_name: order.task_name.clone(),
+            used,
+        };
+        farm_logs::service::create_for_work(connection, actor, work).await?
+    };
+
+    // Bước 3: Gắn mọi người vào dòng nhật ký
+    let ids: Vec<Uuid> = group.iter().map(|member| member.id).collect();
+    repo::set_farm_log(connection, &ids, log_id).await?;
+    Ok(())
+}
+
+/// `left` vừa bị xóa hoặc chuyển sang việc khác khi chưa xong: nếu mọi người còn lại đã xong
+/// thì ghi nhật ký cho họ.
+async fn log_without(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    mut group: Vec<GroupMember>,
+    left: &WorkOrder,
+) -> Result<(), AppError> {
+    if left.status != WorkOrderStatus::InProgress {
+        return Ok(());
+    }
+    group.retain(|member| member.id != left.id);
+    log_finished(connection, actor, &group, left, None)
+        .await
+        .map_err(|error| match error {
+            AppError::Conflict(_) => AppError::Conflict(LAST_ONE.into()),
+            other => other,
+        })
 }
 
 async fn load(connection: &mut PgConnection, id: Uuid) -> Result<WorkOrder, AppError> {
@@ -250,6 +393,7 @@ async fn find_already_saved(
     let saved = load(connection, id).await?;
     let is_same = saved.worker_id == worker_id
         && saved.task_name == task.task_name
+        && saved.task_kind == task.task_kind
         && saved.plot_id == task.plot_id
         && saved.start_date == task.start_date
         && saved.end_date == task.end_date

@@ -1,0 +1,81 @@
+<section class="works" [attr.aria-label]="text.works + ' ' + personName()">
+  <p>
+    <strong>
+      {{ text.works }}
+    </strong>
+  </p>
+
+  @if (day().works.length > 0) {
+    <!-- Các đồi đã ghi trong ngày -->
+    <ul class="list">
+      @for (work of day().works; track work.id) {
+        <li class="work">
+          <span>
+            {{ work.hillName }}, {{ work.plotName }}: {{ kindNames[work.kind] }}
+            @if (work.note; as note) {
+              <span class="hint"> ({{ note }}) </span>
+            }
+          </span>
+          @if (canUpdate()) {
+            <button
+              class="button"
+              type="button"
+              [disabled]="isBusy()"
+              [attr.aria-label]="text.removeWork + ' ' + work.hillName + ', ' + work.plotName"
+              (click)="removed.emit(work.id)"
+            >
+              {{ text.removeWork }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (canUpdate()) {
+    <!-- Thêm một đồi -->
+    <form class="new-work" [formRoot]="workForm">
+      <div class="field-row">
+        <label class="field">
+          {{ text.plot }}
+          <select [formField]="workForm.plotId">
+            <option value="">
+              {{ text.choosePlot }}
+            </option>
+            @for (plot of plots(); track plot.id) {
+              <option [value]="plot.id">{{ plot.hillName }}, {{ plot.name }}</option>
+            }
+          </select>
+          <app-field-error [field]="workForm.plotId" />
+        </label>
+        <label class="field">
+          {{ text.kind }}
+          <select [formField]="workForm.kind">
+            <option value="">
+              {{ text.chooseKind }}
+            </option>
+            @for (kind of kinds; track kind) {
+              <option [value]="kind">
+                {{ kindNames[kind] }}
+              </option>
+            }
+          </select>
+          <app-field-error [field]="workForm.kind" />
+        </label>
+      </div>
+      <label class="field">
+        {{ text.workNote }}
+        <input
+          type="text"
+          autocomplete="off"
+          [placeholder]="text.workNoteExample"
+          [formField]="workForm.note"
+        />
+        <app-field-error [field]="workForm.note" />
+      </label>
+      <button class="button new-work__add" type="submit" [disabled]="isBusy()">
+        {{ text.addWork }}
+      </button>
+    </form>
+  }
+</section>

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM staff_day_works w USING staff_days d\n         WHERE d.id = w.staff_day_id AND d.staff_id = $1 AND d.work_date = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "272ed6d55c283b9b46227720d860f5b3d4f242387480e01125dc4a128bffbdaa"
+}

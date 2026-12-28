@@ -4,12 +4,13 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput},
+    model::{Hill, HillInput, HillWithPlots, Plot, PlotInput, PlotsToday},
     repo,
 };
 use crate::{
     auth::model::CurrentUser,
     error::AppError,
+    modules::labor::{attendance, staff},
     shared::{
         audit::{self, AuditEntry},
         number::validate_positive,
@@ -32,6 +33,13 @@ pub async fn list(db: &PgPool) -> Result<Vec<HillWithPlots>, AppError> {
             }
         })
         .collect())
+}
+
+pub async fn today(db: &PgPool) -> Result<PlotsToday, AppError> {
+    Ok(PlotsToday {
+        workers: attendance::service::today(db).await?,
+        staff: staff::service::at_plots_today(db).await?,
+    })
 }
 
 pub async fn create_hill(

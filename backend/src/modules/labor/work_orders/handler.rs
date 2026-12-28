@@ -6,7 +6,9 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{PricingInput, StatusInput, WorkOrder, WorkOrderDetail, WorkOrderFilter},
+    model::{
+        FinishQuestion, PricingInput, StatusInput, WorkOrder, WorkOrderDetail, WorkOrderFilter,
+    },
     service,
 };
 use crate::{
@@ -42,6 +44,13 @@ pub async fn set_pricing(
 ) -> Result<StatusCode, AppError> {
     service::set_pricing(&state.db, &actor, id, input).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn finish_question(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<FinishQuestion>, AppError> {
+    Ok(Json(service::finish_question(&state.db, id).await?))
 }
 
 pub async fn change_status(

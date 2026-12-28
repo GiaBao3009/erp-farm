@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.id, w.name AS worker_name, o.task_name, o.plot_id, p.name AS plot_name,\n                  h.name AS hill_name, o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           JOIN plots p ON p.id = o.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE o.id = $1",
+  "query": "SELECT o.id, w.name AS worker_name, o.task_name,\n                  o.task_kind AS \"task_kind: FarmLogKind\", o.plot_id, p.name AS plot_name,\n                  h.name AS hill_name, o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           JOIN plots p ON p.id = o.plot_id\n           JOIN hills h ON h.id = p.hill_id\n           WHERE o.id = $1",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "task_kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "plot_id",
         "type_info": "Uuid",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "plot_name",
         "type_info": "Text",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "hill_name",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "start_date",
         "type_info": "Date",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "end_date",
         "type_info": "Date",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "status: WorkOrderStatus",
         "type_info": "Text",
         "origin": {
@@ -103,13 +114,13 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "is_late!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "note",
         "type_info": "Text",
         "origin": {
@@ -135,9 +146,10 @@
       false,
       false,
       false,
+      false,
       null,
       false
     ]
   },
-  "hash": "62a86205acf9a7551cc8650afc658ffe47bb30b8ffa1ba07c94b9df10f2d15be"
+  "hash": "adeb1262af61735a3a4b2d10ed5598e5a182764478b564a6aa74aa87a6fb937b"
 }

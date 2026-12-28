@@ -3,6 +3,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::modules::farm::farm_logs::model::FarmLogKind;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "TEXT", rename_all = "snake_case")]
@@ -35,6 +37,51 @@ pub struct DayRow {
 pub struct StaffDay {
     pub date: NaiveDate,
     pub status: DayStatus,
+    pub works: Vec<DayWork>,
+}
+
+/// Trong ngày ở lô nào, làm gì.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayWork {
+    pub id: Uuid,
+    #[serde(skip_serializing)]
+    pub staff_id: Uuid,
+    #[serde(skip_serializing)]
+    pub work_date: NaiveDate,
+    pub plot_name: String,
+    pub hill_name: String,
+    pub kind: FarmLogKind,
+    pub note: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkInput {
+    pub date: NaiveDate,
+    pub plot_id: Uuid,
+    pub kind: FarmLogKind,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// Nhân sự đang ở một lô hôm nay, cho màn hình Đồi canh tác.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StaffToday {
+    pub id: Uuid,
+    pub name: String,
+    pub plot_id: Uuid,
+    pub kind: FarmLogKind,
+    pub note: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotOption {
+    pub id: Uuid,
+    pub name: String,
+    pub hill_name: String,
 }
 
 #[derive(Debug, Serialize)]

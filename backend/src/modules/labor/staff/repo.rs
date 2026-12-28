@@ -2,7 +2,10 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{DayInput, DayRow, DayStatus, StaffInput, StaffRow};
+use super::model::{
+    DayInput, DayRow, DayStatus, DayWork, PlotOption, StaffInput, StaffRow, StaffToday, WorkInput,
+};
+use crate::modules::farm::farm_logs::model::FarmLogKind;
 
 pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
     sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS "today!""#)
@@ -137,5 +140,114 @@ pub async fn save_day(
             .await?
         }
     };
+    Ok(())
+}
+
+pub async fn list_works(
+    db: impl PgExecutor<'_>,
+    start: NaiveDate,
+    next: NaiveDate,
+) -> sqlx::Result<Vec<DayWork>> {
+    sqlx::query_as!(
+        DayWork,
+        r#"SELECT w.id, d.staff_id, d.work_date, p.name AS plot_name, h.name AS hill_name,
+                  w.task_kind AS "kind: FarmLogKind", w.note
+           FROM staff_day_works w
+           JOIN staff_days d ON d.id = w.staff_day_id
+           JOIN plots p ON p.id = w.plot_id
+           JOIN hills h ON h.id = p.hill_id
+           WHERE d.work_date >= $1 AND d.work_date < $2
+           ORDER BY w.id"#,
+        start,
+        next
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn list_today(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<StaffToday>> {
+    sqlx::query_as!(
+        StaffToday,
+        r#"SELECT w.id, s.name, w.plot_id, w.task_kind AS "kind: FarmLogKind", w.note
+           FROM staff_day_works w
+           JOIN staff_days d ON d.id = w.staff_day_id
+           JOIN staff s ON s.id = d.staff_id
+           WHERE d.work_date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+           ORDER BY lower(s.name), w.id"#
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<PlotOption>> {
+    sqlx::query_as!(
+        PlotOption,
+        "SELECT p.id, p.name, h.name AS hill_name
+         FROM plots p
+         JOIN hills h ON h.id = p.hill_id
+         WHERE p.is_active
+         ORDER BY h.name, p.name, p.id
+         LIMIT 2000"
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Cùng lô, cùng loại việc trong ngày thì chỉ đổi ghi chú. Trả về `false` khi ngày đó chưa chấm
+/// đi làm.
+pub async fn save_work(
+    db: impl PgExecutor<'_>,
+    staff_id: Uuid,
+    created_by: Uuid,
+    input: &WorkInput,
+) -> sqlx::Result<bool> {
+    let result = sqlx::query!(
+        "INSERT INTO staff_day_works (staff_day_id, plot_id, task_kind, note, created_by)
+         SELECT d.id, $3, $4, $5, $6
+         FROM staff_days d
+         WHERE d.staff_id = $1 AND d.work_date = $2 AND d.status <> 'off'
+         ON CONFLICT (staff_day_id, plot_id, task_kind) DO UPDATE SET note = EXCLUDED.note",
+        staff_id,
+        input.date,
+        input.plot_id,
+        input.kind as FarmLogKind,
+        input.note,
+        created_by
+    )
+    .execute(db)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+pub async fn delete_work(
+    db: impl PgExecutor<'_>,
+    staff_id: Uuid,
+    work_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM staff_day_works w USING staff_days d
+         WHERE w.id = $2 AND d.id = w.staff_day_id AND d.staff_id = $1",
+        staff_id,
+        work_id
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Chấm lại thành Nghỉ thì bỏ phần ở đồi nào, làm gì.
+pub async fn delete_works_of_day(
+    db: impl PgExecutor<'_>,
+    staff_id: Uuid,
+    date: NaiveDate,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM staff_day_works w USING staff_days d
+         WHERE d.id = w.staff_day_id AND d.staff_id = $1 AND d.work_date = $2",
+        staff_id,
+        date
+    )
+    .execute(db)
+    .await?;
     Ok(())
 }

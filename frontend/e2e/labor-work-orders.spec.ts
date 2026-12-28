@@ -41,6 +41,9 @@ async function mockOrders(page: Page, order: Partial<typeof ORDER>) {
     route.fulfill({ json: { ...current, sameUnpricedWorkers: ['An', 'Bình'] } }),
   );
   await page.route(`${API}/order-1/pricing`, (route) => route.fulfill({ status: 204 }));
+  await page.route(`${API}/order-1/finish-question`, (route) =>
+    route.fulfill({ json: { kind: 'mowing', supplies: null } }),
+  );
   await page.route(`${API}/order-1/status`, (route) => {
     const input = route.request().postDataJSON() as { status: string; deductionReason?: string };
     const isPaid = input.status === 'paid';

@@ -42,7 +42,10 @@ Thời tiết không có trong menu.
 
 ```mermaid
 flowchart LR
-  CC[Chấm công: thêm người, việc] --> TK[Tiền khoán: điền tiền, xong việc, trả tiền]
+  CC[Chấm công: thêm người, loại việc, đồi] --> TK[Tiền khoán: điền tiền, xong việc, trả tiền]
+  CC -- hôm nay ai đang làm gì --> DOI[Đồi canh tác: thẻ từng đồi]
+  NS -- hôm nay ở đồi nào, làm gì --> DOI
+  CC -- người cuối xong việc, tự ghi --> NK
   NS[Nhân sự: chấm cả ngày, nửa ngày, nghỉ] -- ngày công --> LG[Lương: đặt mức, trả lương]
   LG -- lương đã trả, theo ngày trả --> CP
   LG -. trả rồi thì khóa tháng .-> NS
@@ -90,6 +93,27 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 
 - Ghi nhật ký có dùng vật tư thì tự trừ kho. Hủy nhật ký thì hàng trở lại kho.
 - Ngày hết cách ly = ngày phun + số ngày cách ly của thuốc.
+
+### Chấm công nối với Đồi canh tác (28/12/2026)
+
+```mermaid
+flowchart TD
+  A[Giao việc: ai, loại việc, đồi, ngày] --> B[Vào làm, Về: thẻ đồi hiện tình trạng]
+  B --> C{Bấm Xong việc}
+  C -- còn người khác chưa xong --> D[Chỉ đánh dấu người này xong]
+  C -- người cuối, việc không dùng phân thuốc --> F[Ghi 1 dòng nhật ký, có tên mọi người]
+  C -- người cuối, bón phân, phun thuốc, xử lý ra hoa --> E[Hỏi đã dùng bao nhiêu]
+  E -- lưu --> F
+  E -- lưu --> G[Trừ kho]
+  F --> H{Mở lại việc của một người}
+  H --> I[Hủy dòng nhật ký, trả hàng về kho]
+```
+
+- Giao việc phải chọn loại việc, cùng 7 loại với nhật ký.
+- Nhiều người chung một việc thì **một dòng nhật ký, ghi khi người cuối xong**. Chung một việc nghĩa là cùng loại, cùng tên việc, cùng lô, cùng ngày bắt đầu.
+- Việc có phân thuốc thì người bấm Xong việc cuối cùng nhập lượng đã dùng. App không tự đoán lượng.
+- Ngày trong nhật ký là ngày người cuối xong. Bấm Về cuối ngày thì chưa ghi.
+- Quản lý vườn, kỹ thuật: chấm Cả ngày hoặc Nửa ngày xong thì chọn thêm đồi và việc, một ngày ghi được nhiều đồi. Phần này chỉ để xem ai ở đâu: **không** đổi ngày công, lương và **không** tự ghi nhật ký.
 
 ### Chi phí (28/12/2026)
 
@@ -165,6 +189,12 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Cách tính lương, trừ ngày nghỉ | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
 | Nửa ngày tính bao nhiêu công | Câu SQL `list` trong `labor/staff/repo.rs` | `backend/tests/labor_staff.rs` |
 | Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Khi nào tự ghi nhật ký, ai chung một việc | `log_finished` trong `labor/work_orders/service.rs`, `lock_group` trong `repo.rs` | `backend/tests/labor_farm_logs.rs` |
+| Việc nào phải hỏi phân thuốc | `needs_supplies` trong `farm/farm_logs/model.rs` | `backend/tests/labor_farm_logs.rs` |
+| Ô hỏi phân thuốc khi xong việc | `shared/finish-box`, `shared/supplies-used` (form nhật ký cũng dùng) | `labor-attendance.spec.ts`, `farm-logs.spec.ts` |
+| Thẻ đồi hiện hôm nay ai làm gì | `hillToday` trong `farm/plots/plots.view.ts` | `plots.view.spec.ts`, `farm-plots.spec.ts` |
+| Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `staff/module/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Thêm loại việc trên đồi | `FarmLogKind` (BE), `shared/farm-work.ts`, `VI.farmLogs.kinds`, `CHECK` của `farm_logs`, `work_orders`, `staff_day_works` (migration mới) | `farm_logs.rs`, `labor_farm_logs.rs` |
 | Tổng chi phí gồm những gì | `summary` trong `finance/expenses/service.rs` | `backend/tests/finance.rs` |
 | Cách tính "Còn nợ" của thợ | `list_worker_reports` trong `labor/work_orders/repo.rs` | `backend/tests/finance.rs` |
 | Thành tiền, thực trả tiền khoán | `labor/work_orders/service.rs` | `backend/tests/labor_work_orders.rs` |

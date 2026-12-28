@@ -8,7 +8,8 @@ import { periodOf } from '~/shared/period';
 import { QuantityPipe } from '~/shared/quantity-pipe';
 import { addDays, daysBetween, longDate, vnToday } from '~/shared/vn-time';
 
-import { DayInput, DayStatus, StaffMonth } from '../../staff.type';
+import { DayInput, DayStatus, PlotOption, StaffMonth, WorkInput } from '../../staff.type';
+import { DayWorks } from '../day-works/day-works';
 
 interface CalendarDay {
   date: string;
@@ -20,7 +21,7 @@ interface CalendarDay {
 
 // Lịch tháng của một nhân sự: bấm một ngày, rồi bấm Cả ngày, Nửa ngày hoặc Nghỉ
 @Component({
-  imports: [Icon, InitialPipe, QuantityPipe, RouterLink],
+  imports: [DayWorks, Icon, InitialPipe, QuantityPipe, RouterLink],
   selector: 'app-staff-staff-card',
   styleUrl: './staff-card.scss',
   templateUrl: './staff-card.html',
@@ -31,7 +32,10 @@ export class StaffCard {
   readonly month = input.required<string>();
   readonly canUpdate = input.required<boolean>();
   readonly isBusy = input.required<boolean>();
+  readonly plots = input.required<PlotOption[]>();
   readonly marked = output<DayInput>();
+  readonly workAdded = output<WorkInput>();
+  readonly workRemoved = output<string>();
 
   protected readonly text = VI.staff;
   protected readonly statuses: readonly DayStatus[] = ['full', 'half', 'off'];
@@ -45,6 +49,12 @@ export class StaffCard {
   });
   protected readonly selectedLabel = computed(() => longDate(this.selected()));
   protected readonly selectedStatus = computed(() => this.statusOf(this.selected()));
+
+  // Có đi làm thì mới ghi ở đồi nào, làm gì
+  protected readonly workedDay = computed(() => {
+    const day = this.person().days.find(({ date }) => date === this.selected());
+    return day && day.status !== 'off' ? day : undefined;
+  });
 
   // Số ô trống trước ngày 1, tuần bắt đầu từ thứ Hai
   protected readonly blanks = computed(() => {

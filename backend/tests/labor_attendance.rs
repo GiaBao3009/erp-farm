@@ -255,7 +255,10 @@ async fn hidden_worker_comes_back_when_typed_again(db: PgPool) {
     let options = get("/options").await;
     assert_eq!(options["workers"].as_array().unwrap().len(), 1);
     assert_eq!(options["workers"][0]["currentTask"], "Cắt cỏ");
-    assert_eq!(options["tasks"], json!(["Cắt cỏ"]));
+    assert_eq!(
+        options["tasks"],
+        json!([{ "name": "Cắt cỏ", "kind": "mowing" }])
+    );
     // Bản đồ vườn dựa vào mã đồi để mở sẵn đúng lô
     assert!(options["plots"][0]["hillId"].is_string());
     assert_eq!(labor.names(DAY_14).await.len(), 2);
@@ -313,7 +316,7 @@ async fn leader_never_sees_the_money(db: PgPool) {
     let uri = format!("/api/labor/attendance/{work_id}");
     let edit = |task: &str, end: &str| {
         json!({
-            "taskName": task, "plotId": labor.plot_id, "startDate": DAY_14, "endDate": end,
+            "taskName": task, "taskKind": "mowing", "plotId": labor.plot_id, "startDate": DAY_14, "endDate": end,
         })
     };
     for (caller, end, status) in [

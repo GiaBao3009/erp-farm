@@ -40,7 +40,10 @@
           [month]="date()"
           [canUpdate]="canUpdate()"
           [isBusy]="isBusy()"
+          [plots]="plotOptions()"
           (marked)="markDay(person.id, $event)"
+          (workAdded)="addWork(person.id, $event)"
+          (workRemoved)="removeWork(person.id, $event)"
         />
       </li>
     } @empty {

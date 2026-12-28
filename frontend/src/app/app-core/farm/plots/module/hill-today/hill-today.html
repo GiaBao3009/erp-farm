@@ -1,0 +1,45 @@
+<section class="today" [attr.aria-label]="text.todayTitle + ' ' + hill().name">
+  <p class="today__title">
+    {{ text.todayTitle }}
+  </p>
+
+  <!-- Mỗi việc một dòng, dưới là từng người và tình trạng -->
+  @for (job of jobs(); track job.key) {
+    <div class="job">
+      <p class="job__name">
+        <strong>
+          {{ job.task }}
+        </strong>
+        @if (job.plotName; as plotName) {
+          <span class="hint">
+            {{ plotName }}
+          </span>
+        }
+        @if (job.isLate) {
+          <span class="badge badge--danger">
+            {{ text.late }}
+          </span>
+        }
+      </p>
+      <ul class="list">
+        @for (person of job.people; track person.id) {
+          <!-- Một người -->
+          <li class="person">
+            <span class="dot" [class]="'dot--' + (person.state ?? 'staff')"></span>
+            <span class="person__name">
+              {{ person.name }}
+            </span>
+            <span class="hint">
+              {{ person.state ? states[person.state] : text.staff }}
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  } @empty {
+    <!-- Hôm nay chưa có ai -->
+    <p class="hint">
+      {{ text.todayEmpty }}
+    </p>
+  }
+</section>

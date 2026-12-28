@@ -17,8 +17,8 @@
   }
 </div>
 
-<!-- Lỗi khi đổi trạng thái -->
-@if (actionError(); as message) {
+<!-- Lỗi khi đổi trạng thái. Đang hỏi phân thuốc thì lỗi hiện ở đó -->
+@if (!finishing() && actionError(); as message) {
   <p class="notice" role="alert">
     {{ message }}
   </p>
@@ -71,6 +71,19 @@
               [isBusy]="isBusy()"
               (changeStatus)="changeStatus(order.id, $event)"
             />
+
+            <!-- Hỏi phân thuốc đã dùng trước khi báo xong -->
+            @if (finishing(); as open) {
+              @if (open.id === order.id) {
+                <app-finish-box
+                  [question]="open.question"
+                  [isBusy]="isBusy()"
+                  [error]="actionError()"
+                  (finished)="changeStatus(order.id, { status: 'done', suppliesUsed: $event })"
+                  (closed)="finishing.set(undefined)"
+                />
+              }
+            }
           </li>
         } @empty {
           <!-- Trạng thái chưa có dữ liệu -->

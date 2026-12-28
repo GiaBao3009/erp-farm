@@ -1,8 +1,33 @@
+import { FarmLogKind } from '~/shared/farm-work';
+
 export type DayStatus = 'full' | 'half' | 'off';
 
 export interface StaffDay {
   date: string;
   status: DayStatus;
+  works: DayWork[];
+}
+
+// Trong ngày ở đồi nào, làm gì
+export interface DayWork {
+  id: string;
+  plotName: string;
+  hillName: string;
+  kind: FarmLogKind;
+  note: string;
+}
+
+export interface WorkInput {
+  date: string;
+  plotId: string;
+  kind: FarmLogKind;
+  note: string;
+}
+
+export interface PlotOption {
+  id: string;
+  name: string;
+  hillName: string;
 }
 
 // Một nhân sự trong tháng đang xem. Không có tiền: người chấm công không được thấy lương

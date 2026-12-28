@@ -15,7 +15,9 @@ describe('GetList (Đồi và lô)', () => {
     });
     const fixture = TestBed.createComponent(GetList);
     TestBed.tick();
-    TestBed.inject(HttpTestingController).expectOne('/api/farm/plots').flush(hills);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/farm/plots').flush(hills);
+    http.expectOne('/api/farm/plots/today').flush({ workers: [], staff: [] });
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }

@@ -1,0 +1,43 @@
+.today {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-small);
+  background: var(--color-bg);
+
+  p {
+    margin: 0;
+  }
+}
+
+.today__title {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.job__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+// Nhân sự không bấm vào làm, về nên chấm rỗng, khỏi lẫn với Đã xong
+.dot--staff {
+  border: 2px solid var(--color-primary);
+  background: none;
+}
+
+.person__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

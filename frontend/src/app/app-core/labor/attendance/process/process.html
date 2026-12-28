@@ -61,13 +61,32 @@
         <!-- Việc gần đây, bấm để điền tên việc -->
         @if (options.value().tasks.length > 0) {
           <div class="chips" role="group" [attr.aria-label]="text.recentTasks">
-            @for (task of options.value().tasks; track task) {
-              <button class="chip" type="button" (click)="taskForm.taskName().value.set(task)">
-                {{ task }}
+            @for (task of options.value().tasks; track task.name) {
+              <button class="chip" type="button" (click)="useRecent(task)">
+                {{ task.name }}
               </button>
             }
           </div>
         }
+
+        <!-- Loại việc, để tự ghi nhật ký khi xong -->
+        <fieldset class="kinds">
+          <legend>
+            {{ text.kind }}
+          </legend>
+          <div class="chips">
+            @for (kind of kinds; track kind) {
+              <label class="chip">
+                <input type="radio" [value]="kind" [formField]="taskForm.taskKind" />
+                {{ kindNames[kind] }}
+              </label>
+            }
+          </div>
+          <app-field-error [field]="taskForm.taskKind" />
+          <p class="hint">
+            {{ text.kindHint }}
+          </p>
+        </fieldset>
 
         <!-- Lô -->
         <label class="field">

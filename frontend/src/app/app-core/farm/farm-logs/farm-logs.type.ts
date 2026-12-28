@@ -1,16 +1,4 @@
-export type FarmLogKind =
-  'fertilizing' | 'spraying' | 'watering' | 'pruning' | 'mowing' | 'flower_treatment' | 'other';
-
-// Thứ tự hiện trong ô chọn
-export const FARM_LOG_KINDS: readonly FarmLogKind[] = [
-  'fertilizing',
-  'spraying',
-  'watering',
-  'pruning',
-  'mowing',
-  'flower_treatment',
-  'other',
-];
+import { FarmLogKind, SuppliesUsed, SupplyOption } from '~/shared/farm-work';
 
 export interface FarmLog {
   id: string;
@@ -23,6 +11,8 @@ export interface FarmLog {
   isQuarantined: boolean;
   note: string;
   supplies: { name: string; unit: string; quantity: string }[];
+  // Tên thợ, chỉ có khi nhật ký tự ghi từ việc khoán
+  workers: string[];
   createdByName: string;
   isCancelled: boolean;
 }
@@ -32,26 +22,15 @@ export interface FarmLogPage {
   hasMore: boolean;
 }
 
-export interface SupplyOption {
-  id: string;
-  name: string;
-  category: 'fertilizer' | 'pesticide' | 'tool' | 'other';
-  unit: string;
-  quantity: string;
-  quarantineDays: number | null;
-}
-
 export interface FarmLogOptions {
   plots: { id: string; name: string; hillName: string }[];
   supplies: SupplyOption[];
 }
 
-export interface FarmLogInput {
+export interface FarmLogInput extends SuppliesUsed {
   requestId: string;
   kind: FarmLogKind;
   plotId: string;
   doneOn: string;
-  quarantineDays: number | null;
   note: string;
-  supplies: { supplyId: string; quantity: string }[];
 }

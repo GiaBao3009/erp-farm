@@ -6,7 +6,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{DayInput, StaffInput, StaffMonth},
+    model::{DayInput, PlotOption, StaffInput, StaffMonth, WorkInput},
     service,
 };
 use crate::{
@@ -49,5 +49,27 @@ pub async fn mark_day(
     AppJson(input): AppJson<DayInput>,
 ) -> Result<StatusCode, AppError> {
     service::mark_day(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn list_plots(State(state): State<AppState>) -> Result<Json<Vec<PlotOption>>, AppError> {
+    Ok(Json(service::list_plots(&state.db).await?))
+}
+
+pub async fn add_work(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+    AppJson(input): AppJson<WorkInput>,
+) -> Result<StatusCode, AppError> {
+    service::add_work(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn remove_work(
+    State(state): State<AppState>,
+    Path((id, work_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    service::remove_work(&state.db, id, work_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

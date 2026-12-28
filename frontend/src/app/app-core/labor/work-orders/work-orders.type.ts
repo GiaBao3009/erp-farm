@@ -1,3 +1,5 @@
+import { SuppliesUsed } from '~/shared/farm-work';
+
 export type PricingMethod = 'lump_sum' | 'quantity' | 'area';
 
 export type WorkOrderStatus = 'in_progress' | 'done' | 'paid';
@@ -50,6 +52,8 @@ export interface StatusInput {
   // Chỉ gửi khi thanh toán, null là không trừ
   deduction?: string | null;
   deductionReason?: string;
+  // Chỉ gửi khi báo xong việc có phân thuốc
+  suppliesUsed?: SuppliesUsed;
 }
 
 export interface WorkOrderFilter {

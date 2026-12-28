@@ -13,6 +13,7 @@ const SPRAYING = {
   isQuarantined: true,
   note: 'Xịt ngừa nấm',
   supplies: [{ name: 'Thuốc A', unit: 'chai', quantity: '2.500' }],
+  workers: ['An', 'Tuấn'],
   createdByName: 'Quản trị',
   isCancelled: false,
 };

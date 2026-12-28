@@ -76,3 +76,37 @@ test('xóa lô đã có dữ liệu thì báo cách ẩn', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText(message);
   await expect(page.getByLabel('Đang dùng')).toBeChecked();
 });
+
+test('mỗi đồi hiện hôm nay ai đang làm gì', async ({ page }) => {
+  const work = { plotId: 'plot-1', plotName: 'Lô 1', status: 'in_progress', isLate: false };
+  await page.route('**/api/farm/plots/today', (route) =>
+    route.fulfill({
+      json: {
+        workers: [
+          {
+            ...work,
+            id: 'w1',
+            workerName: 'An',
+            taskName: 'Cắt cỏ',
+            entries: [{ checkOutAt: null }],
+          },
+          { ...work, id: 'w2', workerName: 'Bình', taskName: 'Cắt cỏ', entries: [] },
+        ],
+        staff: [
+          { id: 's1', name: 'Người A', plotId: 'plot-1', kind: 'other', note: 'Sửa máy bơm' },
+        ],
+      },
+    }),
+  );
+  await page.goto('/farm/plots/get-list');
+
+  const today = page.getByRole('region', { name: 'Hôm nay Đồi 1' });
+  await expect(today.getByText('Cắt cỏ')).toHaveCount(1);
+  await expect(today.getByRole('listitem').filter({ hasText: 'An' })).toContainText('Đang làm');
+  await expect(today.getByRole('listitem').filter({ hasText: 'Bình' })).toContainText(
+    'Chưa vào làm',
+  );
+  await expect(today).toContainText('Sửa máy bơm');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+});

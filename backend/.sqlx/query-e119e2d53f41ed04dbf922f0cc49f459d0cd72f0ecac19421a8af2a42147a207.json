@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO farm_logs\n             (request_id, created_by, kind, plot_id, done_on, quarantine_days, note)\n         VALUES ($1, $2, $3, $4, $5, $6, $7)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
+  "query": "INSERT INTO farm_logs\n             (request_id, created_by, kind, plot_id, done_on, quarantine_days, note)\n         VALUES (COALESCE($1, uuidv7()), $2, $3, $4, $5, $6, $7)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -30,5 +30,5 @@
       false
     ]
   },
-  "hash": "7312291ecd0ce83ccc7ae822706bf9091e70abfca25d46d1182d6046b73fc7c0"
+  "hash": "e119e2d53f41ed04dbf922f0cc49f459d0cd72f0ecac19421a8af2a42147a207"
 }

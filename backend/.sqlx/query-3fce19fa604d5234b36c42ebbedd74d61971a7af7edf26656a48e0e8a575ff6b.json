@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT task_name AS \"name!\", task_kind AS \"kind!: FarmLogKind\"\n           FROM (\n               SELECT DISTINCT ON (lower(task_name)) task_name, task_kind, created_at, id\n               FROM work_orders\n               ORDER BY lower(task_name), created_at DESC, id DESC\n           ) latest\n           ORDER BY created_at DESC, id DESC\n           LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind!: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "3fce19fa604d5234b36c42ebbedd74d61971a7af7edf26656a48e0e8a575ff6b"
+}

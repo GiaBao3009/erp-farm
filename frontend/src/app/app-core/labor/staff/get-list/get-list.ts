@@ -12,7 +12,7 @@ import { vnToday } from '~/shared/vn-time';
 
 import { StaffCard } from '../module/staff-card/staff-card';
 import { StaffService } from '../staff.service';
-import { DayInput } from '../staff.type';
+import { DayInput, WorkInput } from '../staff.type';
 
 // Chấm công nhân sự làm thường xuyên: mỗi người một lịch tháng
 @Component({
@@ -34,6 +34,11 @@ export class GetList {
   protected readonly unit = signal<PeriodUnit>('month');
   protected readonly date = signal(vnToday());
   protected readonly staff = this.staffService.getMonth(this.date);
+  // Đồi để chọn khi ghi trong ngày ở đâu
+  protected readonly plots = this.staffService.getPlots();
+  protected readonly plotOptions = computed(() =>
+    this.plots.hasValue() ? this.plots.value() : [],
+  );
   protected readonly errorMessage = computed(() => {
     const error = this.staff.error();
     return error ? apiErrorMessage(error) : undefined;
@@ -42,14 +47,26 @@ export class GetList {
   protected readonly isBusy = signal(false);
   protected readonly actionError = signal<string | undefined>(undefined);
 
-  protected async markDay(id: string, input: DayInput): Promise<void> {
+  protected markDay(id: string, input: DayInput): Promise<void> {
+    return this.run(() => this.staffService.markDay(id, input));
+  }
+
+  protected addWork(id: string, input: WorkInput): Promise<void> {
+    return this.run(() => this.staffService.addWork(id, input));
+  }
+
+  protected removeWork(id: string, workId: string): Promise<void> {
+    return this.run(() => this.staffService.removeWork(id, workId));
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
     // Bước 1: Chặn bấm nhiều lần
     if (this.isBusy()) return;
     this.isBusy.set(true);
     this.actionError.set(undefined);
     try {
       // Bước 2: Lưu
-      await this.staffService.markDay(id, input);
+      await action();
     } catch (error) {
       this.actionError.set(apiErrorMessage(error));
     } finally {

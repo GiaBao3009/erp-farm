@@ -130,6 +130,7 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Chi phí theo ngày, tháng, năm; nhân công từng thợ theo tháng (chờ Hy xem)
 - [x] Nhân sự làm thường xuyên: chấm công theo ngày, lương tháng hoặc lương ngày (chờ Hy xem)
 - [x] Nhật ký canh tác, tự trừ kho (chờ Hy xem)
+- [x] Chấm công nối Đồi canh tác: thẻ đồi hiện ai đang làm gì, xong việc khoán thì tự ghi nhật ký (chờ Hy xem)
 - [ ] Lịch việc theo lô
 - [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hy chọn không làm bảng cân đối. Hạn mức: chưa làm
 - [x] AI Sâu bệnh: chụp ảnh, lịch sử (chờ Hy xem)

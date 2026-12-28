@@ -23,6 +23,11 @@ impl FarmLogKind {
     pub fn has_quarantine(self) -> bool {
         matches!(self, Self::Spraying | Self::FlowerTreatment)
     }
+
+    /// Việc thường dùng phân, thuốc nên phải hỏi lượng đã dùng.
+    pub fn needs_supplies(self) -> bool {
+        self == Self::Fertilizing || self.has_quarantine()
+    }
 }
 
 /// Bộ lọc danh sách, để trống là lấy hết.
@@ -41,6 +46,7 @@ pub struct FarmLogRow {
     pub quarantine_until: Option<NaiveDate>,
     pub is_quarantined: bool,
     pub note: String,
+    pub workers: Vec<String>,
     pub created_by_name: String,
     pub is_cancelled: bool,
 }
@@ -75,6 +81,8 @@ pub struct FarmLog {
     pub is_quarantined: bool,
     pub note: String,
     pub supplies: Vec<UsedSupply>,
+    /// Tên thợ, chỉ có khi nhật ký tự ghi từ việc khoán
+    pub workers: Vec<String>,
     pub created_by_name: String,
     pub is_cancelled: bool,
 }
@@ -104,6 +112,24 @@ pub struct FarmLogInput {
     #[serde(default)]
     pub note: String,
     pub supplies: Vec<SupplyUse>,
+}
+
+/// Vật tư đã dùng cho một việc khoán, người bấm Xong việc nhập.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuppliesUsed {
+    /// Danh sách trống là không dùng gì trong kho
+    pub supplies: Vec<SupplyUse>,
+    pub quarantine_days: Option<i32>,
+}
+
+/// Một việc khoán vừa xong, để ghi thành một dòng nhật ký.
+pub struct FinishedWork {
+    pub kind: FarmLogKind,
+    pub plot_id: Uuid,
+    pub done_on: NaiveDate,
+    pub task_name: String,
+    pub used: SuppliesUsed,
 }
 
 /// Phần đã lưu, để đối chiếu khi máy người dùng gửi lại.

@@ -105,4 +105,19 @@
       </div>
     </div>
   }
+
+  <!-- Ngày đang chọn: ở đồi nào, làm gì -->
+  @if (workedDay(); as day) {
+    @if (day.works.length > 0 || (canUpdate() && person().isActive)) {
+      <app-staff-day-works
+        [day]="day"
+        [personName]="person().name"
+        [plots]="plots()"
+        [canUpdate]="canUpdate() && person().isActive"
+        [isBusy]="isBusy()"
+        (added)="workAdded.emit($event)"
+        (removed)="workRemoved.emit($event)"
+      />
+    }
+  }
 </article>

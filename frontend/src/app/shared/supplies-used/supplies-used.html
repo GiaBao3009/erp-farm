@@ -1,0 +1,59 @@
+<!-- Vật tư đã dùng, lưu xong tự trừ kho -->
+<fieldset class="group">
+  <legend>
+    {{ text.supplies }}
+  </legend>
+  <p class="hint">
+    {{ inStock().length > 0 ? hint() : text.noSupplies }}
+  </p>
+
+  @for (item of field().supplies; track item) {
+    <!-- Một loại: tên, số lượng, nút bỏ -->
+    <div class="supply">
+      <label class="field supply__name">
+        {{ text.supply }}
+        <select [formField]="item.supplyId" (change)="fillQuarantineDays()">
+          <option value="">
+            {{ text.chooseSupply }}
+          </option>
+          @for (supply of inStock(); track supply.id) {
+            <option [value]="supply.id">
+              {{ supply.name }} ({{ text.left }} {{ supply.quantity | quantity }} {{ supply.unit }})
+            </option>
+          }
+        </select>
+        <app-field-error [field]="item.supplyId" />
+      </label>
+      <label class="field">
+        {{ text.quantity }}
+        @if (unitOf(item.supplyId().value()); as unit) {
+          ({{ unit }})
+        }
+        <input type="text" inputmode="decimal" autocomplete="off" [formField]="item.quantity" />
+        <app-field-error [field]="item.quantity" />
+      </label>
+      <button class="button supply__remove" type="button" (click)="removeSupply($index)">
+        {{ text.removeSupply }}
+      </button>
+    </div>
+  }
+
+  <!-- Thêm một loại -->
+  @if (inStock().length > field().supplies().value().length) {
+    <button class="button group__add" type="button" (click)="addSupply()">
+      {{ field().supplies().value().length > 0 ? text.addSupply : text.chooseSupply }}
+    </button>
+  }
+</fieldset>
+
+<!-- Số ngày cách ly, chỉ khi dùng thuốc -->
+@if (hasQuarantine()) {
+  <label class="field">
+    {{ text.quarantineDays }}
+    <input type="number" inputmode="numeric" [formField]="field().quarantineDays" />
+    <app-field-error [field]="field().quarantineDays" />
+  </label>
+  <p class="hint">
+    {{ text.quarantineHint }}
+  </p>
+}

@@ -32,6 +32,11 @@ pub fn router() -> Router<AppState> {
                 SCREENS,
             )),
         )
+        // Hôm nay ai đang làm gì ở từng lô, không có tiền
+        .route(
+            "/api/farm/plots/today",
+            guard(get(handler::today), View, SCREENS),
+        )
         .route(
             "/api/farm/plots/{id}",
             guard(put(handler::update_plot), Update, SCREENS).merge(guard(
