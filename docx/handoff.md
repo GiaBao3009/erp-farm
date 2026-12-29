@@ -6,6 +6,7 @@
 
 ## Đang làm
 
+- **30/12/2026:** Hy chốt đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**, hai thẻ Cẩm nang và Sâu bệnh giữ nguyên. **Chưa đổi trong app:** đổi bản mẫu trước, Hy duyệt tổng thể rồi mới sửa `vi.ts` (3 chỗ), `e2e/app-core.spec.ts` và các file `docx/` có tên cũ.
 - **30/12/2026:** Luật thiết kế gom vào `knowledge/design.md`. Chấm công và Chi phí kiểu mới còn ở bản mẫu, **chờ Hy duyệt**, chưa có trong app.
 - **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. Nút Hỏi AI chưa làm, đợi khóa Gemini. **Hy đã duyệt.**
 - **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
