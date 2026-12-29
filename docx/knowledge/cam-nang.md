@@ -38,6 +38,7 @@ Xem ngày 29/12/2026. Viết lại bằng lời của mình.
 | B | [Quy trình TBKT 01-114:2021/BVTV, Cục Bảo vệ thực vật](https://ppd.gov.vn/FileUpload/Documents/P.%20Ke%20hoach/TBKT/21.12.25_%20Quy%20tr%C3%ACnh%20QLSB%20sau%20rieng-revised%203.pdf), làm ở Đắk Lắk | Chính thức |
 | C | [Báo Nông nghiệp và Môi trường, 27/07/2023](https://nongnghiepmoitruong.vn/quy-trinh-trong-va-cham-soc-cay-sau-rieng-d357470.html) | Nội dung do công ty phân bón Sitto cung cấp |
 | D | [agri.vn, 23/08/2023](https://agri.vn/huong-dan-cham-soc-cay-sau-rieng-hoan-chinh-tu-cay-con-den-khi-thu-hoach-cham-soc-cay-con) | Thấp, chỉ dùng để ghi chỗ khác nhau |
+| E | [Báo Dân Việt, 04/06/2023](https://danviet.vn/trong-giong-sau-rieng-kho-tinh-vi-sao-nhung-nam-dau-phai-ngat-bo-het-hoa-cay-cao-4m-la-cam-ngon-20230604160041955-d1098061.html): nhà vườn 1.200 cây giống Monthong ở Bảo Lâm, Lâm Đồng, trồng 2017 | Kinh nghiệm một vườn |
 
 | Mục | Năm | Nguồn |
 | --- | --- | --- |
@@ -45,11 +46,13 @@ Xem ngày 29/12/2026. Viết lại bằng lời của mình.
 | Tủ gốc giữ ẩm | 1, 2, 3 | C |
 | Tưới mùa khô | 2, 3, 4 | A trang 25 |
 | Làm cỏ | 1 đến 4 | B trang 3 (nói chung, không chia theo năm) |
+| Ngắt hoa ra sớm | 2, 3, 4 | E |
 | Kiểm tra rầy nhảy | 1 đến 4 | B trang 2 (nói chung) |
 | Cắt cành khô, cành bệnh (ghi chung vào mục tỉa cành) | 1 đến 4 | B trang 2 (nói chung) |
 
 - **Khác nhau về tạo tán:** A làm từ năm 1; C làm từ năm 2; D năm 1 và 2 chỉ tỉa nhẹ.
 - **Khác nhau về NPK năm 4:** A 4 lần; C 4 đến 5 lần.
+- **Khác nhau về cỏ:** B làm cỏ thường xuyên; E để cỏ mọc, cắt sát đất, ủ vào gốc.
 - **Mốc tuổi:** A trang 21 xếp năm 1 đến 4 là cây con, từ 5 tuổi là cây kinh doanh. Trang 17 và 18: tùy giống, có giống cho trái từ năm 4, Dona sau 4 đến 5 năm.
 - **Đừng thêm việc thứ hai cùng loại tỉa cành, tưới, làm cỏ vào một giai đoạn:** nhật ký không ghi rõ tên sẽ không được tính là đã làm.
-- **Chưa tìm được nguồn:** có nên bỏ hoa, trái đầu tiên trên cây còn nhỏ hay không.
+- **Bỏ hoa, trái đầu:** mới có E (ngắt hết hoa năm 1 đến 4, năm 5 để 1 đến 2 trái một cây). Chưa thấy cơ quan nhà nước nói tới.
