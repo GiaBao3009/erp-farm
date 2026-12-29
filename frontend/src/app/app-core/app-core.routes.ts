@@ -43,7 +43,7 @@ export const appCoreRoutes: Routes = [
   },
   {
     path: 'pests',
-    title: `${VI.pests.title} | ${VI.appName}`,
+    title: `${VI.nav.pests} | ${VI.appName}`,
     loadChildren: () => import('./pests/pests.routes').then((m) => m.pestsRoutes),
   },
   {

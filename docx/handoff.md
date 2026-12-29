@@ -6,6 +6,8 @@
 
 ## Đang làm
 
+- **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. Nút Hỏi AI chưa làm, đợi khóa Gemini. **Hy đã duyệt.**
+- **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
 - **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**
 - **29/12/2026:** Nút **Nạp Excel** trong Tài chính: xem trước từng dòng rồi mới lưu, nạp lại cả file không bị tính hai lần. Migration `20261229150000`. Đã thử với file thật, tổng khớp bảng cân đối. **Hy đã duyệt 29/12/2026.**
 - **29/12/2026:** Sáu mục tiền: hạn vay và nhắc đáo hạn, trả thợ nhiều đợt, Còn phải trả (đất, vật tư mua chịu), sửa khoản đã ghi, tiền mặt và ngân hàng, người trả hộ ghi một lần. Migration `20261229130000`, mã quyền mới `capital.payables`. Công thức ở `knowledge/finance.md`, luồng ở mục 5 của `knowledge/logic.md`. **Hy đã duyệt 29/12/2026.**

@@ -16,9 +16,9 @@
       <!-- Một mục menu: biểu tượng + chữ. Điện thoại chỉ hiện mục chính, tên có thể ngắn hơn -->
       <a
         [class.not-phone]="!item.isOnPhone"
+        [class.active]="area() === item"
+        [attr.aria-current]="area() === item ? 'page' : null"
         [routerLink]="item.link"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
       >
         <app-icon [name]="item.icon" />
         @if (item.phoneTitle) {

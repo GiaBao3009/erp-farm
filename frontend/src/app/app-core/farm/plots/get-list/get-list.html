@@ -140,6 +140,19 @@
           }
         </dl>
 
+        <!-- Việc nên làm ở đồi này. Đồi chưa canh tác thì không có -->
+        @if (canViewGuides() && hill.plots[0]?.isActive) {
+          <a
+            class="button hill__guide"
+            routerLink="/farm/guides/get-list"
+            [queryParams]="{ hillId: hill.id }"
+            [attr.aria-label]="guideTitle + ' ' + hill.name"
+          >
+            <app-icon name="guide" />
+            {{ guideTitle }}
+          </a>
+        }
+
         <!-- Hôm nay ai đang làm gì ở đồi này -->
         @if (today.hasValue()) {
           <app-plots-hill-today [hill]="hill" [today]="today.value()" />

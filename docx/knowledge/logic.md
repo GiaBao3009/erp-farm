@@ -30,15 +30,16 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Menu | Bên trong |
 |---|---|
 | Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết. Góc trên có 3 nút mở pop-up: Thông báo, Lịch sử, Cài đặt |
-| Đồi canh tác | Các đồi (có sổ cây), Nhật ký canh tác, Cẩm nang |
+| Đồi canh tác | Các đồi (có sổ cây, nút mở Cẩm nang của đồi), Nhật ký canh tác |
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
 | Chi phí | Chi phí, Nhân công, Vật tư |
 | Tài chính | Ba thẻ: Tổng quan (số chính), Sổ ghi (mọi tiền vào, tiền ra theo ngày), Nợ (khoản vay, còn phải trả, tiền trả hộ). Hy chốt 29/12/2026 |
 | Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
-| AI Sâu bệnh | Chụp ảnh, lịch sử. Nằm cuối menu |
+| AI Sâu bệnh | Hai thẻ: Cẩm nang (mở trước), Sâu bệnh (chụp ảnh, lịch sử). Nằm cuối menu. Hy chốt gộp 29/12/2026 |
 
 - Thời tiết không có trong menu.
+- Cẩm nang chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `farm/guides`. Mục menu đang mở tìm theo module (`findArea` trong `app-core/router.ts`), không theo phần đầu của đường dẫn.
 - **Nói AI** là nút riêng màu xanh, không phải một mục menu.
 - Điện thoại: dưới đáy chỉ có 4 nút Tổng quan, Đồi, Chấm công, Thêm. Các mục còn lại nằm trong trang Thêm. Hy đã cho **bỏ nút dấu cộng**, đừng thêm lại.
 
@@ -127,6 +128,7 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Giai đoạn do app chọn thì bắt đầu từ ngày 1 của tháng cây vào tuổi đó.
 - Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
 - Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
+- **Nút Hỏi AI (chưa làm, đợi có khóa Gemini)**, Hy chốt 29/12/2026: trả lời từ Cẩm nang trước, phần AI tự biết phải ghi rõ là chưa kiểm chứng. Chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc. Nút Giao việc điền sẵn, Hy bấm Lưu.
 
 ### Sổ cây (28/12/2026)
 

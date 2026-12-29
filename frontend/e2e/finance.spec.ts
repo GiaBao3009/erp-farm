@@ -487,14 +487,15 @@ test('Nợ: khoản vay, hạn vay, người trả hộ, bấm Trả gốc thì 
   );
   await page.reload();
   await expect(page.locator('.money-rows').first()).toContainText(/Người B.*700\.000/s);
+  await page.locator('summary', { hasText: 'Tổng theo từng nơi cho vay' }).press('Enter');
+  await expect(page.getByText('Lãi đã trả')).toBeVisible();
   // Trả xong thì gấp lại
   await expect(page.getByText('Ngân hàng D')).toBeHidden();
-  await page.getByText('Đã trả xong (1)').click();
+  // Mở bằng phím vì Playwright bấm hụt khi trang điện thoại vừa đổi chiều cao, chạm thật vẫn mở
+  await page.locator('summary', { hasText: 'Đã trả xong (1)' }).press('Enter');
   await expect(page.getByText('Ngân hàng D')).toBeVisible();
   // Mọi lần trả gốc đã gắn khoản vay thì không nhắc
   await expect(page.getByText('chưa ghi trả cho khoản nào')).toHaveCount(0);
-  await page.getByText('Tổng theo từng nơi cho vay').click();
-  await expect(page.getByText('Lãi đã trả')).toBeVisible();
   await expectAccessible(page);
   const loans = page.locator('app-payables-loans').first();
   await expect(loans).toContainText('Còn 5 ngày');

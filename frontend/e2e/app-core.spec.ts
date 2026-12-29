@@ -10,7 +10,7 @@ const SCREENS = [
   { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
   { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí' },
   { path: '/incidents/reports/get-list', link: 'Sự cố', heading: 'Sự cố' },
-  { path: '/pests/diagnoses/get-list', link: 'AI Sâu bệnh', heading: 'AI Sâu bệnh' },
+  { path: '/farm/guides/get-list', link: 'AI Sâu bệnh', heading: 'Cẩm nang' },
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
 ];
 
@@ -57,6 +57,25 @@ for (const screen of SCREENS) {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+test('Cẩm nang và Sâu bệnh là hai thẻ của menu AI Sâu bệnh, mở nhanh từ thẻ đồi', async ({
+  page,
+}) => {
+  await page.goto('/pests');
+  const tabs = page.getByRole('navigation', { name: 'Màn hình trong mục này' });
+  await expect(tabs.getByRole('link')).toHaveText([/Cẩm nang/, /Sâu bệnh/]);
+  await expect(page).toHaveURL('/farm/guides/get-list');
+  await tabs.getByRole('link', { name: 'Sâu bệnh' }).click();
+  await expect(page).toHaveURL('/pests/diagnoses/get-list');
+
+  const plot = { id: 'plot-1', name: 'Lô 1', isActive: true };
+  const hill = { id: 'hill-1', name: 'Đồi 1', areaHa: null, plots: [plot], missingTotal: 0 };
+  await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [hill] }));
+  await page.goto('/farm/plots/get-list');
+  await expect(tabs.getByRole('link')).toHaveText([/Đồi canh tác|Các đồi/, /Nhật ký/]);
+  await page.getByRole('link', { name: 'Cẩm nang Đồi 1' }).click();
+  await expect(page).toHaveURL('/farm/guides/get-list?hillId=hill-1');
+});
 
 test('đường dẫn không tồn tại thì về Tổng quan', async ({ page }) => {
   await page.goto('/khong-co-trang-nay');
@@ -130,7 +149,6 @@ test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng th�
   await page.goto('/settings/more/main');
   const items = page.getByRole('main').getByRole('link');
   await expect(items).toHaveText([
-    /Cẩm nang/,
     /Kho/,
     /Chi phí/,
     /Tài chính/,

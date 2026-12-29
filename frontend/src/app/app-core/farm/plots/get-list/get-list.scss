@@ -52,6 +52,11 @@
   }
 }
 
+// Nút mở Cẩm nang của đồi, không kéo dài hết thẻ
+.hill__guide {
+  justify-self: start;
+}
+
 // Mỗi số một ô: tên nhỏ ở trên, số to ở dưới
 .hill__facts {
   display: grid;

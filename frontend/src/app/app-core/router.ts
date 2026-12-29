@@ -46,7 +46,6 @@ export const MENU: readonly MenuArea[] = [
     modules: [
       { link: '/farm/plots', title: VI.farm.tab, screenCode: 'farm.plots' },
       { link: '/farm/farm-logs', title: VI.farmLogs.tab, screenCode: 'farm.farm-logs' },
-      { link: '/farm/guides', title: VI.guides.title, screenCode: 'farm.guides' },
     ],
   },
   {
@@ -113,13 +112,17 @@ export const MENU: readonly MenuArea[] = [
     note: VI.more.incidents,
     modules: [{ link: '/incidents/reports', screenCode: 'incidents.reports' }],
   },
-  // Thời tiết không nằm trong menu: bấm khối thời tiết ở Tổng quan để mở
+  // Thời tiết không nằm trong menu: bấm khối thời tiết ở Tổng quan để mở.
+  // Hy chốt 29/12/2026: Cẩm nang nằm chung menu với Sâu bệnh. Đường dẫn và mã quyền vẫn là farm/guides
   {
     icon: 'camera',
     title: VI.nav.pests,
     link: '/pests',
     note: VI.more.pests,
-    modules: [{ link: '/pests/diagnoses', screenCode: 'pests.diagnoses' }],
+    modules: [
+      { link: '/farm/guides', title: VI.guides.title, screenCode: 'farm.guides' },
+      { link: '/pests/diagnoses', title: VI.pests.title, screenCode: 'pests.diagnoses' },
+    ],
   },
 ];
 
@@ -131,6 +134,11 @@ export const MORE_LINK = '/settings/more/main';
 
 // Máy tính: nằm cuối cột trái. Điện thoại: nằm trong trang Thêm. Ai đăng nhập cũng vào được.
 export const SETTINGS_LINK = '/settings/menu/main';
+
+// Mục menu đang mở. Tìm theo module vì một module có thể nằm ở menu của mảng khác
+export function findArea(url: string): MenuArea | undefined {
+  return MENU.find(({ modules }) => modules.some(({ link }) => url.startsWith(`${link}/`)));
+}
 
 // Mở app: vào module đầu tiên được xem.
 export const redirectToHome: RedirectFunction = () => firstAllowedLink(MENU);

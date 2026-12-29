@@ -29,6 +29,7 @@ export class GetList {
   protected readonly text = VI.farm;
   protected readonly common = VI.common;
   protected readonly ageText = treeAgeText;
+  protected readonly guideTitle = VI.guides.title;
   private readonly plotsService = inject(PlotsService);
   protected readonly hills = this.plotsService.getHills();
   protected readonly today = this.plotsService.getToday();
