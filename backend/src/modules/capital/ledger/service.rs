@@ -5,13 +5,15 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        CapitalEntry, CapitalFilter, CapitalInput, CapitalKind, CapitalSummary, KindTotal, Loan,
-        MonthFlow,
+        BookFilter, BookLine, CapitalInput, CapitalKind, CapitalSummary, KindTotal, Loan, MonthFlow,
     },
     repo,
 };
 use crate::{
-    auth::model::CurrentUser,
+    auth::{
+        model::CurrentUser,
+        screen::{Action, CAPITAL_LEDGER, LABOR_SALARIES, LABOR_WORK_ORDERS, Screen},
+    },
     error::AppError,
     modules::{capital::payables, finance::expenses, warehouse::stock},
     shared::{
@@ -26,14 +28,33 @@ use crate::{
 
 const ENTITY: &str = "capital_entries";
 
-pub async fn list(
+/// Hy chốt ngày 29/12/2026: Sổ ghi gồm mọi tiền vào, tiền ra của vườn. Lương và tiền thợ chỉ hiện
+/// tổng với người không được xem lương, xem tiền khoán.
+pub async fn book(
     db: &PgPool,
-    filter: &CapitalFilter,
+    actor: &CurrentUser,
+    period: Period,
+    filter: &BookFilter,
     page: &PageQuery,
-) -> Result<Page<CapitalEntry>, AppError> {
+) -> Result<Page<BookLine>, AppError> {
+    let can_view = |screen: Screen| actor.permissions.allows(screen.code, Action::View);
+    let access = repo::BookAccess {
+        labor: can_view(LABOR_WORK_ORDERS),
+        salaries: can_view(LABOR_SALARIES),
+    };
+    let period = period.validate()?;
     let limit = page.limit();
-    let rows = repo::list(db, filter.kind, limit + 1, page.offset()).await?;
+    let rows = repo::list_book(db, period, filter, access, limit + 1, page.offset()).await?;
     Ok(Page::from_rows(rows, limit))
+}
+
+/// Trang Nợ mở được bằng quyền Còn phải trả, nhưng nợ vay và quỹ thì phải có quyền Tài chính.
+pub fn check_can_view(actor: &CurrentUser) -> Result<(), AppError> {
+    if actor.permissions.allows(CAPITAL_LEDGER.code, Action::View) {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden("Bạn không được xem Tài chính"))
+    }
 }
 
 /// Từ ngày đầu tiên app nhận tới hết `to`.

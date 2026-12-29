@@ -1,0 +1,62 @@
+<!-- Từng khoản còn phải trả, gần tới hẹn đứng đầu -->
+<ul class="list">
+  @for (item of payables(); track item.id) {
+    <li class="payable">
+      <!-- Trả ai, việc gì, hẹn ngày nào -->
+      <div class="payable__info">
+        <p class="payable__name">
+          <strong>
+            {{ item.party }}
+          </strong>
+          @if (item.isPaid) {
+            <span class="badge badge--success">
+              {{ text.paidUp }}
+            </span>
+          } @else if (item.daysLeft !== null) {
+            <app-due-badge [daysLeft]="item.daysLeft" />
+          }
+        </p>
+        <p class="hint">
+          {{ text.kinds[item.kind] }}
+          @if (item.note) {
+            · {{ item.note }}
+          }
+          · {{ text.since }} {{ item.incurredOn | date: 'dd/MM/yyyy' }}
+          @if (item.dueOn; as dueOn) {
+            · {{ text.dueShort }} {{ dueOn | date: 'dd/MM/yyyy' }}
+          }
+        </p>
+        @if (item.hasPaid) {
+          <p class="hint">{{ text.paid }} {{ item.paid | vnd }} / {{ item.amount | vnd }}</p>
+        }
+      </div>
+
+      <!-- Còn phải trả -->
+      <strong class="payable__left">
+        {{ item.left | vnd }}
+      </strong>
+
+      <!-- Nút sửa, trả -->
+      <div class="actions">
+        @if (canUpdate()) {
+          <a
+            class="button"
+            [routerLink]="['/capital/payables/process', item.id]"
+            [attr.aria-label]="text.editShort + ' ' + item.party"
+          >
+            {{ text.editShort }}
+          </a>
+        }
+        @if (canPay() && !item.isPaid) {
+          <a
+            class="button button--primary"
+            [routerLink]="['/capital/payables/pay', item.id]"
+            [attr.aria-label]="text.pay + ' ' + item.party"
+          >
+            {{ text.pay }}
+          </a>
+        }
+      </div>
+    </li>
+  }
+</ul>

@@ -16,13 +16,15 @@ use crate::{
         guard::guard,
         screen::{
             Action::{Create, Delete, Update, View},
-            CAPITAL_LEDGER, Screen,
+            CAPITAL_LEDGER, CAPITAL_PAYABLES, Screen,
         },
     },
     state::AppState,
 };
 
 const SCREENS: &[Screen] = &[CAPITAL_LEDGER];
+/// Trang Nợ cũng cần tổng nợ và các khoản vay. Handler kiểm thêm quyền Tài chính
+const DEBT_SCREENS: &[Screen] = &[CAPITAL_LEDGER, CAPITAL_PAYABLES];
 
 /// Đủ cho file Excel 5 MB, dạng base64
 const MAX_IMPORT_BODY: usize = 7_000_000;
@@ -40,11 +42,11 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/capital/ledger/summary",
-            guard(get(handler::summary), View, SCREENS),
+            guard(get(handler::summary), View, DEBT_SCREENS),
         )
         .route(
             "/api/capital/ledger/loans",
-            guard(get(handler::loans), View, SCREENS),
+            guard(get(handler::loans), View, DEBT_SCREENS),
         )
         .route(
             "/api/capital/ledger/month",

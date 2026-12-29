@@ -1,0 +1,87 @@
+<!-- Tiêu đề, nút ghi khoản mới -->
+<header class="page-header">
+  <h1>
+    {{ text.title }}
+  </h1>
+  @if (canCreate()) {
+    <a class="button button--primary" routerLink="/capital/ledger/process">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
+</header>
+
+<!-- Lỗi khi xuất Excel -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!summary.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Tiền còn trong quỹ -->
+  <app-capital-fund-summary [summary]="summary.value()" />
+
+  <!-- Chọn tháng, tiền vào ra trong tháng, xuất Excel -->
+  <section class="card">
+    <h2>
+      {{ text.month }}
+    </h2>
+    <div class="month">
+      <app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
+      <button class="button" type="button" [disabled]="isExporting()" (click)="exportMonth()">
+        <app-icon name="receive" />
+        {{ isExporting() ? text.exporting : text.export }}
+      </button>
+    </div>
+    @if (month.hasValue()) {
+      <dl class="flow">
+        @for (item of flow(); track item.label) {
+          <div>
+            <dt>
+              {{ item.label }}
+            </dt>
+            <dd [class]="item.tone">
+              {{ item.amount | vnd }}
+            </dd>
+          </div>
+        }
+      </dl>
+    } @else {
+      <p>
+        {{ common.loading }}
+      </p>
+    }
+  </section>
+
+  <!-- Khoản vay sắp tới hạn hoặc quá hạn, bấm để mở trang Nợ -->
+  @if (nextDue(); as loan) {
+    <a class="card due" routerLink="/capital/payables/get-list">
+      <span class="due__name">
+        <strong> {{ text.dueSoon }}: {{ loan.party }} </strong>
+        <app-due-badge [daysLeft]="loan.daysLeft" />
+      </span>
+      <strong>
+        {{ loan.left | vnd }}
+      </strong>
+      <app-icon name="next" />
+    </a>
+  }
+
+  <!-- Nợ gốc, gửi tiết kiệm, tạm ứng còn lại. Chỉ hiện mục đang có tiền -->
+  @if (cards().length > 0) {
+    <app-stat-cards [cards]="cards()" />
+  }
+
+  <!-- Ai góp bao nhiêu -->
+  <app-capital-members [members]="summary.value().members" />
+}

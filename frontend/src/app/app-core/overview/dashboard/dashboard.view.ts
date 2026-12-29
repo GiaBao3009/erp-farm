@@ -82,8 +82,8 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
     link: '/labor/attendance/get-list',
   });
   const money = [
-    ...(data.loansDue ?? []).map((loan) => moneyNotice('ledger', text.loanDue, loan)),
-    ...(data.payablesDue ?? []).map((item) => moneyNotice('payables', text.payableDue, item)),
+    ...(data.loansDue ?? []).map((loan) => moneyNotice('loan', text.loanDue, loan)),
+    ...(data.payablesDue ?? []).map((item) => moneyNotice('payable', text.payableDue, item)),
   ];
   return [
     ...jobs.filter((job) => job.due === 'late').map(jobNotice),
@@ -117,15 +117,15 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
   ];
 }
 
-// Khoản vay đáo hạn, khoản hẹn trả. Bấm vào thì mở đúng thẻ trong Tài chính
-function moneyNotice(module: 'ledger' | 'payables', title: string, item: MoneyDue): Notice {
+// Khoản vay đáo hạn, khoản hẹn trả. Bấm vào thì mở thẻ Nợ
+function moneyNotice(type: 'loan' | 'payable', title: string, item: MoneyDue): Notice {
   return {
-    id: `${module}-${item.id}`,
+    id: `${type}-${item.id}`,
     icon: 'capital',
     tone: dueTone(item.daysLeft),
     title: `${title}: ${item.party}`,
     note: `${dueText(item.daysLeft)} · ${new VndPipe().transform(item.left)}`,
-    link: `/capital/${module}/get-list`,
+    link: '/capital/payables/get-list',
   };
 }
 

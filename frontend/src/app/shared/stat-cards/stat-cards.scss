@@ -47,7 +47,8 @@ dd {
 
 // Số tiền dài hơn nên chữ nhỏ lại cho vừa thẻ
 .value--text {
-  font-size: 1.1875rem;
+  // Vừa cả số tiền hàng tỷ trên điện thoại
+  font-size: 1.0625rem;
   line-height: 1.6;
   white-space: nowrap;
 

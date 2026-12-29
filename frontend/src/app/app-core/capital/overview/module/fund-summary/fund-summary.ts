@@ -1,20 +1,24 @@
 import { Component, computed, input } from '@angular/core';
 
+import {
+  CapitalKind,
+  CapitalSummary,
+  INCOME_KINDS,
+  SPENDING_KINDS,
+} from '~/shared/capital/capital.type';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { VndPipe } from '~/shared/vnd-pipe';
-
-import { CapitalKind, CapitalSummary, INCOME_KINDS, SPENDING_KINDS } from '../../ledger.type';
 
 interface FundPart {
   label: string;
   amount: string;
 }
 
-// Tiền còn trong quỹ thật to, dưới là tiền vào từ đâu và tiền ra vào việc gì
+// Tiền còn trong quỹ thật to. Tiền vào từ đâu, tiền ra vào việc gì thì bấm mới mở
 @Component({
   imports: [Icon, VndPipe],
-  selector: 'app-ledger-fund-summary',
+  selector: 'app-capital-fund-summary',
   styleUrl: './fund-summary.scss',
   templateUrl: './fund-summary.html',
 })

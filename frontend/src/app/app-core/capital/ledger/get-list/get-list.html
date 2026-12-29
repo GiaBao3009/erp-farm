@@ -1,4 +1,4 @@
-<!-- Tiêu đề, nút ghi khoản mới -->
+<!-- Tiêu đề, nút nạp Excel, ghi khoản mới -->
 <header class="page-header">
   <h1>
     {{ text.title }}
@@ -6,21 +6,72 @@
   @if (canCreate()) {
     <div class="actions">
       <a class="button" routerLink="../import">
-        {{ text.import.title }}
+        {{ capitalText.import.title }}
       </a>
       <a class="button button--primary" routerLink="../process">
         <app-icon name="add" />
-        {{ text.add }}
+        {{ capitalText.add }}
       </a>
     </div>
   }
 </header>
 
-<!-- Lỗi khi xóa, khi xuất Excel -->
+<!-- Lỗi khi xóa -->
 @if (actionError(); as message) {
   <p class="notice" role="alert">
     {{ message }}
   </p>
+}
+
+<!-- Chọn tháng hoặc năm, tiền vào hay ra, loại -->
+<div class="filters">
+  <app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
+  <div class="segmented" role="group" [attr.aria-label]="text.direction">
+    @for (item of directions; track item.key) {
+      <button
+        class="segmented__item"
+        type="button"
+        [attr.aria-pressed]="direction() === item.key"
+        (click)="chooseDirection(item.key)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+  <div class="field filters__kind">
+    <select [formField]="kindField" [attr.aria-label]="capitalText.filter">
+      <option value="">
+        {{ text.allKinds }}
+      </option>
+      @for (item of kinds; track item) {
+        <option [value]="item">
+          {{ text.kinds[item] }}
+        </option>
+      }
+    </select>
+  </div>
+</div>
+
+<!-- Tổng vào, tổng ra của kỳ đang xem -->
+@if (month.hasValue()) {
+  <dl class="totals">
+    <div>
+      <dt>
+        {{ capitalText.income }}
+      </dt>
+      <dd class="income">
+        {{ month.value().income | vnd }}
+      </dd>
+    </div>
+    <div>
+      <dt>
+        {{ capitalText.spending }}
+      </dt>
+      <dd class="spending">
+        {{ month.value().spending | vnd }}
+      </dd>
+    </div>
+  </dl>
 }
 
 @if (errorMessage(); as message) {
@@ -28,100 +79,40 @@
   <p class="notice" role="alert">
     {{ message }}
   </p>
-} @else if (!summary.hasValue()) {
+} @else if (!book.hasValue()) {
   <p>
     {{ common.loading }}
   </p>
-} @else {
-  <!-- Tiền còn trong quỹ, tiền vào từ đâu, tiền ra vào việc gì -->
-  <app-ledger-fund-summary [summary]="summary.value()" />
-
-  <!-- Các khoản vay chưa trả hết, ngày đáo hạn -->
-  <app-ledger-loans [loans]="loans.value()" [canRepay]="canCreate()" />
-
-  <!-- Chọn tháng, tiền vào ra trong tháng, xuất Excel -->
-  <section class="card">
-    <h2>
-      {{ text.month }}
-    </h2>
-    <div class="month">
-      <app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
-      <button class="button" type="button" [disabled]="isBusy()" (click)="exportMonth()">
-        <app-icon name="receive" />
-        {{ isExporting() ? text.exporting : text.export }}
-      </button>
-    </div>
-    @if (month.hasValue()) {
-      <dl class="flow">
-        @for (item of flow(); track item.label) {
-          <div>
-            <dt>
-              {{ item.label }}
-            </dt>
-            <dd [class]="item.tone">
-              {{ item.amount | vnd }}
-            </dd>
-          </div>
-        }
-      </dl>
-    } @else {
-      <p>
-        {{ common.loading }}
-      </p>
-    }
-  </section>
-
-  <!-- Nợ gốc, tiền túi, gửi tiết kiệm, tạm ứng còn lại. Chỉ hiện mục đang có tiền -->
-  @if (cards().length > 0) {
-    <app-stat-cards [cards]="cards()" />
-  }
-
-  <!-- Ai góp bao nhiêu, còn nợ ai -->
-  <app-ledger-parties
-    [members]="summary.value().members"
-    [lenders]="summary.value().lenders"
-    [debts]="summary.value().memberDebts"
+} @else if (days().length === 0) {
+  <!-- Kỳ này chưa ghi gì -->
+  <app-empty-state
+    icon="finance"
+    [title]="capitalText.emptyTitle"
+    [description]="text.emptyDescription"
   />
-
-  <!-- Tiêu đề danh sách, lọc theo loại -->
-  <div class="entries-head">
-    <h2>
-      {{ text.entries }}
-    </h2>
-    <label class="field entries-head__filter">
-      {{ text.filter }}
-      <select [formField]="kindField">
-        <option value="">
-          {{ text.all }}
-        </option>
-        @for (item of kinds; track item) {
-          <option [value]="item">
-            {{ text.kinds[item] }}
-          </option>
+} @else {
+  @for (day of days(); track day.date) {
+    <!-- Một ngày: tên ngày, quỹ tăng giảm bao nhiêu, các khoản trong ngày -->
+    <section class="day">
+      <h2 class="day__head">
+        {{ day.title }}
+        @if (day.total; as total) {
+          <span [class]="total.tone">
+            {{ total.text }}
+          </span>
         }
-      </select>
-    </label>
-  </div>
-
-  <!-- Các khoản đã ghi -->
-  @if (!entries.hasValue()) {
-    <p>
-      {{ common.loading }}
-    </p>
-  } @else if (items().length === 0 && page() === 1) {
-    <app-empty-state
-      icon="finance"
-      [title]="text.emptyTitle"
-      [description]="text.emptyDescription"
-    />
-  } @else {
-    <app-money-list
-      [items]="items()"
-      [canDelete]="canDelete()"
-      [isBusy]="isBusy()"
-      (deleted)="remove($event)"
-    />
+      </h2>
+      <app-ledger-book-day
+        [lines]="day.lines"
+        [canDelete]="canDelete()"
+        [isBusy]="isBusy()"
+        (deleted)="remove($event)"
+      />
+    </section>
   }
+  <p class="tip">
+    {{ text.tip }}
+  </p>
 
   <!-- Chuyển trang, chỉ hiện khi có nhiều hơn 1 trang -->
   @if (page() > 1 || hasMore()) {

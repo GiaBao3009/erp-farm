@@ -101,7 +101,8 @@ export const MENU: readonly MenuArea[] = [
     link: '/capital',
     note: VI.more.capital,
     modules: [
-      { link: '/capital/ledger', title: VI.capital.tab, screenCode: 'capital.ledger' },
+      { link: '/capital/overview', title: VI.capital.tab, screenCode: 'capital.ledger' },
+      { link: '/capital/ledger', title: VI.book.title, screenCode: 'capital.ledger' },
       { link: '/capital/payables', title: VI.payables.title, screenCode: 'capital.payables' },
     ],
   },

@@ -4,6 +4,7 @@ import { formatDate } from '@angular/common';
 export const VN_TIMEZONE = '+0700';
 
 const LONG_DATE = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full', timeZone: 'UTC' });
+const WEEKDAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' });
 
 // "2026-12-14"
 export function vnDate(time: string | Date): string {
@@ -24,6 +25,11 @@ export function addDays(date: string, days: number): string {
 // "Thứ Ba, 15 tháng 12, 2026"
 export function longDate(date: string): string {
   return LONG_DATE.format(new Date(`${date}T00:00:00Z`));
+}
+
+// "Thứ Ba, 15/12", "Chủ Nhật, 20/12"
+export function weekdayDate(date: string): string {
+  return `${WEEKDAY.format(new Date(`${date}T00:00:00Z`))}, ${shortDate(date)}`;
 }
 
 // "T3 15/12", Chủ Nhật là "CN 20/12"

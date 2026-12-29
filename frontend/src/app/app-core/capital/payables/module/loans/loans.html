@@ -1,0 +1,43 @@
+<ul class="list">
+  @for (loan of loans(); track loan.id) {
+    <!-- Một khoản vay: ai cho vay, còn nợ, đáo hạn -->
+    <li class="loan">
+      <div class="loan__info">
+        <p class="loan__name">
+          <strong>
+            {{ loan.party }}
+          </strong>
+          @if (loan.isPaid) {
+            <span class="badge badge--success">
+              {{ paidUp }}
+            </span>
+          } @else if (loan.daysLeft !== null) {
+            <app-due-badge [daysLeft]="loan.daysLeft" />
+          }
+        </p>
+        <p class="hint">
+          {{ text.borrowed }} {{ loan.amount | vnd }}, {{ loan.enteredOn | date: 'dd/MM/yyyy' }}
+          @if (loan.dueOn; as dueOn) {
+            · {{ text.dueShort }} {{ dueOn | date: 'dd/MM/yyyy' }}
+          }
+          @if (loan.annualRate; as rate) {
+            · {{ rate | quantity }}{{ text.perYear }}
+          }
+        </p>
+      </div>
+      <strong class="loan__left">
+        {{ loan.left | vnd }}
+      </strong>
+      @if (canRepay() && !loan.isPaid) {
+        <a
+          class="button"
+          routerLink="/capital/ledger/process"
+          [queryParams]="{ loan: loan.id }"
+          [attr.aria-label]="text.repay + ' ' + loan.party"
+        >
+          {{ text.repay }}
+        </a>
+      }
+    </li>
+  }
+</ul>

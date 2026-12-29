@@ -89,6 +89,7 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     '/finance/expenses/process',
     '/finance/labor-costs/get-list',
     '/finance/supply-costs/get-list',
+    '/capital/overview/get-list',
     '/capital/ledger/get-list',
     '/capital/ledger/process',
     '/capital/ledger/import',

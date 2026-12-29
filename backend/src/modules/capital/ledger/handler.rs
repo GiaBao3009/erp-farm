@@ -9,8 +9,8 @@ use uuid::Uuid;
 use super::{
     import,
     model::{
-        CapitalEntry, CapitalFilter, CapitalInput, CapitalSummary, ImportInput, ImportPreview,
-        Loan, MonthFlow,
+        BookFilter, BookLine, CapitalInput, CapitalSummary, ImportInput, ImportPreview, Loan,
+        MonthFlow,
     },
     report, service,
 };
@@ -27,13 +27,20 @@ use crate::{
 
 pub async fn list(
     State(state): State<AppState>,
-    Query(filter): Query<CapitalFilter>,
+    Extension(actor): Extension<CurrentUser>,
+    Query(period): Query<Period>,
+    Query(filter): Query<BookFilter>,
     Query(page): Query<PageQuery>,
-) -> Result<Json<Page<CapitalEntry>>, AppError> {
-    Ok(Json(service::list(&state.db, &filter, &page).await?))
+) -> Result<Json<Page<BookLine>>, AppError> {
+    let book = service::book(&state.db, &actor, period, &filter, &page).await?;
+    Ok(Json(book))
 }
 
-pub async fn summary(State(state): State<AppState>) -> Result<Json<CapitalSummary>, AppError> {
+pub async fn summary(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+) -> Result<Json<CapitalSummary>, AppError> {
+    service::check_can_view(&actor)?;
     Ok(Json(service::summary(&state.db).await?))
 }
 
@@ -105,7 +112,11 @@ pub async fn update(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn loans(State(state): State<AppState>) -> Result<Json<Vec<Loan>>, AppError> {
+pub async fn loans(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+) -> Result<Json<Vec<Loan>>, AppError> {
+    service::check_can_view(&actor)?;
     Ok(Json(service::loans(&state.db).await?))
 }
 

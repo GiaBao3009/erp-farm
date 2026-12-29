@@ -1,0 +1,23 @@
+<!-- Đã vay, còn nợ và lãi đã trả của từng nơi cho vay, bấm mới mở -->
+<details class="card">
+  <summary class="more">
+    {{ text.lenders }}
+    <app-icon name="next" />
+  </summary>
+  <dl class="money-rows">
+    @for (lender of lenders(); track lender.name) {
+      <div>
+        <dt>
+          {{ lender.name }}
+        </dt>
+        <dd>
+          {{ lender.left | vnd }}
+        </dd>
+        <dd class="hint money-rows__detail">
+          {{ text.borrowed }} {{ lender.borrowed | vnd }} · {{ text.interest }}
+          {{ lender.interest | vnd }}
+        </dd>
+      </div>
+    }
+  </dl>
+</details>

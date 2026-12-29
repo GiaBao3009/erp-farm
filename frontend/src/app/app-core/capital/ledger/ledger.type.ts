@@ -1,81 +1,37 @@
+import { CapitalKind } from '~/shared/capital/capital.type';
 import { MoneySource } from '~/shared/money-source/money-source';
 
-// Thứ tự hiện trên màn hình
-export const INCOME_KINDS = [
-  'contribution',
-  'loan',
-  'other_income',
-  'deposit_interest',
-  'deposit_withdrawal',
-  'advance_return',
-  'member_advance',
-] as const;
+// Khoản ghi ở menu khác, trong Sổ ghi chỉ để xem
+export const FARM_KINDS = ['labor', 'salary', 'supply', 'expense'] as const;
 
-export const SPENDING_KINDS = [
-  'land_purchase',
-  'asset_purchase',
-  'loan_interest',
-  'loan_repayment',
-  'deposit',
-  'advance',
-  'member_advance_return',
-  // Chỉ sinh ra khi trả ở Còn phải trả
-  'supplier_payment',
-] as const;
+export type FarmKind = (typeof FARM_KINDS)[number];
 
-// Chuyển giữa tiền mặt và ngân hàng, quỹ không đổi
-export const TRANSFER_KINDS = ['cash_withdrawal', 'cash_deposit'] as const;
+export type BookKind = CapitalKind | FarmKind;
 
-export const CAPITAL_KINDS = [...INCOME_KINDS, ...SPENDING_KINDS, ...TRANSFER_KINDS] as const;
+export type Direction = 'income' | 'spending' | 'transfer';
 
-export type CapitalKind = (typeof CAPITAL_KINDS)[number];
-
-// Tiền là chuỗi để không sai số
-export interface CapitalEntry extends MoneySource {
-  id: string;
-  kind: CapitalKind;
-  enteredOn: string;
+// Một dòng trong Sổ ghi. Tiền là chuỗi để không sai số
+export interface BookLine extends MoneySource {
+  // null là dòng gộp: người xem không được thấy tên người lãnh
+  id: string | null;
+  kind: BookKind;
+  direction: Direction;
+  movedOn: string;
   amount: string;
   party: string;
   note: string;
+  // Ngày đó quỹ tăng giảm bao nhiêu, do BE tính
+  dayTotal: string;
 }
 
-export interface CapitalPage {
-  items: CapitalEntry[];
+export interface BookPage {
+  items: BookLine[];
   hasMore: boolean;
 }
 
-export interface KindTotal {
-  kind: CapitalKind;
-  amount: string;
-}
-
-// Một người hoặc ngân hàng cho vay
-export interface Lender {
-  name: string;
-  borrowed: string;
-  repaid: string;
-  left: string;
-  interest: string;
-}
-
-export interface CapitalSummary {
-  // Chỉ có những loại đã ghi ít nhất một khoản
-  totals: KindTotal[];
-  // Tiền còn trong quỹ, và mọi khoản ở menu Chi phí từ trước tới nay
-  fundLeft: string;
-  // Hai chỗ cộng lại bằng `fundLeft`
-  cashLeft: string;
-  bankLeft: string;
-  farmCost: string;
-  memberAdvanceLeft: string;
-  // Vườn còn nợ tiền trả hộ của từng người
-  memberDebts: { name: string; amount: string }[];
-  members: { name: string; amount: string }[];
-  lenders: Lender[];
-  loanLeft: string;
-  depositLeft: string;
-  advanceLeft: string;
+export interface BookFilter {
+  direction: Direction | '';
+  kind: BookKind | '';
 }
 
 export interface CapitalInput extends MoneySource {
@@ -90,29 +46,6 @@ export interface CapitalInput extends MoneySource {
   annualRate: string | null;
   // Chỉ có ở Trả nợ gốc, null là không rõ khoản nào
   loanId: string | null;
-}
-
-// Tiền vào, tiền ra trong một tháng. Mọi số tổng do BE tính
-export interface MonthFlow {
-  opening: string;
-  income: string;
-  spending: string;
-  closing: string;
-}
-
-// Một khoản vay, nợ còn lại do BE tính
-export interface Loan {
-  id: string;
-  party: string;
-  enteredOn: string;
-  amount: string;
-  note: string;
-  dueOn: string | null;
-  annualRate: string | null;
-  repaid: string;
-  left: string;
-  // null là không có ngày đáo hạn, số âm là quá hạn
-  daysLeft: number | null;
 }
 
 // `similar`: trong app đã có khoản cùng ngày, cùng số tiền

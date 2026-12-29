@@ -4,7 +4,7 @@ import { VI } from '../i18n/vi';
 
 // Hy chốt 29/12/2026: nhắc trước 30 ngày, còn 7 ngày thì nhắc gấp, quá hạn thì đỏ
 const URGENT_DAYS = 7;
-const SOON_DAYS = 30;
+export const SOON_DAYS = 30;
 
 // Số âm là đã quá hạn
 export function dueText(daysLeft: number): string {

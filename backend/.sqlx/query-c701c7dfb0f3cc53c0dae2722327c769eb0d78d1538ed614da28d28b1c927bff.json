@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH lines AS (\n               SELECT id, kind, entered_on AS moved_on, amount, party, note, paid_from, payer,\n                      CASE WHEN kind IN ('cash_withdrawal', 'cash_deposit') THEN 'transfer'\n                           WHEN kind IN ('contribution', 'loan', 'other_income',\n                                         'deposit_interest', 'deposit_withdrawal',\n                                         'advance_return', 'member_advance') THEN 'income'\n                           ELSE 'spending' END AS direction\n               FROM capital_entries\n               WHERE entered_on BETWEEN $1 AND $2\n               UNION ALL\n               SELECT id, 'expense', spent_on, amount, '', note, paid_from, payer, 'spending'\n               FROM expenses\n               WHERE spent_on BETWEEN $1 AND $2\n               UNION ALL\n               SELECT m.id, 'supply', m.moved_on, ROUND(m.quantity * m.unit_price), s.name, m.note,\n                      m.paid_from, m.payer, 'spending'\n               FROM stock_movements m\n               JOIN supplies s ON s.id = m.supply_id\n               WHERE m.kind = 'receipt' AND m.paid_from <> 'credit' AND m.unit_price IS NOT NULL\n                 AND m.moved_on BETWEEN $1 AND $2\n                 AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n               UNION ALL\n               SELECT MIN(l.work_order_id::text)::uuid, 'labor', l.paid_on, SUM(l.amount),\n                      COALESCE(MIN(l.worker), ''), COALESCE(MIN(l.task), ''),\n                      l.paid_from, l.payer, 'spending'\n               FROM (\n                   SELECT p.paid_on, p.amount, p.paid_from, p.payer,\n                          CASE WHEN $5 THEN p.id END AS line_id,\n                          CASE WHEN $5 THEN p.work_order_id END AS work_order_id,\n                          CASE WHEN $5 THEN w.name END AS worker,\n                          CASE WHEN $5 THEN o.task_name END AS task\n                   FROM work_order_payments p\n                   JOIN work_orders o ON o.id = p.work_order_id\n                   JOIN workers w ON w.id = o.worker_id\n                   WHERE p.paid_on BETWEEN $1 AND $2\n               ) l\n               GROUP BY l.line_id, l.paid_on, l.paid_from, l.payer\n               UNION ALL\n               SELECT MIN(l.line_id::text)::uuid, 'salary', MAX(l.paid_on), SUM(l.amount),\n                      COALESCE(MIN(l.name), ''), '', l.paid_from, l.payer, 'spending'\n               FROM (\n                   SELECT p.paid_on, p.amount, p.paid_from, p.payer,\n                          CASE WHEN $6 THEN p.id END AS line_id,\n                          CASE WHEN $6 THEN s.name END AS name\n                   FROM staff_payments p\n                   JOIN staff s ON s.id = p.staff_id\n                   WHERE p.paid_on BETWEEN $1 AND $2\n               ) l\n               GROUP BY l.line_id, date_trunc('month', l.paid_on), l.paid_from, l.payer\n           )\n           SELECT id, kind AS \"kind!\", direction AS \"direction!: Direction\",\n                  moved_on AS \"moved_on!\", amount AS \"amount!\", party AS \"party!\", note AS \"note!\",\n                  paid_from AS \"paid_from!: PaidFrom\", payer AS \"payer!\",\n                  SUM(CASE WHEN direction = 'transfer' OR paid_from = 'member' THEN 0\n                           WHEN direction = 'income' THEN amount\n                           ELSE -amount END) OVER (PARTITION BY moved_on) AS \"day_total!\"\n           FROM lines\n           WHERE ($3::text IS NULL OR kind = $3) AND ($4::text IS NULL OR direction = $4)\n           ORDER BY moved_on DESC, id DESC NULLS LAST, kind, paid_from, payer\n           LIMIT $7 OFFSET $8",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "direction!: Direction",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "moved_on!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "party!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "note!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "paid_from!: PaidFrom",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "payer!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "day_total!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c701c7dfb0f3cc53c0dae2722327c769eb0d78d1538ed614da28d28b1c927bff"
+}

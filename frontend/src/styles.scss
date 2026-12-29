@@ -806,3 +806,75 @@ input[type='radio'] {
     transition: none !important;
   }
 }
+
+// Tên bên trái, số tiền bên phải, mỗi người một hàng
+.money-rows {
+  margin: 0;
+  padding: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.125rem 1rem;
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  div:first-child {
+    border-top: 0;
+  }
+
+  dt {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 800;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .money-rows__detail {
+    grid-column: 1 / -1;
+    font-size: var(--text-note);
+    font-weight: 400;
+    white-space: normal;
+  }
+}
+
+// Dòng bấm để mở thêm: chữ bên trái, mũi tên bên phải quay lên khi đang mở
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--control);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  app-icon {
+    --icon-size: 1.25rem;
+
+    flex: none;
+    color: var(--color-text-muted);
+    transform: rotate(90deg);
+  }
+
+  details[open] > & app-icon {
+    transform: rotate(-90deg);
+  }
+}
+
+// Thẻ gấp lại: lúc đóng chỉ cao bằng một hàng chữ
+details.card {
+  display: block;
+  padding-block: 0.5rem;
+}

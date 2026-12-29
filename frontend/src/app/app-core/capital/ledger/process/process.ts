@@ -12,6 +12,13 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { apiErrorMessage } from '~/shared/api-error';
+import { CapitalService } from '~/shared/capital/capital.service';
+import {
+  CapitalKind,
+  INCOME_KINDS,
+  SPENDING_KINDS,
+  TRANSFER_KINDS,
+} from '~/shared/capital/capital.type';
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
 import {
@@ -36,13 +43,7 @@ import { vnToday } from '~/shared/vn-time';
 import { VndPipe } from '~/shared/vnd-pipe';
 
 import { LedgerService } from '../ledger.service';
-import {
-  CapitalInput,
-  CapitalKind,
-  INCOME_KINDS,
-  SPENDING_KINDS,
-  TRANSFER_KINDS,
-} from '../ledger.type';
+import { CapitalInput } from '../ledger.type';
 
 // 8 hoặc 8,5 hoặc 12,25
 const RATE_PATTERN = /^\s*\d{1,3}([.,]\d{1,2})?\s*$/;
@@ -77,6 +78,7 @@ interface CapitalForm {
 export class Process {
   private readonly router = inject(Router);
   private readonly ledgerService = inject(LedgerService);
+  private readonly capitalService = inject(CapitalService);
   // Gửi lại sau khi mất sóng thì dùng cùng mã, máy chủ không ghi thêm
   private readonly requestId = createRequestId();
 
@@ -103,13 +105,13 @@ export class Process {
       { label: this.text.transfer, kinds: TRANSFER_KINDS },
     ];
   });
-  private readonly summary = this.ledgerService.getSummary();
+  private readonly summary = this.capitalService.getSummary();
   protected readonly parties = computed(() => {
     if (!this.summary.hasValue()) return [];
     const { members, lenders, memberDebts } = this.summary.value();
     return [...new Set([...members, ...lenders, ...memberDebts].map(({ name }) => name))];
   });
-  protected readonly allLoans = this.ledgerService.getLoans();
+  protected readonly allLoans = this.capitalService.getLoans();
   // Khoản đã trả hết chỉ hiện khi đang sửa lần trả của khoản đó
   protected readonly loans = computed(() => {
     const chosen = this.capitalForm.loanId().value();

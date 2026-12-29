@@ -1,0 +1,81 @@
+<!-- Các khoản trong một ngày. Dòng sửa được thì bấm vào mới hiện nút -->
+<ul class="card list">
+  @for (line of lines(); track line.key) {
+    <li>
+      @if (line.link || (line.ownId && canDelete())) {
+        <details>
+          <!-- Vào hay ra, loại, của ai, số tiền -->
+          <summary class="line">
+            <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ line }" />
+            <app-icon class="line__arrow" name="next" />
+          </summary>
+
+          <!-- Sửa, xóa, hoặc mở chỗ đã ghi -->
+          <div class="actions line__actions">
+            @if (confirmingKey() === line.key) {
+              <p>
+                {{ text.question }}
+              </p>
+              <button class="button" type="button" (click)="confirmingKey.set(undefined)">
+                {{ common.deleteNo }}
+              </button>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="isBusy()"
+                (click)="remove(line)"
+              >
+                {{ common.deleteYes }}
+              </button>
+            } @else {
+              @if (line.link; as link) {
+                <a
+                  class="button"
+                  [routerLink]="link.path"
+                  [attr.aria-label]="link.label + ' ' + line.title"
+                >
+                  {{ link.label }}
+                </a>
+              }
+              @if (line.ownId && canDelete()) {
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-label]="text.delete + ' ' + line.title"
+                  (click)="confirmingKey.set(line.key)"
+                >
+                  {{ text.delete }}
+                </button>
+              }
+            }
+          </div>
+        </details>
+      } @else {
+        <!-- Người chỉ được xem -->
+        <div class="line">
+          <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ line }" />
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<!-- Phần chữ của một dòng, dùng chung cho dòng bấm được và dòng chỉ xem -->
+<ng-template #content let-line="line">
+  <span class="tile" [class]="line.iconTone" aria-hidden="true">
+    <app-icon [name]="line.icon" />
+  </span>
+  <span class="line__main">
+    <strong>
+      {{ line.title }}
+    </strong>
+    @if (line.detail) {
+      <span class="hint">
+        {{ line.detail }}
+      </span>
+    }
+  </span>
+  <strong class="line__amount" [class]="line.amountTone">
+    {{ line.amount }}
+  </strong>
+</ng-template>

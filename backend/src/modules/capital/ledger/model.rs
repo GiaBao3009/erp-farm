@@ -97,9 +97,40 @@ impl CapitalKind {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum Direction {
+    Income,
+    Spending,
+    /// Chuyển giữa tiền mặt và ngân hàng
+    Transfer,
+}
+
 #[derive(Debug, Deserialize)]
-pub struct CapitalFilter {
-    pub kind: Option<CapitalKind>,
+pub struct BookFilter {
+    /// Một loại ở Tài chính, hoặc `labor`, `salary`, `supply`, `expense`
+    pub kind: Option<String>,
+    pub direction: Option<Direction>,
+}
+
+/// Một dòng trong Sổ ghi: mọi lần tiền vào, tiền ra của vườn.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BookLine {
+    /// Khoản đã ghi, để mở đúng chỗ mà sửa. Dòng gộp thì trống
+    pub id: Option<Uuid>,
+    pub kind: String,
+    pub direction: Direction,
+    pub moved_on: NaiveDate,
+    pub amount: Decimal,
+    /// Tên người, ngân hàng, vật tư. Người xem không có quyền thì trống
+    pub party: String,
+    pub note: String,
+    pub paid_from: PaidFrom,
+    pub payer: String,
+    /// Ngày đó quỹ tăng giảm bao nhiêu, cộng mọi dòng đúng bộ lọc kể cả dòng ở trang khác
+    pub day_total: Decimal,
 }
 
 /// Một khoản thu chi vốn. Tiền là chuỗi để không sai số.

@@ -16,90 +16,89 @@
   <p class="notice" role="alert">
     {{ message }}
   </p>
-} @else if (!payables.hasValue()) {
+} @else if (isLoading()) {
   <p>
     {{ common.loading }}
   </p>
-} @else if (items().length === 0) {
+} @else if (isEmpty()) {
   <!-- Trạng thái chưa có dữ liệu -->
   <app-empty-state icon="finance" [title]="text.emptyTitle" [description]="text.emptyDescription" />
 } @else {
-  <!-- Tổng còn phải trả -->
-  <section class="card">
-    <h2 class="card-title">
-      <span class="tile tile--warning">
-        <app-icon name="finance" />
-      </span>
-      {{ text.totalLeft }}
-    </h2>
-    <p class="total">
-      {{ payables.value().left | vnd }}
-    </p>
-    <p class="tip">
-      {{ text.tip }}
-    </p>
-  </section>
+  <!-- Tổng từng loại nợ, chỉ hiện loại đang còn nợ -->
+  @if (cards().length > 0) {
+    <app-stat-cards [cards]="cards()" />
+  }
 
-  <!-- Từng khoản, gần tới hẹn đứng đầu, trả xong nằm cuối -->
-  <ul class="card list">
-    @for (item of items(); track item.id) {
-      <li class="payable">
-        <!-- Trả ai, việc gì, hẹn ngày nào -->
-        <div class="payable__info">
-          <p class="payable__name">
-            <strong>
-              {{ item.party }}
-            </strong>
-            @if (item.isPaid) {
-              <span class="badge badge--success">
-                {{ text.paidUp }}
-              </span>
-            } @else if (item.daysLeft !== null) {
-              <app-due-badge [daysLeft]="item.daysLeft" />
-            }
-          </p>
-          <p class="hint">
-            {{ text.kinds[item.kind] }}
-            @if (item.note) {
-              · {{ item.note }}
-            }
-            · {{ text.since }} {{ item.incurredOn | date: 'dd/MM/yyyy' }}
-            @if (item.dueOn; as dueOn) {
-              · {{ text.dueShort }} {{ dueOn | date: 'dd/MM/yyyy' }}
-            }
-          </p>
-          @if (item.hasPaid) {
-            <p class="hint">{{ text.paid }} {{ item.paid | vnd }} / {{ item.amount | vnd }}</p>
-          }
-        </div>
+  <!-- Khoản vay chưa trả hết -->
+  @if (openLoans().length > 0) {
+    <section class="card">
+      <h2>
+        {{ text.loans }}
+      </h2>
+      <app-payables-loans [loans]="openLoans()" [canRepay]="canRepay()" />
+      @if (hasUnlinkedRepayment()) {
+        <p class="hint">
+          {{ text.unlinkedTip }}
+        </p>
+      }
+      <p class="tip">
+        {{ capitalText.renewTip }}
+      </p>
+    </section>
+  }
 
-        <!-- Còn phải trả -->
-        <strong class="payable__left">
-          {{ item.left | vnd }}
-        </strong>
+  <!-- Tiền đất, vật tư mua chịu, việc khác chưa trả hết -->
+  @if (openBills().length > 0) {
+    <section class="card">
+      <h2>
+        {{ text.bills }}
+      </h2>
+      <app-payables-bills
+        [payables]="openBills()"
+        [canUpdate]="canUpdate()"
+        [canPay]="canCreate()"
+      />
+      <p class="tip">
+        {{ text.tip }}
+      </p>
+    </section>
+  }
 
-        <!-- Nút sửa, trả -->
-        <div class="actions">
-          @if (canUpdate()) {
-            <a
-              class="button"
-              [routerLink]="['../process', item.id]"
-              [attr.aria-label]="text.editShort + ' ' + item.party"
-            >
-              {{ text.editShort }}
-            </a>
-          }
-          @if (canCreate() && !item.isPaid) {
-            <a
-              class="button button--primary"
-              [routerLink]="['../pay', item.id]"
-              [attr.aria-label]="text.pay + ' ' + item.party"
-            >
-              {{ text.pay }}
-            </a>
-          }
-        </div>
-      </li>
-    }
-  </ul>
+  <!-- Vườn còn nợ tiền trả hộ của ai -->
+  @if (memberDebts().length > 0) {
+    <section class="card">
+      <h2>
+        {{ capitalText.memberDebts }}
+      </h2>
+      <dl class="money-rows">
+        @for (debt of memberDebts(); track debt.name) {
+          <div>
+            <dt>
+              {{ debt.name }}
+            </dt>
+            <dd>
+              {{ debt.amount | vnd }}
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
+  <!-- Đã vay, lãi đã trả của từng nơi cho vay -->
+  @if (lenders().length > 0) {
+    <app-payables-lenders [lenders]="lenders()" />
+  }
+
+  <!-- Khoản đã trả xong, bấm mới mở -->
+  @if (paidCount() > 0) {
+    <details class="card">
+      <summary class="more">
+        {{ text.done }} ({{ paidCount() }})
+        <app-icon name="next" />
+      </summary>
+      <app-payables-loans [loans]="paidLoans()" [canRepay]="false" />
+      <app-payables-bills [payables]="paidBills()" [canUpdate]="canUpdate()" [canPay]="false" />
+    </details>
+  }
 }

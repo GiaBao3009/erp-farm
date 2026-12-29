@@ -1,27 +1,35 @@
-app-stat-cards {
-  display: block;
-  margin-bottom: 1rem;
-}
-
-.month {
+// Máy tính một hàng, điện thoại xếp dọc
+.filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  align-items: start;
+  gap: 0 0.75rem;
+  margin-bottom: 0.5rem;
+
+  .segmented {
+    margin-bottom: 1rem;
+  }
+
+  .filters__kind {
+    flex: 1 1 10rem;
+    max-width: 18rem;
+  }
 }
 
-// Đầu tháng, vào, ra, cuối tháng: điện thoại 2 cột, máy tính 4 cột
-.flow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem;
-  margin: 0;
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  margin: 0 0 0.5rem;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
 
   dt {
     color: var(--color-text-muted);
-    font-size: var(--text-note);
-    font-weight: 600;
   }
 
   dd {
@@ -33,24 +41,27 @@ app-stat-cards {
   }
 }
 
-.flow--income {
+.day {
+  margin-bottom: 1rem;
+}
+
+.day__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0.25rem 0.5rem;
+  font-size: 1rem;
+
+  span {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.income {
   color: var(--color-primary-strong);
 }
 
-.flow--spending {
+.spending {
   color: var(--color-danger);
-}
-
-.entries-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin: 1.5rem 0 0.75rem;
-}
-
-.entries-head__filter {
-  grid-template-columns: auto minmax(10rem, 1fr);
-  align-items: center;
 }

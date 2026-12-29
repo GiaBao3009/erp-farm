@@ -34,7 +34,7 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
 | Chi phí | Chi phí, Nhân công, Vật tư |
-| Tài chính | Thu chi (vốn góp, nợ vay, tạm ứng), Còn phải trả. Tách thành menu riêng 29/12/2026 |
+| Tài chính | Ba thẻ: Tổng quan (số chính), Sổ ghi (mọi tiền vào, tiền ra theo ngày), Nợ (khoản vay, còn phải trả, tiền trả hộ). Hy chốt 29/12/2026 |
 | Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
 | AI Sâu bệnh | Chụp ảnh, lịch sử. Nằm cuối menu |
 
@@ -232,9 +232,9 @@ flowchart LR
   LG[Lương đã trả] --> CP
   NK[Nhập kho có giá] --> CP
   KH[Chi phí khác] --> CP
-  NK -- mua chịu --> PT[Còn phải trả]
+  NK -- mua chịu --> PT[Nợ: Còn phải trả]
   DAT[Tiền đất, tài sản, việc khác chưa trả] --> PT
-  PT -- trả đất, tài sản --> TC[Thu chi trong Tài chính]
+  PT -- trả đất, tài sản --> TC[Sổ ghi trong Tài chính]
   PT -- trả tiền mua chịu --> TC
   PT -- trả việc khác --> KH
   CP -- trừ phần còn mua chịu --> Q[Quỹ: tiền mặt + ngân hàng]
@@ -252,12 +252,12 @@ flowchart LR
 | Mua phân, thuốc, đồ vào kho | Kho, Nhập kho | Chi phí khác, Mua tài sản khác |
 | Mua vật tư chưa trả tiền | Kho, Nhập kho, chọn Mua chịu | Còn phải trả (tự hiện) |
 | Trả tiền mua chịu | Còn phải trả, nút Trả | Nhập kho lần nữa, Chi phí khác |
-| Tiền đất, tài sản chưa trả hết | Còn phải trả, rồi bấm Trả mỗi lần | Thu chi, loại Mua đất |
-| Góp vốn, vay, trả gốc, trả lãi | Thu chi | Chi phí khác |
+| Tiền đất, tài sản chưa trả hết | Còn phải trả, rồi bấm Trả mỗi lần | Sổ ghi, loại Mua đất |
+| Góp vốn, vay, trả gốc, trả lãi | Sổ ghi | Chi phí khác |
 | Khoản đã có trong app | Để nguyên trong app | File Excel sẽ nạp |
 | Người góp trả hộ một món | Ngay ở món đó, chọn Người trả hộ | Ứng tiền túi |
-| Người góp đưa tiền vào quỹ cho mượn | Thu chi, Ứng tiền túi | |
-| Rút, nộp tiền ngân hàng | Thu chi, hai loại Rút và Nộp | |
+| Người góp đưa tiền vào quỹ cho mượn | Sổ ghi, Ứng tiền túi | |
+| Rút, nộp tiền ngân hàng | Sổ ghi, hai loại Rút và Nộp | |
 
 Các ghi chú này hiện ngay trên form: chữ nhỏ, nghiêng, nhạt hơn chữ thường (lớp `.tip`). Thêm form tiền mới thì phải có ghi chú như vậy (Hy dặn 29/12/2026).
 
@@ -265,12 +265,12 @@ Các ghi chú này hiện ngay trên form: chữ nhỏ, nghiêng, nhạt hơn ch
 
 ```mermaid
 flowchart LR
-  V[Ghi Vay tiền: ngày đáo hạn, lãi suất] --> L[Danh sách Khoản vay chưa trả hết]
+  V[Ghi Vay tiền: ngày đáo hạn, lãi suất] --> L[Thẻ Nợ, khối Khoản vay]
   L -- còn 30 ngày --> N[Thông báo ở Tổng quan]
   N -- còn 7 ngày --> G[Nhắc gấp]
   G -- quá hạn --> D[Màu đỏ cho tới khi trả hết]
   L -- nút Trả gốc --> T[Ghi Trả nợ gốc, đã chọn sẵn khoản vay]
-  T -- trả đủ --> H[Hết nhắc, ẩn khỏi danh sách]
+  T -- trả đủ --> H[Hết nhắc, nằm trong mục Đã trả xong]
 ```
 
 - Đáo hạn rồi vay lại: ghi Trả gốc cho khoản cũ, rồi ghi một khoản Vay tiền mới. Không sửa khoản cũ.
@@ -285,7 +285,7 @@ flowchart LR
 
 **Sửa khoản đã ghi:**
 
-- Chi phí khác, Thu chi và Còn phải trả sửa được khi có quyền Sửa. Số cũ, số mới nằm trong `audit_logs`.
+- Chi phí khác, khoản ghi trong Tài chính và Còn phải trả sửa được khi có quyền Sửa. Số cũ, số mới nằm trong `audit_logs`.
 - Khoản do bấm Trả ở Còn phải trả tạo ra, và khoản vay đã có lần trả gốc, thì sửa được số tiền nhưng không đổi loại.
 - Phiếu kho vẫn chỉ hủy, không sửa. Phiếu mua chịu đã trả một phần thì phải xóa lần trả trước mới hủy được.
 
@@ -302,7 +302,7 @@ flowchart LR
   C --> L[Bấm Lưu]
   K --> L
   L -- Chi phí vườn --> CP[Chi phí khác]
-  L -- loại khác --> TC[Thu chi]
+  L -- loại khác --> TC[Sổ ghi]
 ```
 
 - Chưa bấm Lưu thì chưa ghi gì. Lưu thì vào hết hoặc không dòng nào.
@@ -310,11 +310,19 @@ flowchart LR
 - Dòng đã nạp rồi sửa hoặc xóa trong app thì nạp lại file cũng không quay lại.
 - Khoản đã ghi trong app (tiền khoán, lương, nhập kho, chi phí) thì đừng ghi thêm vào Excel. Dòng cùng ngày, cùng số tiền với khoản đã có thì app cảnh báo và không chọn sẵn.
 - Trả nợ gốc nạp từ Excel trừ vào tổng nợ gốc, nhưng chưa gắn vào khoản vay nào. Muốn hết nhắc đáo hạn thì sửa khoản đó trong app và chọn khoản vay.
-- Cần quyền Thêm của cả Thu chi và Chi phí khác.
+- Cần quyền Thêm của cả Tài chính và Chi phí khác.
+
+**Sổ ghi (Hy chốt 29/12/2026):**
+
+- Gồm **mọi** tiền vào, tiền ra: khoản ghi trong Tài chính, tiền khoán, lương, mua vật tư, chi phí khác. Vật tư mua chịu chỉ hiện khi trả người bán.
+- Xếp theo ngày như nhật ký, lọc theo tháng hoặc năm, tiền vào, tiền ra, loại.
+- Khoản ghi ở menu khác thì trong Sổ ghi chỉ để xem, có nút mở đúng chỗ đã ghi để sửa. Chỉ khoản ghi trong Tài chính mới xóa được ở đây.
+- Người không có quyền xem Tiền khoán thì chỉ thấy tổng tiền thợ từng ngày. Không có quyền xem Lương thì chỉ thấy một dòng tổng lương của tháng, đặt ở ngày trả cuối. Không hiện tên, để cổ đông không biết lương từng người.
+- Khoản nợ trả xong nằm trong mục Đã trả xong của thẻ Nợ, bấm mới mở.
 
 **Ai thấy gì:**
 
-- Tài chính (hai thẻ Thu chi và Còn phải trả) chỉ Hy và cổ đông góp vốn. Cổ đông chỉ xem.
+- Tài chính (ba thẻ Tổng quan, Sổ ghi, Nợ) chỉ Hy và cổ đông góp vốn. Cổ đông chỉ xem.
 - Người không được xem Lương thì trang Chi phí không có dòng Lương, tổng cũng không gồm lương.
 - **Xuất Excel** theo tháng: Tổng kết, Thu chi vốn, Góp vốn, Nợ vay, Chi phí khác, Vật tư, Nhân công. Người bấm không được xem màn hình nào thì file không có trang đó. Bảng chia phần chi phí cần cả quyền Lương.
 
@@ -343,8 +351,8 @@ flowchart LR
 | Tiền khoán | [viec-khoan.md](viec-khoan.md) | `labor/work_orders` | `labor/work-orders` |
 | Nhân sự, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `labor/staff`, `labor/salaries` |
 | Chi phí, Nhân công, Vật tư | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
-| Tài chính: Thu chi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/ledger` |
-| Tài chính: Còn phải trả | như trên | `capital/payables` | `capital/payables` |
+| Tài chính: Tổng quan, Sổ ghi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/overview`, `capital/ledger` |
+| Tài chính: Nợ | như trên | `capital/payables` | `capital/payables` |
 | Tiền từ đâu, nhãn hạn trả | [finance.md](finance.md) | `src/shared/money_source.rs` | `shared/money-source`, `shared/due-badge` |
 | AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |

@@ -4,7 +4,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Accounts, CapitalEntry, CapitalInput, CapitalKind, KindTotal, Lender, Loan, Member, MoveCount,
+    Accounts, BookFilter, BookLine, CapitalEntry, CapitalInput, CapitalKind, Direction, KindTotal,
+    Lender, Loan, Member, MoveCount,
 };
 use crate::shared::{money_source::PaidFrom, period::Period};
 
@@ -14,22 +15,92 @@ pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
         .await
 }
 
-pub async fn list(
+/// Người xem có thấy từng người thợ, từng người lãnh lương không.
+#[derive(Debug, Clone, Copy)]
+pub struct BookAccess {
+    pub labor: bool,
+    pub salaries: bool,
+}
+
+/// Mọi lần tiền vào, tiền ra trong kỳ, mới đứng trước. Nguồn giống view `money_moves`.
+/// Không được xem tiền khoán thì gộp theo ngày, không được xem lương thì gộp theo tháng.
+/// Trả hộ bằng tiền túi và chuyển chỗ giữ tiền không làm quỹ đổi nên không vào tổng ngày.
+pub async fn list_book(
     db: impl PgExecutor<'_>,
-    kind: Option<CapitalKind>,
+    period: Period,
+    filter: &BookFilter,
+    access: BookAccess,
     limit: i64,
     offset: i64,
-) -> sqlx::Result<Vec<CapitalEntry>> {
+) -> sqlx::Result<Vec<BookLine>> {
     sqlx::query_as!(
-        CapitalEntry,
-        r#"SELECT id, kind AS "kind: CapitalKind", entered_on, amount, party, note,
-                  paid_from AS "paid_from: PaidFrom", payer, due_on, annual_rate, loan_id,
-                  payable_id IS NOT NULL AS "is_payable_payment!"
-           FROM capital_entries
-           WHERE $1::text IS NULL OR kind = $1
-           ORDER BY entered_on DESC, id DESC
-           LIMIT $2 OFFSET $3"#,
-        kind as Option<CapitalKind>,
+        BookLine,
+        r#"WITH lines AS (
+               SELECT id, kind, entered_on AS moved_on, amount, party, note, paid_from, payer,
+                      CASE WHEN kind IN ('cash_withdrawal', 'cash_deposit') THEN 'transfer'
+                           WHEN kind IN ('contribution', 'loan', 'other_income',
+                                         'deposit_interest', 'deposit_withdrawal',
+                                         'advance_return', 'member_advance') THEN 'income'
+                           ELSE 'spending' END AS direction
+               FROM capital_entries
+               WHERE entered_on BETWEEN $1 AND $2
+               UNION ALL
+               SELECT id, 'expense', spent_on, amount, '', note, paid_from, payer, 'spending'
+               FROM expenses
+               WHERE spent_on BETWEEN $1 AND $2
+               UNION ALL
+               SELECT m.id, 'supply', m.moved_on, ROUND(m.quantity * m.unit_price), s.name, m.note,
+                      m.paid_from, m.payer, 'spending'
+               FROM stock_movements m
+               JOIN supplies s ON s.id = m.supply_id
+               WHERE m.kind = 'receipt' AND m.paid_from <> 'credit' AND m.unit_price IS NOT NULL
+                 AND m.moved_on BETWEEN $1 AND $2
+                 AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)
+               UNION ALL
+               SELECT MIN(l.work_order_id::text)::uuid, 'labor', l.paid_on, SUM(l.amount),
+                      COALESCE(MIN(l.worker), ''), COALESCE(MIN(l.task), ''),
+                      l.paid_from, l.payer, 'spending'
+               FROM (
+                   SELECT p.paid_on, p.amount, p.paid_from, p.payer,
+                          CASE WHEN $5 THEN p.id END AS line_id,
+                          CASE WHEN $5 THEN p.work_order_id END AS work_order_id,
+                          CASE WHEN $5 THEN w.name END AS worker,
+                          CASE WHEN $5 THEN o.task_name END AS task
+                   FROM work_order_payments p
+                   JOIN work_orders o ON o.id = p.work_order_id
+                   JOIN workers w ON w.id = o.worker_id
+                   WHERE p.paid_on BETWEEN $1 AND $2
+               ) l
+               GROUP BY l.line_id, l.paid_on, l.paid_from, l.payer
+               UNION ALL
+               SELECT MIN(l.line_id::text)::uuid, 'salary', MAX(l.paid_on), SUM(l.amount),
+                      COALESCE(MIN(l.name), ''), '', l.paid_from, l.payer, 'spending'
+               FROM (
+                   SELECT p.paid_on, p.amount, p.paid_from, p.payer,
+                          CASE WHEN $6 THEN p.id END AS line_id,
+                          CASE WHEN $6 THEN s.name END AS name
+                   FROM staff_payments p
+                   JOIN staff s ON s.id = p.staff_id
+                   WHERE p.paid_on BETWEEN $1 AND $2
+               ) l
+               GROUP BY l.line_id, date_trunc('month', l.paid_on), l.paid_from, l.payer
+           )
+           SELECT id, kind AS "kind!", direction AS "direction!: Direction",
+                  moved_on AS "moved_on!", amount AS "amount!", party AS "party!", note AS "note!",
+                  paid_from AS "paid_from!: PaidFrom", payer AS "payer!",
+                  SUM(CASE WHEN direction = 'transfer' OR paid_from = 'member' THEN 0
+                           WHEN direction = 'income' THEN amount
+                           ELSE -amount END) OVER (PARTITION BY moved_on) AS "day_total!"
+           FROM lines
+           WHERE ($3::text IS NULL OR kind = $3) AND ($4::text IS NULL OR direction = $4)
+           ORDER BY moved_on DESC, id DESC NULLS LAST, kind, paid_from, payer
+           LIMIT $7 OFFSET $8"#,
+        period.from,
+        period.to,
+        filter.kind,
+        filter.direction as Option<Direction>,
+        access.labor,
+        access.salaries,
         limit,
         offset
     )

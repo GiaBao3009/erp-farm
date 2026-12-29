@@ -16,8 +16,9 @@ Công thức nằm ở [finance.md](finance.md), luồng ở mục 5 của [logi
 | Chi phí | `finance.expenses` | `finance/expenses/` | `finance/expenses/` |
 | Nhân công | `finance.labor-costs` | `finance/labor-costs/` | `finance/labor_costs/` |
 | Vật tư | `finance.supply-costs` | `finance/supply-costs/` | `finance/supply_costs/` |
-| Tài chính: Thu chi | `capital.ledger` | `capital/ledger/` | `capital/ledger/` |
-| Tài chính: Còn phải trả | `capital.payables` | `capital/payables/` | `capital/payables/` |
+| Tài chính: Tổng quan | `capital.ledger` | `capital/overview/` | `capital/ledger/` |
+| Tài chính: Sổ ghi | `capital.ledger` | `capital/ledger/` | `capital/ledger/` |
+| Tài chính: Nợ | `capital.payables` | `capital/payables/` | `capital/payables/` |
 
 - Chi phí lấy tiền khoán qua `work_orders::service::paid_total`, lương qua `salaries::service::paid_total` (`null` khi người xem không có quyền Lương), tiền vật tư qua `stock::service::bought_total`.
 - Nhân công không có bảng riêng, đọc qua `work_orders::service::labor_report`. BE trả tổng cả vườn và từng thợ; chip lọc trên màn hình chỉ dựa vào `isUnpaid`.
@@ -28,6 +29,9 @@ Công thức nằm ở [finance.md](finance.md), luồng ở mục 5 của [logi
 - Tài chính lấy tổng chi phí vườn qua `expenses::service::farm_total`, luôn gồm lương.
 - Tiền từ đâu: cột `paid_from`, `payer` ở `expenses`, `capital_entries`, `stock_movements`, `staff_payments`, `work_order_payments`. FE dùng chung `shared/money-source/`.
 - Còn phải trả gọi `ledger::service::create_in` hoặc `expenses::service::create_in` trong cùng transaction khi trả, nên khoản trả hiện ở đúng một chỗ.
+- Sổ ghi: `GET /api/capital/ledger?from&to&direction&kind&page`, gộp năm bảng trong `repo::list_book`, cùng nguồn với view `money_moves`. Thêm nguồn tiền mới thì sửa cả hai. BE tính `dayTotal`.
+- Kiểu và API dùng chung cho ba thẻ nằm ở `shared/capital/`.
+- Thẻ Nợ mở bằng quyền `capital.payables`, nhưng khoản vay và quỹ thì BE kiểm thêm quyền `capital.ledger`.
 - File Excel: `GET /api/capital/ledger/export?from&to`, viết bằng `rust_xlsxwriter` trong `report.rs`. FE lưu file bằng `shared/save-file.ts`.
 - Nạp Excel: `POST /api/capital/ledger/import/preview` và `/import`, đọc bằng `calamine` trong `import.rs`. File gửi dạng base64, tối đa 5 MB. Tìm cột theo tên tiêu đề của trang "Sổ thu chi". Mã dòng là sha256 của nội dung, dùng luôn làm `request_id`, lưu ở `capital_import_rows`.
 - Loại cũ `investment` đã đổi thành `asset_purchase` trong migration `20261229120000`, khoản nào là mua đất thì xóa rồi ghi lại.

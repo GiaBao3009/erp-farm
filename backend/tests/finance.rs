@@ -283,7 +283,7 @@ async fn capital_totals_and_what_is_left(db: PgPool) {
     let totals = summary["totals"].as_array().unwrap();
     assert!(totals.contains(&json!({ "kind": "loan", "amount": "6000000.00" })));
 
-    let loans = read(&app, &format!("{uri}?kind=loan"), &caller).await;
+    let loans = read(&app, &format!("{uri}?{DECEMBER}&kind=loan"), &caller).await;
     assert_eq!(loans["items"].as_array().unwrap().len(), 2);
     assert_eq!(loans["items"][0]["party"], "Người A");
 
@@ -346,7 +346,8 @@ async fn shareholders_only_view_capital(db: PgPool) {
 
     let capital = "/api/capital/ledger";
     let caller = shareholder.on("capital.ledger");
-    read(&app, capital, &caller).await;
+    let book = format!("{capital}?{DECEMBER}");
+    read(&app, &book, &caller).await;
     read(&app, &format!("{capital}/summary"), &caller).await;
     let export = format!("{capital}/export?{DECEMBER}");
     assert_eq!(app.get(&export, &caller).await.status, StatusCode::OK);
@@ -362,8 +363,8 @@ async fn shareholders_only_view_capital(db: PgPool) {
     for (uri, caller) in [
         (&expenses, shareholder.on("finance.expenses")),
         (&labor, shareholder.on("finance.labor-costs")),
-        (&capital.to_string(), manager.on("capital.ledger")),
-        (&capital.to_string(), manager.on("finance.expenses")),
+        (&book, manager.on("capital.ledger")),
+        (&book, manager.on("finance.expenses")),
         (&export, manager.on("capital.ledger")),
     ] {
         let status = app.get(uri, &caller).await.status;

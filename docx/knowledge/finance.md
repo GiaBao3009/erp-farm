@@ -63,12 +63,14 @@ Vì có trả trước, trả sau nên "Tiền khoán - Đã trả" không nhấ
 | Nộp tiền mặt vào ngân hàng | - | + |
 | Người góp trả hộ, mua chịu | không đổi | không đổi |
 
+**Tổng từng ngày trong Sổ ghi = tiền vào - tiền ra của ngày đó.** Khoản có người trả hộ và khoản chuyển giữa tiền mặt, ngân hàng tính là 0 vì quỹ không đổi. Đang lọc thì chỉ cộng những dòng đúng bộ lọc. Cộng mọi ngày trong tháng phải bằng cuối tháng còn - đầu tháng còn, test `money.rs` kiểm tra điều này.
+
 ## 4. Người góp trả hộ bằng tiền túi
 
 - Chỉ ghi **một lần** ở món đã mua, chọn "Người trả hộ" và ghi tên.
 - App tự hiểu là hai việc cùng số tiền: vườn chi cho món đó, và người đó ứng tiền túi. Hai số bù nhau nên quỹ không đổi.
 - **Vườn nợ một người = tiền người đó trả hộ + Ứng tiền túi - Trả lại tiền túi.** Tên gom theo chữ, không phân biệt hoa thường.
-- Dùng được ở: Chi phí khác, Nhập kho, Tiền khoán, Lương, và ở Thu chi với Mua đất, Mua tài sản khác, Trả lãi vay, Trả nợ gốc, Trả tiền mua chịu.
+- Dùng được ở: Chi phí khác, Nhập kho, Tiền khoán, Lương, và ở Sổ ghi với Mua đất, Mua tài sản khác, Trả lãi vay, Trả nợ gốc, Trả tiền mua chịu.
 
 ## 5. Khoản vay
 
@@ -84,9 +86,9 @@ Vì có trả trước, trả sau nên "Tiền khoán - Đã trả" không nhấ
 
 | Nợ tiền gì | Bấm Trả thì ghi vào | Tính vào Chi phí | Trừ quỹ |
 |---|---|---|---|
-| Tiền đất | Thu chi, Mua đất | Không | Ngày trả |
-| Tài sản khác | Thu chi, Mua tài sản khác | Không | Ngày trả |
-| Vật tư mua chịu | Thu chi, Trả tiền mua chịu | Có, ngày **nhập kho** | Ngày trả |
+| Tiền đất | Sổ ghi, Mua đất | Không | Ngày trả |
+| Tài sản khác | Sổ ghi, Mua tài sản khác | Không | Ngày trả |
+| Vật tư mua chịu | Sổ ghi, Trả tiền mua chịu | Có, ngày **nhập kho** | Ngày trả |
 | Việc khác | Chi phí khác | Có, ngày trả | Ngày trả |
 
 Ví dụ (số bịa): nhập kho 10 bao phân giá 100.000 đ, mua chịu. Chi phí tăng 1.000.000 đ ngay, quỹ chưa đổi, Còn phải trả thêm 1.000.000 đ. Trả 400.000 đ thì quỹ giảm 400.000 đ, còn nợ 600.000 đ, Chi phí không đổi.
@@ -100,7 +102,7 @@ Ví dụ (số bịa): nhập kho 10 bao phân giá 100.000 đ, mua chịu. Chi 
 ## 8. Nạp Excel
 
 - Số tiền trong Excel làm tròn tới 1 đồng rồi mới ghi, từ 0,5 đồng thì lên. Vì vậy tổng trong app có thể lệch file vài đồng.
-- Dòng nạp vào tính y như khoản ghi tay: Chi phí vườn vào Chi phí (mục 1), loại khác vào Thu chi (mục 3). Không có công thức riêng.
+- Dòng nạp vào tính y như khoản ghi tay: Chi phí vườn vào Chi phí (mục 1), loại khác vào Sổ ghi (mục 3). Không có công thức riêng.
 - Không ghi "Tiền từ đâu" thì tính là ngân hàng. Có "Ai trả hộ" thì không trừ quỹ, vườn nợ người đó (mục 4).
 - Chống tính hai lần: dòng đã nạp thì bỏ qua. Hai dòng giống hệt nhau trong cùng một file là hai khoản thật, vẫn tính đủ hai.
 

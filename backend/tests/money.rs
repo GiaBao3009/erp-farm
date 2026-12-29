@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::collections::BTreeMap;
+
 use axum::http::{Method, StatusCode};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -88,6 +90,21 @@ impl Money {
         response.body
     }
 
+    /// Tổng từng ngày của tháng 12 trong Sổ ghi.
+    async fn day_totals(&self) -> BTreeMap<String, f64> {
+        let book = self
+            .read(&format!("{LEDGER}?{DECEMBER}&pageSize=100"))
+            .await;
+        let lines = book["items"].as_array().unwrap();
+        lines
+            .iter()
+            .map(|line| {
+                let total = line["dayTotal"].as_str().unwrap().parse().unwrap();
+                (line["movedOn"].as_str().unwrap().into(), total)
+            })
+            .collect()
+    }
+
     /// Quỹ, tiền mặt, ngân hàng. Hai chỗ cộng lại phải luôn bằng quỹ.
     async fn balances(&self) -> (f64, f64, f64) {
         let summary = self.read(&format!("{LEDGER}/summary")).await;
@@ -96,6 +113,13 @@ impl Money {
         assert!((fund - cash - bank).abs() < 0.001, "{fund} {cash} {bank}");
         let month = self.read(&format!("{LEDGER}/month?{DECEMBER}")).await;
         assert_eq!(month["closing"], summary["fundLeft"]);
+        // Sổ ghi cộng từng ngày cũng phải ra đúng số đó
+        let flow = |field: &str| month[field].as_str().unwrap().parse::<f64>().unwrap();
+        let days = self.day_totals().await.into_values().sum::<f64>();
+        assert!(
+            (days - flow("closing") + flow("opening")).abs() < 0.001,
+            "{days}"
+        );
         (fund, cash, bank)
     }
 }
@@ -179,7 +203,9 @@ async fn saved_expenses_and_entries_can_be_edited(db: PgPool) {
     let status = money.send(Method::PUT, &uri, Some(edited)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    let rows = money.read(LEDGER).await;
+    let rows = money
+        .read(&format!("{LEDGER}?{DECEMBER}&kind=contribution"))
+        .await;
     let uri = format!("{LEDGER}/{}", rows["items"][0]["id"].as_str().unwrap());
     let edited = entry(1, "contribution", "6000000", json!({ "paidFrom": "cash" }));
     let status = money.send(Method::PUT, &uri, Some(edited)).await;
@@ -324,7 +350,9 @@ async fn payables_are_paid_in_parts(db: PgPool) {
     money.is_rejected(Method::PUT, &uri, smaller).await;
 
     // Xóa lần trả ở Sổ thu chi thì khoản nợ tăng lại
-    let entries = money.read(LEDGER).await;
+    let entries = money
+        .read(&format!("{LEDGER}?{DECEMBER}&kind=land_purchase"))
+        .await;
     let entry = entries["items"][0]["id"].as_str().unwrap();
     let status = money
         .send(Method::DELETE, &format!("{LEDGER}/{entry}"), None)
@@ -407,7 +435,7 @@ async fn supplies_on_credit_cost_once_and_leave_the_fund_when_paid(db: PgPool) {
         .send(Method::POST, &reverse, Some(&stock), None)
         .await;
     assert_eq!(blocked.status, StatusCode::CONFLICT, "{}", blocked.body);
-    let entries = money.read(LEDGER).await;
+    let entries = money.read(&format!("{LEDGER}?{DECEMBER}")).await;
     let entry = entries["items"][0]["id"].as_str().unwrap();
     money
         .send(Method::DELETE, &format!("{LEDGER}/{entry}"), None)
@@ -707,7 +735,7 @@ async fn excel_book_is_imported_once(db: PgPool) {
     );
 
     // Xóa trong app rồi thì nạp lại không sống dậy
-    let entries = money.read(LEDGER).await;
+    let entries = money.read(&format!("{LEDGER}?{DECEMBER}")).await;
     let gift = entries["items"].as_array().unwrap().iter();
     let id = gift
         .clone()
@@ -725,4 +753,91 @@ async fn excel_book_is_imported_once(db: PgPool) {
     money
         .is_rejected(Method::POST, &format!("{LEDGER}/import/preview"), not_excel)
         .await;
+}
+
+#[sqlx::test]
+async fn book_hides_names_of_paid_people(db: PgPool) {
+    let money = Money::new(db).await;
+    let db = &money.app.db;
+    sqlx::raw_sql(
+        "INSERT INTO staff (name, position) VALUES ('Tâm', 'Bảo vệ'), ('Phúc', 'Bảo vệ');
+         INSERT INTO staff_payments
+             (staff_id, month, pay_method, pay_rate, worked_days, amount, paid_on, paid_by)
+         SELECT s.id, '2026-11-01', 'monthly', 1, 1,
+                CASE s.name WHEN 'Tâm' THEN 7000000 ELSE 8000000 END,
+                CASE s.name WHEN 'Tâm' THEN '2026-12-03'::date ELSE '2026-12-07' END, u.id
+         FROM staff s, users u;",
+    )
+    .execute(db)
+    .await
+    .unwrap();
+    money
+        .add(LEDGER, entry(1, "contribution", "20000000", json!({})))
+        .await;
+    let member = json!({ "paidFrom": "member", "payer": "Bình" });
+    money.add(EXPENSES, expense(2, "400000", member)).await;
+
+    // Quản trị thấy từng người. Tổng ngày không tính món trả hộ
+    let salaries = format!("{LEDGER}?{DECEMBER}&kind=salary");
+    let rows = money.read(&salaries).await["items"].clone();
+    let names: Vec<_> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| &row["party"])
+        .collect();
+    assert_eq!(names, ["Phúc", "Tâm"]);
+    let days = money.day_totals().await;
+    let total = |day: &str| days[day];
+    assert_eq!(
+        (
+            total("2026-12-03"),
+            total("2026-12-05"),
+            total("2026-12-06")
+        ),
+        (-7e6, 20e6, 0.0)
+    );
+    let income = money
+        .read(&format!("{LEDGER}?{DECEMBER}&direction=income"))
+        .await;
+    assert_eq!(income["items"].as_array().unwrap().len(), 1);
+
+    // Cổ đông chỉ thấy một dòng tổng lương của tháng, không có tên
+    let shareholder = money.app.create_user(&money.ledger, "0900000002").await;
+    let view = common::rights(true, false, false, false);
+    let permissions = json!({ "capital.ledger": view });
+    money
+        .app
+        .create_group(&money.ledger, "Góp vốn", &[&shareholder], permissions)
+        .await;
+    let caller = money.app.caller("0900000002").await.on("capital.ledger");
+    let rows = money.app.get(&salaries, &caller).await.body["items"].clone();
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["amount"], "15000000.00");
+    assert_eq!(rows[0]["party"], "");
+    assert_eq!(rows[0]["id"], json!(null));
+}
+
+#[sqlx::test]
+async fn debt_page_needs_the_capital_right_for_loans(db: PgPool) {
+    let money = Money::new(db).await;
+    let user = money.app.create_user(&money.ledger, "0900000002").await;
+    let view = common::rights(true, false, false, false);
+    let permissions = json!({ "capital.payables": view });
+    money
+        .app
+        .create_group(&money.ledger, "Trả tiền", &[&user], permissions)
+        .await;
+    let caller = money.app.caller("0900000002").await.on("capital.payables");
+    for (uri, status) in [
+        (PAYABLES, StatusCode::OK),
+        ("/api/capital/ledger/loans", StatusCode::FORBIDDEN),
+        ("/api/capital/ledger/summary", StatusCode::FORBIDDEN),
+    ] {
+        assert_eq!(money.app.get(uri, &caller).await.status, status, "{uri}");
+        if status == StatusCode::FORBIDDEN {
+            let admin = &money.payables;
+            assert_eq!(money.app.get(uri, admin).await.status, StatusCode::OK);
+        }
+    }
 }
