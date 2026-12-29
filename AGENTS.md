@@ -14,6 +14,7 @@
 
 1. Đọc `docx/handoff.md`: đang làm gì, dừng ở đâu, còn vướng gì.
 2. Viết code nghiệp vụ thì đọc `docx/knowledge/logic.md`: mọi luật Hy đã chốt. Có dính tới tiền thì đọc thêm `docx/knowledge/finance.md`: mọi cách tính tiền.
+   Thiết kế hoặc sửa giao diện thì đọc `docx/knowledge/design.md`. Thiết kế xong thì ghi luật mới vào đó.
 3. Đọc `docx/README.md` (mục lục) và **chỉ mở đúng file** liên quan tới task. Không đọc tràn lan cả `docx/`.
 4. Trước khi sửa một lỗi, tìm trong `docx/debug/` xem lỗi tương tự đã từng gặp chưa.
 

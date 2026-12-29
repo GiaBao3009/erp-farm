@@ -6,6 +6,7 @@
 
 ## Đang làm
 
+- **30/12/2026:** Luật thiết kế gom vào `knowledge/design.md`. Chấm công và Chi phí kiểu mới còn ở bản mẫu, **chờ Hy duyệt**, chưa có trong app.
 - **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. Nút Hỏi AI chưa làm, đợi khóa Gemini. **Hy đã duyệt.**
 - **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
 - **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**
