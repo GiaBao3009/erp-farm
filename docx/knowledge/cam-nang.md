@@ -27,3 +27,29 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 - Danh sách việc có sẵn là bản nháp Claude viết theo tài liệu khuyến nông, **chờ Hy duyệt**. Không ghi liều lượng.
 - Ý tưởng lấy từ app farm-diary (giấy phép GPL-3.0): chỉ lấy ý, không chép code hay nội dung.
 - Khối "Nên làm lúc này" ở Tổng quan điện thoại gọi `guides::service::suggestions`.
+
+## 5. Nguồn của các mục cây con (bản nháp, chờ Hy duyệt)
+
+Xem ngày 29/12/2026. Viết lại bằng lời của mình.
+
+| Mã | Nguồn | Độ tin cậy |
+| --- | --- | --- |
+| A | [Sổ tay canh tác sầu riêng VietGAP, Cục Trồng trọt và GIZ](https://khuyennong.lamdong.gov.vn/UpLoaded/files/2025/STHDKT%20canh%20tac%20sau%20rieng.pdf), đăng ở Khuyến nông Lâm Đồng | Chính thức |
+| B | [Quy trình TBKT 01-114:2021/BVTV, Cục Bảo vệ thực vật](https://ppd.gov.vn/FileUpload/Documents/P.%20Ke%20hoach/TBKT/21.12.25_%20Quy%20tr%C3%ACnh%20QLSB%20sau%20rieng-revised%203.pdf), làm ở Đắk Lắk | Chính thức |
+| C | [Báo Nông nghiệp và Môi trường, 27/07/2023](https://nongnghiepmoitruong.vn/quy-trinh-trong-va-cham-soc-cay-sau-rieng-d357470.html) | Nội dung do công ty phân bón Sitto cung cấp |
+| D | [agri.vn, 23/08/2023](https://agri.vn/huong-dan-cham-soc-cay-sau-rieng-hoan-chinh-tu-cay-con-den-khi-thu-hoach-cham-soc-cay-con) | Thấp, chỉ dùng để ghi chỗ khác nhau |
+
+| Mục | Năm | Nguồn |
+| --- | --- | --- |
+| Cắm cọc, che bóng | 1 | A trang 20, C |
+| Tủ gốc giữ ẩm | 1, 2, 3 | C |
+| Tưới mùa khô | 2, 3, 4 | A trang 25 |
+| Làm cỏ | 1 đến 4 | B trang 3 (nói chung, không chia theo năm) |
+| Kiểm tra rầy nhảy | 1 đến 4 | B trang 2 (nói chung) |
+| Cắt cành khô, cành bệnh (ghi chung vào mục tỉa cành) | 1 đến 4 | B trang 2 (nói chung) |
+
+- **Khác nhau về tạo tán:** A làm từ năm 1; C làm từ năm 2; D năm 1 và 2 chỉ tỉa nhẹ.
+- **Khác nhau về NPK năm 4:** A 4 lần; C 4 đến 5 lần.
+- **Mốc tuổi:** A trang 21 xếp năm 1 đến 4 là cây con, từ 5 tuổi là cây kinh doanh. Trang 17 và 18: tùy giống, có giống cho trái từ năm 4, Dona sau 4 đến 5 năm.
+- **Đừng thêm việc thứ hai cùng loại tỉa cành, tưới, làm cỏ vào một giai đoạn:** nhật ký không ghi rõ tên sẽ không được tính là đã làm.
+- **Chưa tìm được nguồn:** có nên bỏ hoa, trái đầu tiên trên cây còn nhỏ hay không.
