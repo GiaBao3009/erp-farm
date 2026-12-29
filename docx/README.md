@@ -15,7 +15,7 @@
 | [knowledge/ke-hoach-san-pham.md](knowledge/ke-hoach-san-pham.md) | Nghiệp vụ, vai trò, dữ liệu, thứ tự làm, điểm chờ Hy chốt | **Trước khi làm bất kỳ tính năng nào** |
 | [knowledge/logic.md](knowledge/logic.md) | Ngữ cảnh, ai thấy gì, dữ liệu chảy qua các phần, mọi công thức Hy đã chốt | **Trước khi viết code nghiệp vụ** |
 | [knowledge/finance.md](knowledge/finance.md) | **Mọi cách tính tiền:** chi phí, quỹ, tiền mặt và ngân hàng, vay, còn phải trả, nợ thợ, trả hộ | Sửa hoặc thêm bất kỳ con số tiền nào |
-| [knowledge/design.md](knowledge/design.md) | **Mọi luật thiết kế giao diện:** khung, màu, chữ, nút, danh sách, luật từng màn | Thiết kế hoặc sửa bất kỳ màn hình nào |
+| [knowledge/design.md](knowledge/design.md) | **Mọi luật thiết kế giao diện:** khung máy tính, app điện thoại, màu, chữ, nút, danh sách, luật từng màn | Thiết kế hoặc sửa bất kỳ màn hình nào |
 | [knowledge/frontend-khung.md](knowledge/frontend-khung.md) | Khung FE: menu, chữ, màu, khối giao diện dùng chung, 3 cỡ màn hình, PWA, proxy | Thêm màn hình, sửa giao diện chung |
 | [knowledge/backend-khung.md](knowledge/backend-khung.md) | Khung BE: cấu hình, DB dev, lỗi, API kiểm tra | Thêm module BE, chạy BE, deploy |
 | [knowledge/dang-nhap-phan-quyen.md](knowledge/dang-nhap-phan-quyen.md) | Đăng nhập, phiên, nhóm quyền, `x-screen-code` | Thêm màn hình/API, sửa quyền |
