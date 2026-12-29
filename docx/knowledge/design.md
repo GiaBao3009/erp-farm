@@ -11,6 +11,7 @@
 ## 1. Cách làm với Hy
 
 1. Làm **bản mẫu** trước, Hy duyệt rồi mới đưa vào app. Hy đổi ý thì sửa bản mẫu trước, app giữ nguyên. Chưa duyệt thì không đẩy GitHub.
+   - Trước mỗi lần đẩy lên app, cập nhật **Bản mẫu Tổng quan vườn sầu riêng** cho đủ mọi màn mới nhất, để Hy xem **tổng thể**. Hy duyệt rồi mới được đẩy lên app (Hy dặn 30/12/2026).
 2. Bản mẫu có **cả bản máy tính và bản điện thoại**. Gửi ảnh cả hai cho Hy xem.
 3. Bản mẫu chỉ dùng tên và số tiền ví dụ.
 4. **Mọi màn trong bản mẫu dùng chung một khung với app:** cùng bề rộng menu, logo, thứ tự mục, cỡ chữ, lề, cùng cách co theo cửa sổ. Không trộn màn là ảnh chụp tự co với màn thật giữ nguyên cỡ, vì chuyển màn sẽ thấy khung nhảy (Hy báo 30/12/2026).
