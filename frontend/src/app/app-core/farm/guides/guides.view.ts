@@ -1,4 +1,6 @@
-import { Guide, GuideStage, GuideTask, TaskProgress } from './guides.type';
+import { TreeAge } from '~/shared/tree-age';
+
+import { Guide, GuideStage, GuideTask, HillStage, TaskProgress } from './guides.type';
 
 export interface TaskRow extends GuideTask {
   doneCount: number;
@@ -10,6 +12,8 @@ export interface HillGuide {
   hillId: string;
   hillName: string;
   startedOn: string | null;
+  isByAge: boolean;
+  age: TreeAge | null;
   stage: GuideStage | undefined;
   nextStage: GuideStage | undefined;
   tasks: TaskRow[];
@@ -38,6 +42,18 @@ export function hillGuide(guide: Guide, hillId: string | undefined): HillGuide |
         isAssigned: progress.get(task.id)?.isAssigned ?? false,
       })),
   };
+}
+
+// Những giai đoạn chọn được cho một đồi. Biết tháng trồng thì giai đoạn cây con do tuổi cây quyết định,
+// nên chỉ còn đúng giai đoạn của tuổi đó và các giai đoạn cho trái
+export function stageChoices(
+  stages: readonly GuideStage[],
+  hill: Pick<HillStage, 'age' | 'isByAge' | 'stageId'>,
+): GuideStage[] {
+  return stages.filter(
+    ({ id, treeGroup }) =>
+      treeGroup === 'fruiting' || !hill.age || (hill.isByAge && id === hill.stageId),
+  );
 }
 
 // Cây con hết năm 4 thì người dùng tự chọn giai đoạn cho trái. Cây cho trái hết vụ thì quay lại đầu

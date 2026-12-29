@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{Hill, HillInput, Plot, TreeChange, TreeChangeInput, TreeChangeKind};
+use super::model::{Hill, HillInput, Plot, TreeAge, TreeChange, TreeChangeInput, TreeChangeKind};
 use crate::shared::photo::Photo;
 
 /// Tên lô ngầm của mỗi đồi, không hiện trên màn hình.
@@ -20,10 +20,11 @@ pub async fn list_hills(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Hill>> {
 pub async fn list_plots(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Plot>> {
     sqlx::query_as!(
         Plot,
-        "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active
-         FROM plots
-         ORDER BY is_active DESC, name, id
-         LIMIT 2000"
+        r#"SELECT id, hill_id, name, area_ha, tree_count, planting_year, planting_month,
+                  tree_age_months(planting_year, planting_month) AS "age: TreeAge", is_active
+           FROM plots
+           ORDER BY is_active DESC, name, id
+           LIMIT 2000"#
     )
     .fetch_all(db)
     .await
@@ -42,10 +43,11 @@ pub async fn lock_hill(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option
 pub async fn list_hill_plots(db: impl PgExecutor<'_>, hill_id: Uuid) -> sqlx::Result<Vec<Plot>> {
     sqlx::query_as!(
         Plot,
-        "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active
-         FROM plots
-         WHERE hill_id = $1
-         ORDER BY is_active DESC, name, id",
+        r#"SELECT id, hill_id, name, area_ha, tree_count, planting_year, planting_month,
+                  tree_age_months(planting_year, planting_month) AS "age: TreeAge", is_active
+           FROM plots
+           WHERE hill_id = $1
+           ORDER BY is_active DESC, name, id"#,
         hill_id
     )
     .fetch_all(db)
@@ -95,13 +97,16 @@ pub async fn insert_plot(
 ) -> sqlx::Result<Plot> {
     sqlx::query_as!(
         Plot,
-        "INSERT INTO plots (hill_id, name, tree_count, planting_year, is_active)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+        r#"INSERT INTO plots
+               (hill_id, name, tree_count, planting_year, planting_month, is_active)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           RETURNING id, hill_id, name, area_ha, tree_count, planting_year, planting_month,
+                     tree_age_months(planting_year, planting_month) AS "age: TreeAge", is_active"#,
         hill_id,
         PLOT_NAME,
         input.tree_count,
         input.planting_year,
+        input.planting_month,
         input.is_active
     )
     .fetch_one(db)
@@ -115,13 +120,16 @@ pub async fn update_plots(
 ) -> sqlx::Result<Vec<Plot>> {
     sqlx::query_as!(
         Plot,
-        "UPDATE plots
-         SET tree_count = $2, planting_year = $3, is_active = $4, updated_at = now()
-         WHERE hill_id = $1
-         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+        r#"UPDATE plots
+           SET tree_count = $2, planting_year = $3, planting_month = $4, is_active = $5,
+               updated_at = now()
+           WHERE hill_id = $1
+           RETURNING id, hill_id, name, area_ha, tree_count, planting_year, planting_month,
+                     tree_age_months(planting_year, planting_month) AS "age: TreeAge", is_active"#,
         hill_id,
         input.tree_count,
         input.planting_year,
+        input.planting_month,
         input.is_active
     )
     .fetch_all(db)

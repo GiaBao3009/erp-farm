@@ -28,6 +28,12 @@
       </fieldset>
     }
     <app-field-error [field]="stageForm.stageId" />
+    @if (hill()?.age) {
+      <!-- Vì sao không thấy các giai đoạn cây con khác -->
+      <p class="hint">
+        {{ text.youngByAge }}
+      </p>
+    }
 
     <!-- Ngày bắt đầu: nhật ký từ ngày này mới tính là đã làm -->
     <label class="field">

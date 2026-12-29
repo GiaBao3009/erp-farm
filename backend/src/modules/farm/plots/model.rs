@@ -1,6 +1,6 @@
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use uuid::Uuid;
 
 use crate::{
@@ -16,6 +16,23 @@ pub struct Hill {
     pub area_ha: Option<Decimal>,
 }
 
+/// Tuổi cây theo số tháng, do hàm `tree_age_months` ở DB tính. Gửi FE dạng
+/// `{ "yearNumber": 3, "years": 2, "months": 6 }`: đang năm thứ 3, được 2 năm 6 tháng.
+#[derive(Debug, Clone, Copy, sqlx::Type)]
+#[sqlx(transparent)]
+pub struct TreeAge(i32);
+
+impl Serialize for TreeAge {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let (years, months) = (self.0 / 12, self.0 % 12);
+        let mut age = serializer.serialize_struct("TreeAge", 3)?;
+        age.serialize_field("yearNumber", &(years + 1))?;
+        age.serialize_field("years", &years)?;
+        age.serialize_field("months", &months)?;
+        age.end()
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Plot {
@@ -25,6 +42,9 @@ pub struct Plot {
     pub area_ha: Option<Decimal>,
     pub tree_count: Option<i32>,
     pub planting_year: Option<i32>,
+    pub planting_month: Option<i32>,
+    /// Trống khi chưa đủ tháng và năm trồng
+    pub age: Option<TreeAge>,
     pub is_active: bool,
 }
 
@@ -62,6 +82,8 @@ pub struct HillInput {
     pub area_ha: Option<Decimal>,
     pub tree_count: Option<i32>,
     pub planting_year: Option<i32>,
+    /// Từ 1 đến 12. Có tháng thì phải có năm
+    pub planting_month: Option<i32>,
     /// `false`: chưa canh tác, không chọn được khi giao việc
     pub is_active: bool,
 }

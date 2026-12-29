@@ -22,7 +22,7 @@
       <app-field-error [field]="hillForm.name" />
     </label>
 
-    <!-- Diện tích, số cây, năm trồng -->
+    <!-- Diện tích, số cây -->
     <div class="field-row">
       <label class="field">
         {{ text.areaHa }}
@@ -34,15 +34,29 @@
         <input type="number" inputmode="numeric" [formField]="hillForm.treeCount" />
         <app-field-error [field]="hillForm.treeCount" />
       </label>
+    </div>
+
+    <!-- Tháng và năm trồng, để tính tuổi cây -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.plantingMonth }}
+        <select [formField]="hillForm.plantingMonth">
+          <option value="">
+            {{ text.monthUnknown }}
+          </option>
+          @for (month of months; track month) {
+            <option [value]="month">{{ text.month }} {{ month }}</option>
+          }
+        </select>
+        <app-field-error [field]="hillForm.plantingMonth" />
+      </label>
       <label class="field">
         {{ text.plantingYear }}
         <input type="number" inputmode="numeric" [formField]="hillForm.plantingYear" />
         <app-field-error [field]="hillForm.plantingYear" />
       </label>
     </div>
-    <p class="hint">
-      {{ text.optional }}
-    </p>
+    <p class="hint">{{ text.ageHint }} {{ text.optional }}</p>
 
     <!-- Đang canh tác hay còn để trống -->
     <label class="check">

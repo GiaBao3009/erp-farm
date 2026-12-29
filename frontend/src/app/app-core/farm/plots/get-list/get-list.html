@@ -58,29 +58,47 @@
           }
         </header>
 
-        <!-- Diện tích, số cây, năm trồng. Bấm số cây để mở sổ cây -->
+        <!-- Diện tích, số cây, ngày trồng, tuổi cây. Ô "Chưa ghi" bấm vào là mở trang sửa đồi -->
         <dl class="hill__facts">
           <div class="fact">
             <dt>{{ text.areaShort }}</dt>
             <dd>
               @if (hill.areaHa; as area) {
                 {{ area | quantity }} ha
+              } @else if (canUpdate()) {
+                <a
+                  class="fact__link"
+                  [routerLink]="['../process', hill.id]"
+                  [attr.aria-label]="text.areaShort + ' ' + hill.name + ': ' + text.unknown"
+                >
+                  {{ text.unknown }}
+                </a>
               } @else {
                 {{ text.unknown }}
               }
             </dd>
           </div>
           @for (plot of hill.plots; track plot.id) {
-            <div class="fact fact--trees">
+            <div class="fact">
               <dt>{{ text.treeCount }}</dt>
               <dd>
-                <a [routerLink]="['../trees', plot.id]">
-                  @if (plot.treeCount !== null) {
+                @if (plot.treeCount !== null) {
+                  <!-- Mở sổ cây -->
+                  <a class="fact__link" [routerLink]="['../trees', plot.id]">
                     {{ plot.treeCount }} {{ text.trees }}
-                  } @else {
+                  </a>
+                } @else if (canUpdate()) {
+                  <!-- Chưa có số cây thì sổ cây chưa ghi được, nên mở trang sửa đồi -->
+                  <a
+                    class="fact__link"
+                    [routerLink]="['../process', hill.id]"
+                    [attr.aria-label]="text.treeCount + ' ' + hill.name + ': ' + text.unknown"
+                  >
                     {{ text.unknown }}
-                  }
-                </a>
+                  </a>
+                } @else {
+                  {{ text.unknown }}
+                }
               </dd>
               <!-- Còn cây chết chưa dặm -->
               @if (hill.missingTotal > 0) {
@@ -89,8 +107,34 @@
             </div>
             @if (plot.plantingYear; as year) {
               <div class="fact">
-                <dt>{{ text.plantingYear }}</dt>
-                <dd>{{ year }}</dd>
+                <dt>{{ text.planted }}</dt>
+                <dd>
+                  @if (plot.plantingMonth; as month) {
+                    {{ month }}/{{ year }}
+                  } @else {
+                    {{ year }}
+                  }
+                </dd>
+              </div>
+            }
+            @if (plot.age; as age) {
+              <!-- Tuổi cây, bấm để xem việc nên làm ở tuổi này trong Cẩm nang -->
+              <div class="fact">
+                <dt>{{ text.age }}</dt>
+                <dd>
+                  @if (canViewGuides() && plot.isActive) {
+                    <a
+                      class="fact__link"
+                      routerLink="/farm/guides/get-list"
+                      [queryParams]="{ hillId: hill.id }"
+                    >
+                      {{ text.yearNumber }} {{ age.yearNumber }}
+                    </a>
+                  } @else {
+                    {{ text.yearNumber }} {{ age.yearNumber }}
+                  }
+                </dd>
+                <dd class="fact__note">{{ ageText(age) }}</dd>
               </div>
             }
           }

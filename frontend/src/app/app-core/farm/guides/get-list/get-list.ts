@@ -6,6 +6,7 @@ import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
+import { treeAgeText } from '~/shared/tree-age';
 import { shortDate } from '~/shared/vn-time';
 
 import { GuidesService } from '../guides.service';
@@ -42,6 +43,18 @@ export class GetList {
   protected readonly startedText = computed(() => {
     const startedOn = this.view()?.startedOn;
     return startedOn ? `${text.since} ${shortDate(startedOn)}` : '';
+  });
+  // "Cây được 2 năm 6 tháng, đang năm thứ 3"
+  protected readonly ageText = computed(() => {
+    const age = this.view()?.age;
+    return age ? `${text.treeAge} ${treeAgeText(age)}, ${text.yearNumber} ${age.yearNumber}` : '';
+  });
+  // Giai đoạn này từ đâu ra, hoặc cần làm gì để có giai đoạn
+  protected readonly stageHint = computed(() => {
+    const view = this.view();
+    if (view?.isByAge) return text.byAge;
+    if (!view?.age) return text.needMonth;
+    return view.stage ? '' : text.grownUp;
   });
   protected readonly rows = computed(() =>
     (this.view()?.tasks ?? []).map((task) => ({

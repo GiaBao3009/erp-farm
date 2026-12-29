@@ -7,6 +7,7 @@ import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { QuantityPipe } from '~/shared/quantity-pipe';
+import { treeAgeText } from '~/shared/tree-age';
 
 import { HillToday } from '../module/hill-today/hill-today';
 import { PlotsService } from '../plots.service';
@@ -27,6 +28,7 @@ export class GetList {
 
   protected readonly text = VI.farm;
   protected readonly common = VI.common;
+  protected readonly ageText = treeAgeText;
   private readonly plotsService = inject(PlotsService);
   protected readonly hills = this.plotsService.getHills();
   protected readonly today = this.plotsService.getToday();
@@ -37,6 +39,7 @@ export class GetList {
   });
   protected readonly canCreate = computed(() => this.auth.can('farm.plots', 'create'));
   protected readonly canUpdate = computed(() => this.auth.can('farm.plots', 'update'));
+  protected readonly canViewGuides = computed(() => this.auth.can('farm.guides', 'view'));
   protected readonly errorMessage = computed(() => {
     const error = this.hills.error();
     return error ? apiErrorMessage(error) : undefined;

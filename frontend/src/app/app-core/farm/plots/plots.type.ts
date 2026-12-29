@@ -1,11 +1,16 @@
 import { FarmLogKind } from '~/shared/farm-work';
 import { ShrunkPhoto } from '~/shared/shrink-photo';
+import { TreeAge } from '~/shared/tree-age';
 
 // Lô ngầm: mỗi đồi có một lô, không hiện trên màn hình. Việc, nhật ký, kho gắn theo mã lô
 export interface Plot {
   id: string;
   treeCount: number | null;
   plantingYear: number | null;
+  // Từ 1 đến 12
+  plantingMonth: number | null;
+  // null khi chưa đủ tháng và năm trồng
+  age: TreeAge | null;
   isActive: boolean;
 }
 
@@ -19,7 +24,7 @@ export interface Hill {
   missingTotal: number;
 }
 
-export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id'>;
+export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id' | 'age'>;
 
 export type TreeChangeKind = 'dead' | 'replanted';
 

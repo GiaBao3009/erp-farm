@@ -1,7 +1,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use chrono::{TimeDelta, Utc};
+use chrono::{Datelike, Months, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -117,6 +117,66 @@ async fn journal_entries_mark_the_matching_task_done(db: PgPool) {
     farm.write_log(4, &hill, "fertilizing", "Bón phân hữu cơ", -20)
         .await;
     assert_eq!(farm.done_count("Bón phân hữu cơ").await, 0);
+}
+
+#[sqlx::test]
+async fn planting_month_picks_the_young_stage(db: PgPool) {
+    let farm = Farm::new(db).await;
+    let hill = farm.guide().await["hills"][0].clone();
+    let id = hill["hillId"].clone();
+    let uri = format!("/api/farm/plots/hills/{}", id.as_str().unwrap());
+    let plots = farm.admin.on("farm.plots");
+    // Đồi trồng được bấy nhiêu tháng thì đang ở giai đoạn nào
+    let stage_at = async |months: u32| {
+        let today = (Utc::now() + TimeDelta::hours(7)).date_naive();
+        let planted = today.checked_sub_months(Months::new(months)).unwrap();
+        let input = json!({
+            "name": hill["hillName"], "areaHa": null, "treeCount": 10, "isActive": true,
+            "plantingYear": planted.year(), "plantingMonth": planted.month(),
+        });
+        let saved = farm
+            .app
+            .send(Method::PUT, &uri, Some(&plots), Some(input))
+            .await;
+        assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+        let guide = farm.guide().await;
+        let hills = guide["hills"].as_array().unwrap();
+        let current = hills.iter().find(|item| item["hillId"] == id).unwrap();
+        let stages = guide["stages"].as_array().unwrap();
+        let stage = stages.iter().find(|item| item["id"] == current["stageId"]);
+        (
+            stage.map_or(Value::Null, |stage| stage["name"].clone()),
+            current["isByAge"].clone(),
+        )
+    };
+
+    // Đã chọn tay một giai đoạn cây con thì tuổi cây vẫn quyết định
+    farm.start("Cây con năm 4", -1).await;
+    for (months, name) in [
+        (0, "Cây con năm 1"),
+        (11, "Cây con năm 1"),
+        (12, "Cây con năm 2 và 3"),
+        (35, "Cây con năm 2 và 3"),
+        (36, "Cây con năm 4"),
+        (47, "Cây con năm 4"),
+    ] {
+        assert_eq!(
+            stage_at(months).await,
+            (json!(name), json!(true)),
+            "{months}"
+        );
+    }
+    // Qua năm thứ 4 thì không đoán
+    assert_eq!(stage_at(48).await, (Value::Null, json!(false)));
+
+    // Nhật ký từ đầu giai đoạn theo tuổi được tính là đã làm
+    stage_at(13).await;
+    farm.write_log(1, &id, "pruning", "", -3).await;
+    assert_eq!(farm.done_count("Tỉa cành, tạo tán").await, 1);
+
+    // Chọn giai đoạn cho trái thì theo người dùng
+    farm.start("Ra hoa", -1).await;
+    assert_eq!(stage_at(40).await, (json!("Ra hoa"), json!(false)));
 }
 
 #[sqlx::test]

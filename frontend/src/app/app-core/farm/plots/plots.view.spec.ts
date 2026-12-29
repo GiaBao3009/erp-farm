@@ -4,6 +4,8 @@ import { hillToday } from './plots.view';
 const PLOT = {
   treeCount: null,
   plantingYear: null,
+  plantingMonth: null,
+  age: null,
   isActive: true,
 };
 const HILL: Hill = {

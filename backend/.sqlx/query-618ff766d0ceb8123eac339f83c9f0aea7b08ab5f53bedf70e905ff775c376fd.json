@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, hill_id, name, area_ha, tree_count, planting_year, is_active\n         FROM plots\n         WHERE hill_id = $1\n         ORDER BY is_active DESC, name, id",
+  "query": "SELECT id, hill_id, name, area_ha, tree_count, planting_year, planting_month,\n                  tree_age_months(planting_year, planting_month) AS \"age: TreeAge\", is_active\n           FROM plots\n           ORDER BY is_active DESC, name, id\n           LIMIT 2000",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,23 @@
       },
       {
         "ordinal": 6,
+        "name": "planting_month",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "planting_month"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "age: TreeAge",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -82,9 +99,7 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Uuid"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -93,8 +108,10 @@
       true,
       true,
       true,
+      true,
+      null,
       false
     ]
   },
-  "hash": "35954c268b8fd892b34b8fd70e53fcc823d12128880d81cf8f576c2170be9857"
+  "hash": "618ff766d0ceb8123eac339f83c9f0aea7b08ab5f53bedf70e905ff775c376fd"
 }

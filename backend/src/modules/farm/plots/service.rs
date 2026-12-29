@@ -1,3 +1,4 @@
+use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -57,7 +58,7 @@ pub async fn create_hill(
     input: HillInput,
 ) -> Result<HillWithPlots, AppError> {
     // Bước 1: Validate
-    let input = validate_hill(input)?;
+    let input = validate_hill(input, repo::today(db).await?)?;
 
     // Bước 2: Lưu đồi kèm lô ngầm, và ghi lịch sử
     let mut tx = db.begin().await?;
@@ -81,7 +82,7 @@ pub async fn update_hill(
     input: HillInput,
 ) -> Result<HillWithPlots, AppError> {
     // Bước 1: Validate
-    let input = validate_hill(input)?;
+    let input = validate_hill(input, repo::today(db).await?)?;
 
     // Bước 2: Lưu và ghi lịch sử
     let mut tx = db.begin().await?;
@@ -303,7 +304,7 @@ async fn lock_hill(connection: &mut PgConnection, id: Uuid) -> Result<HillWithPl
     Ok(HillWithPlots { hill, plots })
 }
 
-fn validate_hill(input: HillInput) -> Result<HillInput, AppError> {
+fn validate_hill(input: HillInput, today: NaiveDate) -> Result<HillInput, AppError> {
     if input.tree_count.is_some_and(|count| count < 0) {
         return Err(AppError::validation("Số cây không được âm"));
     }
@@ -312,6 +313,18 @@ fn validate_hill(input: HillInput) -> Result<HillInput, AppError> {
         .is_some_and(|year| !(1900..=2200).contains(&year))
     {
         return Err(AppError::validation("Năm trồng không hợp lệ"));
+    }
+    if let Some(month) = input.planting_month {
+        if !(1..=12).contains(&month) {
+            return Err(AppError::validation("Tháng trồng phải từ 1 đến 12"));
+        }
+        let year = input
+            .planting_year
+            .ok_or_else(|| AppError::validation("Có tháng trồng thì phải ghi năm trồng"))?;
+        // Trồng ở tương lai thì tuổi cây ra số âm
+        if (year, month) > (today.year(), today.month().cast_signed()) {
+            return Err(AppError::validation("Tháng trồng không được sau tháng này"));
+        }
     }
     Ok(HillInput {
         name: validate_name(&input.name)?,

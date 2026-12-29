@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE plots\n         SET tree_count = $2, planting_year = $3, is_active = $4, updated_at = now()\n         WHERE hill_id = $1\n         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+  "query": "SELECT id, hill_id, name, area_ha, tree_count, planting_year, planting_month,\n                  tree_age_months(planting_year, planting_month) AS \"age: TreeAge\", is_active\n           FROM plots\n           WHERE hill_id = $1\n           ORDER BY is_active DESC, name, id",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,23 @@
       },
       {
         "ordinal": 6,
+        "name": "planting_month",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "planting_month"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "age: TreeAge",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -83,10 +100,7 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Int4",
-        "Int4",
-        "Bool"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -96,8 +110,10 @@
       true,
       true,
       true,
+      true,
+      null,
       false
     ]
   },
-  "hash": "3c51ccd7e5a57e7473e8e5e3a62ed87151b521c568d95f9d8c0f08230e61fe82"
+  "hash": "3e010b5fa6b70dd396abb0f03695888e1fd479984763aa972d7270f1b2eaf4ba"
 }

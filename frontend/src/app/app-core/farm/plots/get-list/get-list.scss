@@ -85,15 +85,21 @@
   font-weight: 700;
 }
 
-// Cả ô bấm được để mở sổ cây
-.fact--trees {
+.fact .fact__note {
+  color: var(--color-text-muted);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+
+// Ô có chỗ bấm thì nền xanh, và cả ô bấm được
+.fact:has(.fact__link) {
   background: var(--color-primary-soft);
+}
 
-  a {
-    color: var(--color-link);
-  }
+.fact__link {
+  color: var(--color-link);
 
-  a::after {
+  &::after {
     content: '';
     position: absolute;
     inset: 0;

@@ -1,5 +1,5 @@
 import { Guide } from './guides.type';
-import { hillGuide } from './guides.view';
+import { hillGuide, stageChoices } from './guides.view';
 
 const GUIDE: Guide = {
   stages: [
@@ -13,10 +13,31 @@ const GUIDE: Guide = {
     { id: 'other', stageId: 'last', name: 'Xem trái', kind: 'other', note: '' },
   ],
   hills: [
-    { hillId: 'a', hillName: 'Đồi 1', stageId: 'first', startedOn: '2026-12-01' },
-    { hillId: 'b', hillName: 'Đồi 2', stageId: 'last', startedOn: '2026-12-01' },
-    { hillId: 'c', hillName: 'Đồi 3', stageId: 'young', startedOn: '2026-12-01' },
-    { hillId: 'd', hillName: 'Đồi 4', stageId: null, startedOn: null },
+    {
+      hillId: 'a',
+      hillName: 'Đồi 1',
+      stageId: 'first',
+      startedOn: '2026-12-01',
+      isByAge: false,
+      age: null,
+    },
+    {
+      hillId: 'b',
+      hillName: 'Đồi 2',
+      stageId: 'last',
+      startedOn: '2026-12-01',
+      isByAge: false,
+      age: null,
+    },
+    {
+      hillId: 'c',
+      hillName: 'Đồi 3',
+      stageId: 'young',
+      startedOn: '2026-12-01',
+      isByAge: false,
+      age: null,
+    },
+    { hillId: 'd', hillName: 'Đồi 4', stageId: null, startedOn: null, isByAge: false, age: null },
   ],
   progress: [
     { hillId: 'a', taskId: 'prune', doneCount: 2, lastDoneOn: '2026-12-20', isAssigned: false },
@@ -42,5 +63,21 @@ describe('hillGuide', () => {
   it('chưa chọn giai đoạn thì chưa có việc, không có mã đồi thì lấy đồi đầu', () => {
     expect(hillGuide(GUIDE, 'd')?.tasks).toEqual([]);
     expect(hillGuide(GUIDE, undefined)?.hillId).toBe('a');
+  });
+});
+
+describe('stageChoices', () => {
+  const ids = (hill: Parameters<typeof stageChoices>[1]) =>
+    stageChoices(GUIDE.stages, hill).map(({ id }) => id);
+  const age = { yearNumber: 4, years: 3, months: 2 };
+
+  it('chưa biết tháng trồng thì chọn được mọi giai đoạn', () => {
+    expect(ids({ age: null, isByAge: false, stageId: null })).toEqual(['young', 'first', 'last']);
+  });
+
+  it('biết tháng trồng thì cây con chỉ còn giai đoạn của tuổi đó', () => {
+    expect(ids({ age, isByAge: true, stageId: 'young' })).toEqual(['young', 'first', 'last']);
+    expect(ids({ age, isByAge: true, stageId: 'khac' })).toEqual(['first', 'last']);
+    expect(ids({ age, isByAge: false, stageId: null })).toEqual(['first', 'last']);
   });
 });

@@ -37,6 +37,17 @@
       <h2>
         {{ hill.stage?.name ?? text.noStage }}
       </h2>
+      <!-- Tuổi cây, và giai đoạn do app hay người dùng chọn -->
+      @if (ageText()) {
+        <p>
+          {{ ageText() }}
+        </p>
+      }
+      @if (stageHint()) {
+        <p class="hint">
+          {{ stageHint() }}
+        </p>
+      }
       @if (startedText()) {
         <p class="hint">
           {{ startedText() }}

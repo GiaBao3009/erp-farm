@@ -141,6 +141,15 @@ export const VI = {
     trees: 'cây',
     missing: 'Cần dặm',
     plantingYear: 'Năm trồng',
+    plantingMonth: 'Tháng trồng',
+    monthUnknown: 'Chưa rõ',
+    month: 'Tháng',
+    planted: 'Trồng',
+    age: 'Tuổi cây',
+    yearNumber: 'Năm thứ',
+    ageHint: 'Có tháng và năm trồng thì app tự tính tuổi cây và chọn giai đoạn trong Cẩm nang.',
+    needYear: 'Có tháng trồng thì phải ghi năm trồng',
+    plantedInFuture: 'Tháng trồng không được sau tháng này',
     optional: 'Chưa biết thì để trống.',
     // Hôm nay ai đang làm gì ở đồi
     todayTitle: 'Hôm nay',
@@ -155,6 +164,7 @@ export const VI = {
     deleteHill: 'Xóa đồi',
     deleteHillConfirm: 'Xóa hẳn đồi này? Đồi đã có dữ liệu thì không xóa được.',
   },
+  treeAge: { years: 'năm', months: 'tháng', underOneMonth: 'dưới 1 tháng' },
   // Sổ cây của một đồi
   trees: {
     title: 'Sổ cây',
@@ -505,6 +515,13 @@ export const VI = {
     noStage: 'Chưa chọn',
     since: 'Từ ngày',
     nextStage: 'Giai đoạn sau',
+    treeAge: 'Cây được',
+    yearNumber: 'đang năm thứ',
+    youngByAge:
+      'Giai đoạn cây con do app tự chọn theo tháng trồng. Muốn đổi thì sửa tháng trồng ở mục Các đồi.',
+    byAge: 'App tự chọn giai đoạn theo tháng trồng.',
+    grownUp: 'Cây đã qua năm thứ 4. Chọn giai đoạn cho trái để xem việc nên làm.',
+    needMonth: 'Ghi tháng và năm trồng ở mục Các đồi thì app tự chọn giai đoạn theo tuổi cây.',
     changeStage: 'Đổi giai đoạn',
     chooseStage: 'Chọn giai đoạn',
     groups: { young: 'Cây con', fruiting: 'Cây đã cho trái' },

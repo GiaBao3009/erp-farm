@@ -16,8 +16,22 @@ const GUIDE = {
     { id: 'npk', stageId: 'recover', name: 'Bón NPK', kind: 'fertilizing', note: '' },
   ],
   hills: [
-    { hillId: 'hill-1', hillName: 'Đồi 1', stageId: 'recover', startedOn: '2026-12-01' },
-    { hillId: 'hill-2', hillName: 'Đồi 2', stageId: null, startedOn: null },
+    {
+      hillId: 'hill-1',
+      hillName: 'Đồi 1',
+      stageId: 'recover',
+      startedOn: '2026-12-01',
+      isByAge: false,
+      age: null,
+    },
+    {
+      hillId: 'hill-2',
+      hillName: 'Đồi 2',
+      stageId: null,
+      startedOn: null,
+      isByAge: false,
+      age: null,
+    },
   ],
   progress: [
     { hillId: 'hill-1', taskId: 'prune', doneCount: 0, lastDoneOn: null, isAssigned: false },
@@ -134,4 +148,43 @@ test('Tổng quan trên điện thoại gợi ý việc nên làm', async ({ pag
   await expect(box).toContainText('Đồi 1: Tỉa cành');
   await box.getByRole('link', { name: 'Giao việc' }).click();
   await expect(page).toHaveURL(/taskName=T%E1%BB%89a/);
+});
+
+test('biết tháng trồng: hiện tuổi cây, giai đoạn cây con do app chọn', async ({ page }) => {
+  await openGuide(page);
+  const hill = {
+    ...GUIDE.hills[1],
+    stageId: 'young',
+    startedOn: '2026-06-01',
+    isByAge: true,
+    age: { yearNumber: 1, years: 0, months: 6 },
+  };
+  await page.route('**/api/farm/guides', (route) =>
+    route.fulfill({ json: { ...GUIDE, hills: [hill] } }),
+  );
+  await page.goto(SCREEN);
+
+  await expect(page.locator('.stage')).toContainText('Cây con năm 1');
+  await expect(page.locator('.stage')).toContainText('Cây được 6 tháng, đang năm thứ 1');
+  await expect(page.locator('.stage')).toContainText('App tự chọn giai đoạn theo tháng trồng');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  await page.getByRole('link', { name: 'Đổi giai đoạn' }).click();
+  await expect(page.getByRole('radio', { name: 'Cây con năm 1' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Ra hoa' })).toBeVisible();
+});
+
+test('cây đã qua năm thứ 4: nhắc chọn giai đoạn cho trái', async ({ page }) => {
+  await openGuide(page);
+  const hill = { ...GUIDE.hills[1], age: { yearNumber: 5, years: 4, months: 0 } };
+  await page.route('**/api/farm/guides', (route) =>
+    route.fulfill({ json: { ...GUIDE, hills: [hill] } }),
+  );
+  await page.goto(SCREEN);
+  await expect(page.locator('.stage')).toContainText('Cây đã qua năm thứ 4');
+
+  await page.getByRole('link', { name: 'Chọn giai đoạn' }).click();
+  await expect(page.getByRole('radio', { name: 'Phục hồi sau thu hoạch' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Cây con năm 1' })).toHaveCount(0);
 });

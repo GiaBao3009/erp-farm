@@ -119,6 +119,9 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 ### Cẩm nang (28/12/2026)
 
 - Mỗi đồi chọn một giai đoạn (cây con, ra hoa, nuôi trái...). Mỗi giai đoạn có danh sách việc nên làm, Hy sửa được.
+- **Tuổi cây (Hy yêu cầu 29/12/2026)** = tháng này trừ tháng trồng. Đủ 12 tháng là sang năm mới: trồng 06/2024, tới 12/2026 là 2 năm 6 tháng, đang năm thứ 3. Chỉ có năm mà chưa có tháng thì không tính.
+- Biết tháng trồng thì app tự chọn giai đoạn cây con theo đúng tên giai đoạn: năm 1, năm 2 và 3, năm 4. Người dùng đã chọn giai đoạn cho trái thì theo người dùng. Qua năm thứ 4 thì app không đoán, nhắc chọn giai đoạn cho trái. (Cách ghép này **chờ Hy xác nhận**.)
+- Giai đoạn do app chọn thì bắt đầu từ ngày 1 của tháng cây vào tuổi đó.
 - Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
 - Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
 

@@ -1,4 +1,5 @@
 import { FarmLogKind } from '~/shared/farm-work';
+import { TreeAge } from '~/shared/tree-age';
 
 // young: cây con. fruiting: cây đã cho trái
 export type TreeGroup = 'young' | 'fruiting';
@@ -24,6 +25,10 @@ export interface HillStage {
   // null là chưa chọn giai đoạn
   stageId: string | null;
   startedOn: string | null;
+  // true: app tự chọn giai đoạn theo tháng trồng. false: người dùng chọn
+  isByAge: boolean;
+  // null khi chưa đủ tháng và năm trồng
+  age: TreeAge | null;
 }
 
 export interface TaskProgress {

@@ -1,6 +1,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
+use chrono::{Datelike, Months, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -89,6 +90,37 @@ async fn hill_can_be_added_edited_and_removed(db: PgPool) {
 }
 
 #[sqlx::test]
+async fn planting_month_gives_the_tree_age(db: PgPool) {
+    let (app, admin) = setup(db).await;
+    let today = (Utc::now() + TimeDelta::hours(7)).date_naive();
+    let planted = today.checked_sub_months(Months::new(30)).unwrap();
+    let mut input = hill("Đồi Bắc");
+    input["plantingYear"] = json!(planted.year());
+
+    // Chỉ có năm thì chưa đủ để tính tuổi
+    let created = send(&app, &admin, Method::POST, HILLS, input.clone()).await;
+    assert_eq!(created.body["plots"][0]["age"], Value::Null);
+
+    input["plantingMonth"] = json!(planted.month());
+    let uri = format!("{HILLS}/{}", created.body["id"].as_str().unwrap());
+    let updated = send(&app, &admin, Method::PUT, &uri, input.clone()).await;
+    let age = json!({ "yearNumber": 3, "years": 2, "months": 6 });
+    assert_eq!(updated.body["plots"][0]["age"], age);
+
+    // Thiếu năm, hoặc trồng ở tương lai
+    let next = today.checked_add_months(Months::new(1)).unwrap();
+    for (year, month) in [
+        (Value::Null, planted.month()),
+        (json!(next.year()), next.month()),
+    ] {
+        input["plantingYear"] = year;
+        input["plantingMonth"] = json!(month);
+        let rejected = send(&app, &admin, Method::PUT, &uri, input.clone()).await;
+        assert_eq!(rejected.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+}
+
+#[sqlx::test]
 async fn hill_with_data_can_only_be_hidden(db: PgPool) {
     let (app, admin) = setup(db).await;
     let used = app.get(PLOTS, &admin).await.body[0].clone();
@@ -119,6 +151,8 @@ async fn invalid_input_and_missing_rights_are_rejected(db: PgPool) {
         ("areaHa", json!("1.2345")),
         ("treeCount", json!(-1)),
         ("plantingYear", json!(24)),
+        ("plantingMonth", json!(0)),
+        ("plantingMonth", json!(13)),
     ] {
         let mut body = hill("Đồi mới");
         body[field] = value;

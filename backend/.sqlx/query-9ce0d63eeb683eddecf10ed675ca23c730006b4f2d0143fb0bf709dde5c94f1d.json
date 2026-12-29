@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO plots (hill_id, name, tree_count, planting_year, is_active)\n         VALUES ($1, $2, $3, $4, $5)\n         RETURNING id, hill_id, name, area_ha, tree_count, planting_year, is_active",
+  "query": "INSERT INTO plots\n               (hill_id, name, tree_count, planting_year, planting_month, is_active)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, hill_id, name, area_ha, tree_count, planting_year, planting_month,\n                     tree_age_months(planting_year, planting_month) AS \"age: TreeAge\", is_active",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,23 @@
       },
       {
         "ordinal": 6,
+        "name": "planting_month",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "planting_month"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "age: TreeAge",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "is_active",
         "type_info": "Bool",
         "origin": {
@@ -87,6 +104,7 @@
         "Text",
         "Int4",
         "Int4",
+        "Int4",
         "Bool"
       ]
     },
@@ -97,8 +115,10 @@
       true,
       true,
       true,
+      true,
+      null,
       false
     ]
   },
-  "hash": "1f2bc67fcd21112a082adb79642efd68f0392d6d36986d25e97fa763ffb9338b"
+  "hash": "9ce0d63eeb683eddecf10ed675ca23c730006b4f2d0143fb0bf709dde5c94f1d"
 }

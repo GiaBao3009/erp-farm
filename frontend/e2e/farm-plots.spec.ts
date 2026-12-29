@@ -7,6 +7,8 @@ const PLOT = {
   id: 'plot-1',
   treeCount: null,
   plantingYear: null,
+  plantingMonth: null,
+  age: null,
   isActive: true,
 };
 const HILL = {
@@ -36,7 +38,13 @@ test('xem các đồi, thêm đồi mới', async ({ page }) => {
   await page.getByRole('link', { name: 'Thêm đồi' }).click();
   await page.getByLabel('Tên đồi').fill('Đồi 6');
   await page.getByLabel('Diện tích (ha)').fill('0,75');
-  await page.getByLabel('Năm trồng').fill('2024');
+  // Có tháng thì phải có năm, và không được ở tương lai
+  await page.getByLabel('Tháng trồng').selectOption('6');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Có tháng trồng thì phải ghi năm trồng')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Năm trồng' }).fill('2199');
+  await expect(page.getByText('Tháng trồng không được sau tháng này')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Năm trồng' }).fill('2024');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   const saving = page.waitForRequest((request) => request.method() === 'POST');
@@ -46,6 +54,7 @@ test('xem các đồi, thêm đồi mới', async ({ page }) => {
     areaHa: '0.75',
     treeCount: null,
     plantingYear: 2024,
+    plantingMonth: 6,
     isActive: true,
   });
   await expect(page).toHaveURL('/farm/plots/get-list');
@@ -73,8 +82,31 @@ test('đổi tên đồi, để trống diện tích', async ({ page }) => {
     areaHa: null,
     treeCount: null,
     plantingYear: null,
+    plantingMonth: null,
     isActive: true,
   });
+});
+
+test('ô Chưa ghi bấm vào là sửa đồi, có tuổi cây thì mở Cẩm nang', async ({ page }) => {
+  const bare = { ...HILL, areaHa: null };
+  const age = { yearNumber: 3, years: 2, months: 6 };
+  const plot = { ...PLOT, id: 'plot-2', treeCount: 200, plantingYear: 2024, plantingMonth: 6, age };
+  const grown = { ...HILL, id: 'hill-2', name: 'Đồi 2', plots: [plot] };
+  await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [bare, grown] }));
+
+  for (const label of ['Diện tích Đồi 1: Chưa ghi', 'Số cây Đồi 1: Chưa ghi']) {
+    await page.goto('/farm/plots/get-list');
+    await page.getByRole('link', { name: label }).click();
+    await expect(page).toHaveURL('/farm/plots/process/hill-1');
+  }
+
+  await page.goto('/farm/plots/get-list');
+  await expect(page.getByText('6/2024')).toBeVisible();
+  await expect(page.getByText('2 năm 6 tháng')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+  await page.getByRole('link', { name: 'Năm thứ 3' }).click();
+  await expect(page).toHaveURL('/farm/guides/get-list?hillId=hill-2');
 });
 
 test('xóa đồi đã có dữ liệu thì báo cách ẩn', async ({ page }) => {

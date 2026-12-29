@@ -23,7 +23,14 @@ describe('GetList (Các đồi)', () => {
   }
 
   it('hiện số liệu của đồi và nhãn chưa canh tác', async () => {
-    const plot = { id: 'p', treeCount: 0, plantingYear: 2024, isActive: false };
+    const plot = {
+      id: 'p',
+      treeCount: 0,
+      plantingYear: 2024,
+      plantingMonth: 6,
+      age: { yearNumber: 3, years: 2, months: 6 },
+      isActive: false,
+    };
     const content = await render([
       {
         id: 'h',
@@ -37,6 +44,9 @@ describe('GetList (Các đồi)', () => {
     expect(content).toContain('Đồi Bắc');
     expect(content).toContain('1,25 ha');
     expect(content).toContain('0 cây');
+    expect(content).toContain('6/2024');
+    expect(content).toContain('Năm thứ 3');
+    expect(content).toContain('2 năm 6 tháng');
     expect(content).toContain(VI.farm.notFarmed);
   });
 

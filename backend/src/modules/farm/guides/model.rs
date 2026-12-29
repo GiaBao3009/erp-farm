@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::farm::farm_logs::model::FarmLogKind;
+use crate::modules::farm::{farm_logs::model::FarmLogKind, plots::model::TreeAge};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +39,10 @@ pub struct HillStage {
     /// Trống là chưa chọn giai đoạn
     pub stage_id: Option<Uuid>,
     pub started_on: Option<NaiveDate>,
+    /// `true`: app tự chọn giai đoạn theo tháng trồng. `false`: người dùng chọn
+    pub is_by_age: bool,
+    /// Trống khi chưa đủ tháng và năm trồng
+    pub age: Option<TreeAge>,
 }
 
 /// Một việc nên làm ở một đồi đã làm tới đâu trong giai đoạn này.

@@ -10,7 +10,7 @@ import { vnToday } from '~/shared/vn-time';
 
 import { GuidesService } from '../guides.service';
 import { TreeGroup } from '../guides.type';
-import { hillGuide } from '../guides.view';
+import { hillGuide, stageChoices } from '../guides.view';
 
 const GROUPS: readonly TreeGroup[] = ['young', 'fruiting'];
 
@@ -41,19 +41,26 @@ export class Stage {
       ? this.guide.value().hills.find(({ hillId }) => hillId === this.hillId())
       : undefined,
   );
+  private readonly choices = computed(() => {
+    const hill = this.hill();
+    return hill ? stageChoices(this.guide.value()!.stages, hill) : [];
+  });
   protected readonly groups = computed(() =>
     GROUPS.map((group) => ({
       group,
-      stages: (this.guide.value()?.stages ?? []).filter(({ treeGroup }) => treeGroup === group),
-    })),
+      stages: this.choices().filter(({ treeGroup }) => treeGroup === group),
+    })).filter(({ stages }) => stages.length > 0),
   );
 
   protected readonly serverError = signal<string | undefined>(undefined);
   protected readonly stageForm = form(
     linkedSignal(() => {
-      // Mở ra là để đổi, nên chọn sẵn giai đoạn kế tiếp, bắt đầu từ hôm nay
+      // Mở ra là để đổi, nên chọn sẵn giai đoạn kế tiếp (nếu chọn được), bắt đầu từ hôm nay
       const view = this.hill() && hillGuide(this.guide.value()!, this.hillId());
-      return { stageId: view?.nextStage?.id ?? view?.stage?.id ?? '', startedOn: this.today };
+      const stage = [view?.nextStage, view?.stage].find(
+        (item) => item && this.choices().some(({ id }) => id === item.id),
+      );
+      return { stageId: stage?.id ?? '', startedOn: this.today };
     }),
     (path) => {
       required(path.stageId, { message: VI.common.required });

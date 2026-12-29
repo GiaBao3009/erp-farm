@@ -2,7 +2,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{HillStage, HillStageInput, Progress, Stage, Task, TaskInput, TreeGroup};
-use crate::modules::farm::farm_logs::model::FarmLogKind;
+use crate::modules::farm::{farm_logs::model::FarmLogKind, plots::model::TreeAge};
 
 pub async fn list_stages(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Stage>> {
     sqlx::query_as!(
@@ -28,13 +28,15 @@ pub async fn list_tasks(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Task>> {
     .await
 }
 
+/// Giai đoạn lấy từ view `hill_current_stages`: theo tuổi cây, hoặc theo người dùng chọn.
 pub async fn list_hills(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<HillStage>> {
     sqlx::query_as!(
         HillStage,
         r#"SELECT h.id AS hill_id, h.name AS hill_name,
-                  g.stage_id AS "stage_id?", g.started_on AS "started_on?"
+                  g.stage_id AS "stage_id?", g.started_on AS "started_on?",
+                  g.is_by_age AS "is_by_age!", g.age_months AS "age?: TreeAge"
            FROM hills h
-           LEFT JOIN hill_stages g ON g.hill_id = h.id
+           JOIN hill_current_stages g ON g.hill_id = h.id
            WHERE EXISTS (SELECT 1 FROM plots p WHERE p.hill_id = h.id AND p.is_active)
            ORDER BY h.name, h.id
            LIMIT 200"#
@@ -49,7 +51,7 @@ pub async fn list_hills(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<HillStage>>
 pub async fn list_progress(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Progress>> {
     sqlx::query_as!(
         Progress,
-        r#"SELECT g.hill_id, t.id AS task_id,
+        r#"SELECT g.hill_id AS "hill_id!", t.id AS task_id,
                   COUNT(DISTINCT l.id) AS "done_count!", MAX(l.done_on) AS last_done_on,
                   EXISTS (
                       SELECT 1
@@ -58,7 +60,7 @@ pub async fn list_progress(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Progress
                       WHERE (op.hill_id = g.hill_id OR o.plot_id IS NULL) AND o.status = 'in_progress'
                         AND lower(o.task_name) = lower(t.name)
                   ) AS "is_assigned!"
-           FROM hill_stages g
+           FROM hill_current_stages g
            JOIN guide_tasks t ON t.stage_id = g.stage_id
            LEFT JOIN plots p ON p.hill_id = g.hill_id
            LEFT JOIN farm_logs l
