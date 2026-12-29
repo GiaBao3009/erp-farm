@@ -6,7 +6,7 @@
 
 ## Đang làm
 
-- **29/12/2026:** Tháng trồng, tuổi cây, Cẩm nang tự chọn giai đoạn theo tuổi. Có migration 20261229103000. Xem `knowledge/cam-nang.md`. **Chờ Hy xem.**
+- **29/12/2026:** Tháng trồng, tuổi cây, Cẩm nang tự chọn giai đoạn theo tuổi. Có migration 20261229103000. Thêm việc cho cây con theo năm (migration 20261229104000). Xem `knowledge/cam-nang.md`. **Hy đã duyệt.**
 - **29/12/2026:** Tên đồi ở Đồi canh tác thành viên thuốc có hình cây bút, bấm vào để sửa đồi. Xem `knowledge/doi-va-lo.md`. **Chờ Hy xem.**
 - **29/12/2026:** Thêm người có ô tiền khoán riêng từng người; giao việc và chấm công nhân sự chọn được Tất cả các đồi. Xem mục 5 của `knowledge/logic.md`. Có migration mới. **Chờ Hy xem.**
 - **29/12/2026:** Sổ cây ghi vị trí và ảnh cây chết, danh sách chỗ chưa dặm, thẻ đồi hiện số cần dặm. Xem `knowledge/doi-va-lo.md`. **Chờ Hy xem.**

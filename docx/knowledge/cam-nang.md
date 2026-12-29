@@ -28,7 +28,7 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 - Ý tưởng lấy từ app farm-diary (giấy phép GPL-3.0): chỉ lấy ý, không chép code hay nội dung.
 - Khối "Nên làm lúc này" ở Tổng quan điện thoại gọi `guides::service::suggestions`.
 
-## 5. Nguồn của các mục cây con (bản nháp, chờ Hy duyệt)
+## 5. Nguồn của các mục cây con (Hy duyệt đưa vào app 29/12/2026)
 
 Xem ngày 29/12/2026. Viết lại bằng lời của mình.
 
