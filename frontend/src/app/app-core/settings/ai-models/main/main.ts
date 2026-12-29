@@ -11,7 +11,7 @@ import { submission } from '~/shared/submission';
 import { AiModelsService } from '../ai-models.service';
 import { AiTask } from '../ai-models.type';
 
-const TASKS: readonly AiTask[] = ['voice', 'bill', 'label'];
+const TASKS: readonly AiTask[] = ['voice', 'bill', 'label', 'advice'];
 
 // Chọn model Gemini cho từng loại việc AI làm
 @Component({
@@ -39,7 +39,12 @@ export class Main {
   private readonly saved = computed<Record<AiTask, string>>(() => {
     const modelOf = (task: AiTask) =>
       this.data()?.models.find((item) => item.task === task)?.model ?? '';
-    return { voice: modelOf('voice'), bill: modelOf('bill'), label: modelOf('label') };
+    return {
+      voice: modelOf('voice'),
+      bill: modelOf('bill'),
+      label: modelOf('label'),
+      advice: modelOf('advice'),
+    };
   });
   // Model đang chọn vẫn có trong ô chọn dù Google không liệt kê nữa
   protected readonly choices = computed(() => {
@@ -57,6 +62,7 @@ export class Main {
       required(path.voice, { message: VI.common.required });
       required(path.bill, { message: VI.common.required });
       required(path.label, { message: VI.common.required });
+      required(path.advice, { message: VI.common.required });
     },
     submission(this.serverError, () => this.save()),
   );

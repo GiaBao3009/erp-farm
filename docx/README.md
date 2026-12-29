@@ -26,9 +26,9 @@
 | [knowledge/nhat-ky-canh-tac.md](knowledge/nhat-ky-canh-tac.md) | Nhật ký canh tác: tự trừ kho, ngày cách ly thuốc | Sửa nhật ký, làm lịch việc |
 | [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |
 | [knowledge/chi-phi-tai-chinh.md](knowledge/chi-phi-tai-chinh.md) | Chi phí, Nhân công, Vật tư, Tài chính: cấu trúc, quyền cổ đông, file Excel | Sửa menu Chi phí, Tài chính |
-| [knowledge/sau-benh.md](knowledge/sau-benh.md) | AI Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa menu AI Sâu bệnh, nối AI |
+| [knowledge/sau-benh.md](knowledge/sau-benh.md) | Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa thẻ Sâu bệnh, nối AI |
 | [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô ngầm, luật ẩn thay vì xóa | Sửa màn hình Đồi canh tác, thêm bảng nối tới `plots` |
-| [knowledge/cam-nang.md](knowledge/cam-nang.md) | Cẩm nang: việc theo giai đoạn cây của từng đồi | Sửa Cẩm nang, gợi ý việc |
+| [knowledge/cam-nang.md](knowledge/cam-nang.md) | Cẩm nang: việc theo giai đoạn cây của từng đồi, hỏi AI | Sửa Cẩm nang, gợi ý việc, câu dặn AI |
 | [knowledge/su-co.md](knowledge/su-co.md) | Sự cố: báo, xử lý, mở lại, tin tự hiện trên điện thoại | Sửa menu Sự cố |
 | [knowledge/noi-ai.md](knowledge/noi-ai.md) | Nói AI, đọc hóa đơn, đọc nhãn thuốc, chọn model Gemini, cách bật | Sửa hoặc thêm phần dùng AI |
 | [knowledge/ai-workflow.md](knowledge/ai-workflow.md) | Cấu trúc `.agents/`, cách Claude/Codex/Antigravity dùng chung rule/skill, quy trình docx/test/debug/archify | Sửa rule/skill, thêm agent mới, onboard dev |

@@ -16,7 +16,7 @@ Lưu xong thì máy chủ gửi tin (Web Push) tới những máy đã bật. Lu
 ## 3. Lưu ý cho người sau
 
 - Quyền `incidents.reports`: Thêm là báo, Sửa là đánh dấu đã xử lý hoặc mở lại, Xóa là xóa hẳn.
-- Ảnh thu nhỏ trên máy trước khi gửi (`shared/shrink-photo.ts`), lưu trong database như AI Sâu bệnh.
+- Ảnh thu nhỏ trên máy trước khi gửi (`shared/shrink-photo.ts`), lưu trong database như ảnh sâu bệnh.
 - Không ghi tiền sửa ở đây. Tiền sửa ghi ở Chi phí khác.
 
 ### Tin về điện thoại

@@ -10,12 +10,12 @@ const SCREENS = [
   { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
   { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí' },
   { path: '/incidents/reports/get-list', link: 'Sự cố', heading: 'Sự cố' },
-  { path: '/farm/guides/get-list', link: 'AI Sâu bệnh', heading: 'Cẩm nang' },
+  { path: '/farm/guides/get-list', link: 'AI Cẩm nang', heading: 'Cẩm nang' },
   { path: '/settings/menu/main', link: 'Cài đặt', heading: 'Cài đặt' },
 ];
 
 // Điện thoại: các mục không có nút dưới đáy, phải vào từ trang Thêm
-const IN_MORE = ['Kho', 'Chi phí', 'Sự cố', 'AI Sâu bệnh', 'Cài đặt'];
+const IN_MORE = ['Kho', 'Chi phí', 'Sự cố', 'AI Cẩm nang', 'Cài đặt'];
 
 test.beforeEach(({ page }) => mockSession(page));
 
@@ -58,7 +58,7 @@ for (const screen of SCREENS) {
   });
 }
 
-test('Cẩm nang và Sâu bệnh là hai thẻ của menu AI Sâu bệnh, mở nhanh từ thẻ đồi', async ({
+test('Cẩm nang và Sâu bệnh là hai thẻ của menu AI Cẩm nang, mở nhanh từ thẻ đồi', async ({
   page,
 }) => {
   await page.goto('/pests');
@@ -153,7 +153,7 @@ test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng th�
     /Chi phí/,
     /Tài chính/,
     /Sự cố/,
-    /AI Sâu bệnh/,
+    /AI Cẩm nang/,
     /Thời tiết/,
     /Cài đặt/,
   ]);

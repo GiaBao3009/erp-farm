@@ -36,6 +36,9 @@ pub struct Dashboard {
     pub low_supplies: Option<Vec<Supply>>,
     /// Việc nên làm theo Cẩm nang, cần quyền xem Cẩm nang
     pub suggestions: Option<Vec<Suggestion>>,
+    /// Số đồi có việc nên làm trong gợi ý AI tự soạn sáng thứ Hai, cần quyền xem Cẩm nang
+    #[serde(rename = "weeklyAdviceCount")]
+    pub weekly_advice_count: Option<usize>,
     /// Sự cố chưa xử lý, cần quyền xem Sự cố
     #[serde(rename = "openIncidents")]
     pub open_incidents: Option<Vec<OpenIncident>>,

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO guide_weekly_advices (week_start, answer) VALUES ($1, $2)\n         ON CONFLICT (week_start) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ebeda66528c64fdd0e1092c5b36a7b3d6dc5abbe6830bd4128f66be6014da2d"
+}

@@ -228,7 +228,7 @@ test('chưa có khóa AI thì khóa nút, không có quyền thì không thấy 
 
 test('chọn model cho từng loại việc, chỉ gửi loại đã đổi', async ({ page }) => {
   await mockSession(page);
-  const models = ['voice', 'bill', 'label'].map((task) => ({ task, model: 'model-nho' }));
+  const models = ['voice', 'bill', 'label', 'advice'].map((task) => ({ task, model: 'model-nho' }));
   await page.route('**/api/settings/ai-models', (route) =>
     route.fulfill({ json: { isEnabled: true, models, available: ['model-nho', 'model-lon'] } }),
   );

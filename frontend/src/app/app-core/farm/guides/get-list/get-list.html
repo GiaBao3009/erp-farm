@@ -15,6 +15,9 @@
     {{ common.loading }}
   </p>
 } @else if (view(); as hill) {
+  <!-- Hỏi AI cho cả vườn -->
+  <app-guides-ask-box [opensWeekly]="advice() === 'weekly'" />
+
   <!-- Chọn đồi -->
   <nav class="segmented hills" [attr.aria-label]="text.chooseHill">
     @for (item of hills(); track item.hillId) {

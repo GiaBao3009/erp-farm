@@ -25,7 +25,7 @@ Môi trường dùng: ngoài trời nắng nên chữ to, tương phản cao. S�
 
 ## 2. Tính năng
 
-App có các phần: Tổng quan (bấm khối thời tiết để mở Thời tiết), Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, AI Sâu bệnh, Cài đặt. Luật đã chốt nằm ở `logic.md`, khác với file này thì theo `logic.md`.
+App có các phần: Tổng quan (bấm khối thời tiết để mở Thời tiết), Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, AI Cẩm nang, Cài đặt. Luật đã chốt nằm ở `logic.md`, khác với file này thì theo `logic.md`.
 
 ### Giai đoạn 1
 
@@ -135,8 +135,9 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [ ] Lịch việc theo lô
 - [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hạn mức: chưa làm
 - [x] Tài chính menu riêng, tiền còn trong quỹ, xuất Excel tháng; thẻ Vật tư trong Chi phí (29/12/2026, chờ Hy xem)
-- [x] AI Sâu bệnh: chụp ảnh, lịch sử (chờ Hy xem)
-- [ ] AI Sâu bệnh: nối dịch vụ AI (chờ Hy chọn)
+- [x] Sâu bệnh: chụp ảnh, lịch sử (chờ Hy xem)
+- [ ] Sâu bệnh: nối dịch vụ AI (chờ Hy chọn)
+- [ ] Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai (code xong 30/12/2026, chưa đưa vào app, chưa thử với Gemini thật)
 - [x] Tổng quan: bản đồ vườn, người và việc hôm nay, giao diện theo Mẫu 3 (chờ Hy xem)
 - [x] Điện thoại 4 nút, trang Thêm, giao diện chữ to nhỏ và màu sắc (chờ Hy xem)
 - [x] Cẩm nang theo giai đoạn cây (chờ Hy xem và duyệt nội dung)

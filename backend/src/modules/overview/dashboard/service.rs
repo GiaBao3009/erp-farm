@@ -60,10 +60,13 @@ pub async fn get(
         None
     };
 
-    let suggestions = if can_view(FARM_GUIDES.code) {
-        Some(guides::service::suggestions(db).await?)
+    let (suggestions, weekly_advice_count) = if can_view(FARM_GUIDES.code) {
+        (
+            Some(guides::service::suggestions(db).await?),
+            Some(guides::advice::service::weekly_count(db, date).await?),
+        )
     } else {
-        None
+        (None, None)
     };
 
     let open_incidents = if can_view(INCIDENTS_REPORTS.code) {
@@ -104,6 +107,7 @@ pub async fn get(
         payroll,
         low_supplies,
         suggestions,
+        weekly_advice_count,
         open_incidents,
         quarantines,
         loans_due,

@@ -28,7 +28,7 @@
 | Lề nội dung (trên, hai bên) | 12px, 16px | 20px, 20px | 20px, 24px |
 
 - Khung **đứng yên** khi chuyển màn, chỉ phần nội dung đổi. Cột trái không cuộn theo trang.
-- Thứ tự menu: Tổng quan, Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, Sự cố, AI Sâu bệnh. Nói AI là nút riêng, không phải mục menu.
+- Thứ tự menu: Tổng quan, Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, Sự cố, AI Cẩm nang. Nói AI là nút riêng, không phải mục menu.
 - Thứ tự một trang từ trên xuống: **thẻ chuyển màn → tiêu đề và nút chính bên phải → chọn kỳ → khối tổng → bộ lọc → danh sách**. Thiếu phần nào thì bỏ qua, không đổi thứ tự.
 - Các màn cùng một mảng chuyển bằng **thẻ viên thuốc**. Thẻ đang mở tô xanh đậm.
 - Mỗi màn phải có bố cục cho cả ba cỡ, không được tràn ngang.
@@ -42,7 +42,7 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 
 - App là trang web **thêm ra màn hình chính** (PWA), không phải app trên App Store. iPhone cần iOS 16.4 trở lên và phải mở từ màn hình chính mới nhận được tin báo.
 - Menu đáy đúng 4 nút: **Tổng quan, Đồi, Chấm công, Thêm**. Nút đang mở là viên thuốc xanh đậm, biểu tượng và chữ nằm ngang. Các nút khác biểu tượng trên, chữ dưới.
-- Trang **Thêm** chứa Kho, Chi phí, Tài chính, Sự cố, AI Sâu bệnh, Thời tiết, Cài đặt. Mỗi mục một thẻ: biểu tượng màu, tên, một câu ngắn nói trong đó có gì. Đang ở các mục đó thì nút Thêm sáng.
+- Trang **Thêm** chứa Kho, Chi phí, Tài chính, Sự cố, AI Cẩm nang, Thời tiết, Cài đặt. Mỗi mục một thẻ: biểu tượng màu, tên, một câu ngắn nói trong đó có gì. Đang ở các mục đó thì nút Thêm sáng.
 - Nói AI nổi góc phải, ngay trên menu. Chỉ hiện ở trang xem, không hiện ở form để khỏi che nút Lưu. Cuối trang chừa 80px để không che dòng cuối.
 - Không hiện dòng tên app ở đầu trang. Chừa phần tai thỏ và vạch vuốt đáy của iPhone (`env(safe-area-inset-...)`).
 
@@ -115,7 +115,7 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 | Tổng quan | Gọn. Nút Chỉ đường đè góc trên bên phải bản đồ. Thông báo, Lịch sử, Cài đặt là pop-up góc trên | 28/12/2026 |
 | Tổng quan | Nền bản đồ chọn ảnh vệ tinh hoặc hình vẽ trong Cài đặt | 29/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan, Sổ ghi, Nợ. Sổ ghi xếp theo ngày như nhật ký. Khoản trả xong gấp lại | 29/12/2026 |
-| AI Sâu bệnh | Hai thẻ: Cẩm nang mở trước, rồi Sâu bệnh | 29/12/2026 |
+| AI Cẩm nang (trước là AI Sâu bệnh) | Hai thẻ: Cẩm nang mở trước, Sâu bệnh. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
 
 ## 9. Chấm công và Chi phí: hướng mới, CHƯA vào app
 

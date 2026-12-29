@@ -1,7 +1,7 @@
 # Cẩm nang
 
-**Liên quan:** `frontend/src/app/app-core/farm/guides/`, `backend/src/modules/farm/guides/`, `backend/migrations/20261228150000_create_guides.sql`, `frontend/e2e/farm-guides.spec.ts`, `backend/tests/farm_guides.rs`
-**Cập nhật:** 2026-12-29
+**Liên quan:** `frontend/src/app/app-core/farm/guides/`, `backend/src/modules/farm/guides/`, `backend/migrations/20261228150000_create_guides.sql`, `frontend/e2e/farm-guides.spec.ts`, `backend/tests/farm_guides.rs`, `backend/tests/farm_guides_advice.rs`, `backend/migrations/20261230100000_create_guide_weekly_advices.sql`
+**Cập nhật:** 2026-12-30
 
 ## 1. Mục đích
 
@@ -15,6 +15,11 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 | `stage/` | Chọn giai đoạn cho một đồi |
 | `process/` | Thêm, sửa, xóa việc trong một giai đoạn |
 | `guides.view.ts` | Gom việc theo đồi để hiện |
+| `module/ask-box/` | Ô hỏi AI và câu trả lời từng đồi |
+| `advice.view.ts` | Chữ hiện cho từng tình trạng của câu trả lời |
+| BE `guides/advice/prompt.rs` | Câu dặn AI, gom số liệu gửi đi |
+| BE `guides/advice/read.rs` | Kiểm câu trả lời: nguồn, tên thuốc, liều, ngày |
+| BE `guides/advice/schedule.rs` | Chạy nền, 30 phút xem một lần, sáng thứ Hai thì soạn gợi ý |
 
 ## 3. Giai đoạn theo tuổi cây (29/12/2026)
 
@@ -23,6 +28,12 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 - `isByAge`: giai đoạn do app chọn. Màn hình `stage/` khi đó chỉ cho chọn giai đoạn của tuổi đó và các giai đoạn cho trái.
 
 ## 4. Lưu ý cho người sau
+
+- **Hỏi AI (30/12/2026):** `GET/POST /api/farm/guides/advice`, quyền Xem của `farm.guides`. Luật ở mục 5 của [logic.md](logic.md). **Chưa thử với Gemini thật**, test dùng máy chủ giả.
+- AI trả lời bằng số thứ tự của đồi và việc, máy chủ đổi lại thành tên thật. Thêm số liệu gửi AI thì sửa `prompt.rs` và thêm vào test `sends_farm_facts_but_no_names_notes_or_money`.
+- Lọc tên thuốc theo tên thuốc trong Kho và bảng `moa_ingredients`. Thuốc không nằm ở hai chỗ này thì chỉ còn câu dặn AI chặn.
+- Máy chủ tắt cả ngày thứ Hai thì tuần đó không có gợi ý. Mới điền khóa thì chạy lại máy chủ.
+- Model của phần này chọn ở Cài đặt, Model AI (`advice`).
 
 - Danh sách việc có sẵn là bản nháp Claude viết theo tài liệu khuyến nông, **chờ Hy duyệt**. Không ghi liều lượng.
 - Ý tưởng lấy từ app farm-diary (giấy phép GPL-3.0): chỉ lấy ý, không chép code hay nội dung.

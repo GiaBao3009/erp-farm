@@ -69,7 +69,7 @@ export function hillViews(hills: readonly HillSummary[], jobs: readonly Job[]): 
 }
 
 // Những gì cần chú ý, gấp nhất đứng đầu: việc trễ, tiền quá hạn, sự cố, hạn hôm nay,
-// tiền sắp tới hạn, cách ly, vật tư sắp hết
+// tiền sắp tới hạn, cách ly, vật tư sắp hết, gợi ý tuần này của AI
 export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): Notice[] {
   if (!data) return [];
   const text = VI.overview.topMenu;
@@ -114,6 +114,24 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
       note: text.low.replace('{quantity}', `${formatQuantity(supply.quantity)} ${supply.unit}`),
       link: '/warehouse/stock/get-list',
     })),
+    ...adviceNotice(data.weeklyAdviceCount ?? 0),
+  ];
+}
+
+// AI tự gợi ý sáng thứ Hai. Bấm vào thì mở câu trả lời trong Cẩm nang
+function adviceNotice(count: number): Notice[] {
+  if (count === 0) return [];
+  const text = VI.overview.topMenu;
+  return [
+    {
+      id: 'weekly-advice',
+      icon: 'guide',
+      tone: 'info',
+      title: text.weeklyAdvice,
+      note: text.weeklyAdviceNote.replace('{count}', String(count)),
+      link: '/farm/guides/get-list',
+      queryParams: { advice: 'weekly' },
+    },
   ];
 }
 

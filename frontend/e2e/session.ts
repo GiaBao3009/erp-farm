@@ -50,6 +50,7 @@ export const EMPTY_DASHBOARD = {
   payroll: { unpricedCount: 0, unpaidCount: 0 },
   lowSupplies: [] as object[],
   suggestions: [] as object[],
+  weeklyAdviceCount: 0,
   openIncidents: [] as object[],
   quarantines: [] as object[],
   loansDue: [] as object[],
@@ -88,6 +89,9 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/farm/guides', (route) =>
     route.fulfill({ json: { stages: [], tasks: [], hills: [], progress: [] } }),
+  );
+  await page.route('**/api/farm/guides/advice', (route) =>
+    route.fulfill({ json: { isEnabled: true, weekly: null } }),
   );
   await page.route('**/api/farm/plots/today', (route) =>
     route.fulfill({ json: { workers: [], staff: [] } }),

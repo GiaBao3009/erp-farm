@@ -65,6 +65,8 @@ export interface Dashboard {
   lowSupplies: LowSupply[] | null;
   // Việc nên làm theo Cẩm nang, mỗi đồi một việc
   suggestions: Suggestion[] | null;
+  // Số đồi có việc nên làm trong gợi ý AI tự soạn sáng thứ Hai
+  weeklyAdviceCount: number | null;
   // Sự cố chưa xử lý
   openIncidents: OpenIncident[] | null;
   // Đồi đang cách ly thuốc
@@ -126,6 +128,7 @@ export interface Notice {
   title: string;
   note: string;
   link: string;
+  queryParams?: Record<string, string>;
 }
 
 // Hạn của một việc: đã trễ, hết hạn hôm nay, còn hạn

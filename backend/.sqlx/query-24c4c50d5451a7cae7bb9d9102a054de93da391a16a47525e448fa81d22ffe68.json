@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT o.task_name, h.name AS \"hill_name?\", o.start_date, o.end_date\n           FROM work_orders o\n           LEFT JOIN plots p ON p.id = o.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE o.status = 'in_progress'\n           ORDER BY o.end_date, o.task_name\n           LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "task_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "task_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "start_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "start_date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "end_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "end_date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "24c4c50d5451a7cae7bb9d9102a054de93da391a16a47525e448fa81d22ffe68"
+}

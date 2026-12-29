@@ -2,13 +2,13 @@
 
 > Cập nhật cuối mỗi phiên/task. Agent tiếp theo (Claude / Codex / Antigravity) đọc file này đầu tiên.
 
-**Cập nhật:** 2026-12-29 · **Bởi:** Claude
+**Cập nhật:** 2026-12-30 · **Bởi:** Claude
 
 ## Đang làm
 
-- **30/12/2026:** Hy chốt đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**, hai thẻ Cẩm nang và Sâu bệnh giữ nguyên. **Chưa đổi trong app:** đổi bản mẫu trước, Hy duyệt tổng thể rồi mới sửa `vi.ts` (3 chỗ), `e2e/app-core.spec.ts` và các file `docx/` có tên cũ.
+- **30/12/2026:** Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai ở nút chuông, đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**. Nhánh `feat/ai-cam-nang`, hai migration `20261230100000`, `20261230101000`. **Chưa đưa vào app đang chạy:** ghép với phần Chấm công, Hy duyệt bản mẫu tổng thể rồi mới đưa. Chưa có khóa thì chưa thử được với Gemini thật. Xem `knowledge/cam-nang.md`.
 - **30/12/2026:** Luật thiết kế gom vào `knowledge/design.md`. Chấm công và Chi phí kiểu mới còn ở bản mẫu, **chờ Hy duyệt**, chưa có trong app.
-- **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. Nút Hỏi AI chưa làm, đợi khóa Gemini. **Hy đã duyệt.**
+- **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. **Hy đã duyệt.**
 - **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
 - **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**
 - **29/12/2026:** Nút **Nạp Excel** trong Tài chính: xem trước từng dòng rồi mới lưu, nạp lại cả file không bị tính hai lần. Migration `20261229150000`. Đã thử với file thật, tổng khớp bảng cân đối. **Hy đã duyệt 29/12/2026.**
@@ -50,7 +50,7 @@
 
 1. Sửa theo góp ý của Hy về giao diện mới và Chấm công.
 2. Có khóa Gemini thì thử Nói AI thật: nói, chụp hóa đơn, chụp nhãn thuốc.
-3. Hỏi Hy có dùng luôn Gemini cho AI Sâu bệnh không.
+3. Hỏi Hy có dùng luôn Gemini cho ảnh sâu bệnh không.
 4. Đi tiếp theo mục 7 của kế hoạch.
 
 ## Vướng mắc / cần user quyết

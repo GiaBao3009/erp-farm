@@ -188,3 +188,142 @@ test('cây đã qua năm thứ 4: nhắc chọn giai đoạn cho trái', async (
   await expect(page.getByRole('radio', { name: 'Phục hồi sau thu hoạch' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Cây con năm 1' })).toHaveCount(0);
 });
+
+// Câu trả lời của máy chủ, mỗi đồi một tình trạng khác nhau
+const HILL_ADVICE = {
+  hillId: 'hill-1',
+  hillName: 'Đồi 1',
+  stageName: 'Phục hồi sau thu hoạch',
+  plotId: 'plot-1',
+  state: 'todo',
+  taskName: 'Tỉa cành',
+  taskKind: 'pruning',
+  why: 'Giai đoạn này chưa có ghi chép tỉa cành.',
+  startDate: '2099-01-05',
+  endDate: '2099-01-07',
+  source: 'guide',
+};
+const EMPTY_ADVICE = {
+  ...HILL_ADVICE,
+  taskName: '',
+  taskKind: null,
+  why: '',
+  startDate: null,
+  endDate: null,
+  source: null,
+};
+const ADVICE = {
+  question: 'Tuần này nên làm gì?',
+  intro: 'Trời khô tới cuối tuần.',
+  askedOn: '2026-12-28',
+  logUntil: '2026-12-28',
+  forecastUntil: null,
+  hills: [
+    HILL_ADVICE,
+    { ...EMPTY_ADVICE, hillId: 'hill-2', hillName: 'Đồi 2', stageName: null, state: 'no_stage' },
+    {
+      ...EMPTY_ADVICE,
+      hillId: 'hill-3',
+      hillName: 'Đồi 3',
+      state: 'nothing',
+      why: 'Vừa bón phân.',
+    },
+    {
+      ...HILL_ADVICE,
+      hillId: 'hill-4',
+      hillName: 'Đồi 4',
+      state: 'assigned',
+      source: 'ai',
+      taskName: 'Kiểm tra rãnh thoát nước',
+    },
+  ],
+};
+
+test('hỏi AI một câu, trả lời từng đồi, Giao việc mở phiếu điền sẵn', async ({ page }) => {
+  await openGuide(page);
+  const asked: unknown[] = [];
+  await page.route('**/api/farm/guides/advice', (route) => {
+    if (route.request().method() === 'GET') return route.fallback();
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ json: ADVICE });
+  });
+  const box = page.locator('app-guides-ask-box');
+
+  // Chưa gõ gì thì nhắc, không gọi AI
+  await box.getByRole('button', { name: 'Hỏi', exact: true }).click();
+  await expect(box.getByRole('alert')).toHaveText('Gõ câu hỏi, hoặc bấm câu có sẵn');
+  expect(asked).toEqual([]);
+
+  await box.getByRole('button', { name: 'Tuần này nên làm gì?' }).click();
+  const hills = box.getByRole('listitem');
+  await expect(hills).toHaveCount(4);
+  expect(asked).toEqual([{ question: 'Tuần này nên làm gì?' }]);
+  await expect(hills.nth(0)).toContainText('05/01 đến 07/01. Theo Cẩm nang');
+  await expect(hills.nth(1)).toContainText('Đồi này chưa chọn giai đoạn');
+  await expect(hills.nth(2)).toContainText('Không cần làm gì');
+  await expect(hills.nth(3)).toContainText('Đã giao, chưa xong. AI gợi ý, chưa kiểm chứng');
+  await expect(box).toContainText('nhật ký tới ngày 28/12, không có dự báo thời tiết');
+  // Chỉ đồi có việc nên làm mới có nút
+  await expect(box.getByRole('button', { name: 'Giao việc' })).toHaveCount(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  // Phiếu điền sẵn, chưa lưu gì
+  await hills.nth(0).getByRole('button', { name: 'Giao việc' }).click();
+  await expect(page).toHaveURL('/labor/attendance/process');
+  await expect(page.getByRole('combobox', { name: 'Làm ở đồi nào' })).toHaveValue('plot-1');
+  const values = await page
+    .locator('form input, form select')
+    .evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  expect(values).toEqual(
+    expect.arrayContaining(['Tỉa cành', 'pruning', '2099-01-05', '2099-01-07']),
+  );
+});
+
+test('hỏi AI không được thì báo lỗi, giữ câu đang gõ', async ({ page }) => {
+  await openGuide(page);
+  await page.route('**/api/farm/guides/advice', (route) =>
+    route.request().method() === 'GET'
+      ? route.fallback()
+      : route.fulfill({ status: 503, json: { code: 'UNAVAILABLE', message: 'AI đang bận' } }),
+  );
+  const box = page.locator('app-guides-ask-box');
+  await box.getByLabel('Câu hỏi cho AI').fill('Có nên tưới không?');
+  await box.getByRole('button', { name: 'Hỏi', exact: true }).click();
+  await expect(box.getByRole('alert')).toHaveText('AI đang bận');
+  await expect(box.getByLabel('Câu hỏi cho AI')).toHaveValue('Có nên tưới không?');
+});
+
+test('chưa có khóa AI: báo rõ, Cẩm nang vẫn dùng được', async ({ page }) => {
+  await openGuide(page, '/login');
+  await page.route('**/api/farm/guides/advice', (route) =>
+    route.fulfill({ json: { isEnabled: false, weekly: null } }),
+  );
+  await page.goto(SCREEN);
+  const box = page.locator('app-guides-ask-box');
+  await expect(box).toContainText('Chưa bật AI');
+  await expect(box.getByRole('button', { name: 'Hỏi', exact: true })).toBeDisabled();
+  await expect(page.locator('.task')).toHaveCount(3);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('gợi ý sáng thứ Hai: báo ở nút chuông, bấm vào thì mở câu trả lời', async ({ page }) => {
+  await openGuide(page, '/login');
+  await page.route('**/api/farm/guides/advice', (route) =>
+    route.fulfill({ json: { isEnabled: true, weekly: ADVICE } }),
+  );
+  await page.route('**/api/overview/dashboard', (route) =>
+    route.fulfill({ json: { ...EMPTY_DASHBOARD, weeklyAdviceCount: 1 } }),
+  );
+  await page.goto('/overview/dashboard/main');
+  await page.getByRole('button', { name: 'Thông báo 1' }).click();
+  await page.getByRole('link', { name: /AI gợi ý việc tuần này/ }).click();
+
+  await expect(page).toHaveURL(`${SCREEN}?advice=weekly`);
+  const box = page.locator('app-guides-ask-box');
+  await expect(box.getByRole('listitem')).toHaveCount(4);
+  await box.getByRole('button', { name: 'Đóng' }).click();
+  await expect(box.getByRole('listitem')).toHaveCount(0);
+  await box.getByRole('button', { name: 'Gợi ý sáng thứ Hai 28/12' }).click();
+  await expect(box.getByRole('listitem')).toHaveCount(4);
+});

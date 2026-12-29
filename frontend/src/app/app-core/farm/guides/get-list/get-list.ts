@@ -11,12 +11,13 @@ import { shortDate } from '~/shared/vn-time';
 
 import { GuidesService } from '../guides.service';
 import { hillGuide, TaskRow } from '../guides.view';
+import { AskBox } from '../module/ask-box/ask-box';
 
 const text = VI.guides;
 
 // Cẩm nang: đồi đang ở giai đoạn nào, nên làm việc gì
 @Component({
-  imports: [EmptyState, Icon, RouterLink],
+  imports: [AskBox, EmptyState, Icon, RouterLink],
   selector: 'app-guides-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',
@@ -26,6 +27,8 @@ export class GetList {
 
   // Đồi đang xem: ?hillId=... Trống thì xem đồi đầu tiên
   readonly hillId = input<string>();
+  // Bấm thông báo gợi ý tuần này: ?advice=weekly
+  readonly advice = input<string>();
 
   protected readonly text = text;
   protected readonly common = VI.common;

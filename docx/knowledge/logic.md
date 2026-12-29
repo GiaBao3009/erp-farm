@@ -36,7 +36,7 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Chi phí | Chi phí, Nhân công, Vật tư |
 | Tài chính | Ba thẻ: Tổng quan (số chính), Sổ ghi (mọi tiền vào, tiền ra theo ngày), Nợ (khoản vay, còn phải trả, tiền trả hộ). Hy chốt 29/12/2026 |
 | Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
-| AI Sâu bệnh | Hai thẻ: Cẩm nang (mở trước), Sâu bệnh (chụp ảnh, lịch sử). Nằm cuối menu. Hy chốt gộp 29/12/2026 |
+| AI Cẩm nang | Hai thẻ: Cẩm nang (mở trước, có ô hỏi AI), Sâu bệnh (chụp ảnh, lịch sử). Nằm cuối menu. Hy chốt gộp 29/12/2026 |
 
 - Thời tiết không có trong menu.
 - Cẩm nang chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `farm/guides`. Mục menu đang mở tìm theo module (`findArea` trong `app-core/router.ts`), không theo phần đầu của đường dẫn.
@@ -128,7 +128,25 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Giai đoạn do app chọn thì bắt đầu từ ngày 1 của tháng cây vào tuổi đó.
 - Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
 - Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
-- **Nút Hỏi AI (chưa làm, đợi có khóa Gemini)**, Hy chốt 29/12/2026: trả lời từ Cẩm nang trước, phần AI tự biết phải ghi rõ là chưa kiểm chứng. Chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc. Nút Giao việc điền sẵn, Hy bấm Lưu.
+- **Hỏi AI trong Cẩm nang (Hy chốt 30/12/2026)**, đã viết code, **chưa đưa vào app đang chạy**:
+  - Menu tên **AI Cẩm nang**, hai thẻ: Cẩm nang (mở trước), Sâu bệnh. Không có thẻ AI Tư vấn riêng, Hy cho gộp vào Cẩm nang.
+  - Đầu trang Cẩm nang có một ô hỏi. **Hỏi một câu, AI trả lời cho mọi đồi đang canh tác** (số đồi lấy theo dữ liệu, gọi AI một lần cho cả vườn). Bên dưới vẫn là Cẩm nang từng đồi, dùng được khi chưa có khóa Gemini.
+  - Mỗi đồi một việc nên làm nhất: vì sao, khi nào, nguồn "Theo Cẩm nang" hoặc "AI gợi ý, chưa kiểm chứng". **Nguồn do máy chủ quyết định:** việc phải có thật trong giai đoạn của đồi đó mới ghi "Theo Cẩm nang".
+  - Không có việc thì nói không cần làm, không hiện nút. Việc đang có người làm thì ghi đã giao. Đồi chưa chọn giai đoạn thì nhắc chọn trước.
+  - Không nói tên thuốc, không nói liều. AI lỡ nói thì máy chủ bỏ câu trả lời của đồi đó.
+  - AI **không tự giao việc**. Giao việc chỉ mở phiếu điền sẵn (việc, đồi, ngày), người dùng chọn người, ghi tiền khoán rồi bấm Lưu.
+  - Gửi cho Gemini: tuổi cây, giai đoạn, thời tiết và dự báo, nhật ký gần đây, việc đã giao chưa xong, số sự cố chưa xử lý, phân và nhóm thuốc còn trong kho. **Không gửi** tên người, số điện thoại, tiền, tọa độ, ghi chú tự do. Lời kể sự cố cũng không gửi vì có thể có tên người. Câu hỏi người dùng gõ thì gửi nguyên văn.
+  - Thời tiết: AI chỉ nêu dự báo. **Ngưỡng gió, mưa để phun, tưới Hy chưa chốt**, không tự đặt.
+  - Chạy khi bấm hỏi (không lưu), và tự gợi ý mỗi sáng thứ Hai từ 5 giờ (lưu mỗi tuần một bản), báo ở nút chuông tới hết tuần.
+
+```mermaid
+flowchart LR
+  A[Gõ câu hỏi, hoặc sáng thứ Hai] --> B[Máy chủ gom số liệu, bỏ tên và tiền]
+  B --> C[Gemini trả lời cho mọi đồi]
+  C --> D[Máy chủ kiểm nguồn, tên thuốc, liều, ngày]
+  D --> E[Mỗi đồi một việc]
+  E -- Giao việc --> F[Phiếu điền sẵn, người dùng bấm Lưu]
+```
 
 ### Sổ cây (28/12/2026)
 
@@ -180,7 +198,7 @@ flowchart LR
 
 | Mục | Hiện gì |
 |---|---|
-| Thông báo | Theo thứ tự: việc trễ hạn, tiền quá hạn trả, sự cố chưa xử lý, việc hết hạn hôm nay, tiền sắp tới hạn trả, đồi đang cách ly thuốc, vật tư sắp hết. Bấm một dòng thì mở đúng menu |
+| Thông báo | Theo thứ tự: việc trễ hạn, tiền quá hạn trả, sự cố chưa xử lý, việc hết hạn hôm nay, tiền sắp tới hạn trả, đồi đang cách ly thuốc, vật tư sắp hết, gợi ý tuần này của AI. Bấm một dòng thì mở đúng menu |
 | Lịch sử, Việc gần nhất | Mỗi loại việc một dòng: lần gần nhất, ở đồi nào, mấy lần trong 30 ngày (tính cả hôm nay) |
 | Lịch sử, Dòng thời gian | 50 việc mới nhất, gom theo ngày |
 | Cài đặt | Người đang đăng nhập, bật báo sự cố về máy này, đổi mật khẩu, đăng xuất, tất cả cài đặt |
@@ -190,7 +208,7 @@ flowchart LR
 
 ### Không chia lô (Hy chốt 28/12/2026)
 
-- Màn hình chỉ có đồi, không có lô. Giao việc, nhật ký, kho, chấm công nhân sự, AI Sâu bệnh đều chọn đồi.
+- Màn hình chỉ có đồi, không có lô. Giao việc, nhật ký, kho, chấm công nhân sự, ảnh sâu bệnh đều chọn đồi.
 - Trong database, mỗi đồi vẫn có đúng một lô ngầm (`plots`), vì việc và nhật ký gắn theo `plot_id`. Thêm đồi thì app tự tạo lô ngầm.
 - Bỏ tick "Đang canh tác" thì đồi đó không chọn được khi ghi việc mới, dữ liệu cũ vẫn còn.
 
@@ -328,7 +346,7 @@ flowchart LR
 - Người không được xem Lương thì trang Chi phí không có dòng Lương, tổng cũng không gồm lương.
 - **Xuất Excel** theo tháng: Tổng kết, Thu chi vốn, Góp vốn, Nợ vay, Chi phí khác, Vật tư, Nhân công. Người bấm không được xem màn hình nào thì file không có trang đó. Bảng chia phần chi phí cần cả quyền Lương.
 
-### AI Sâu bệnh (28/12/2026)
+### Ảnh sâu bệnh (28/12/2026)
 
 - Làm giao diện trước: chụp ảnh, chọn đồi, ghi dấu hiệu, xem lại. **Chưa nối AI**, Hy chưa chọn dịch vụ.
 - Khi có AI thì trả lời tên bệnh nghi ngờ và cách kiểm tra lại. Không gợi ý thuốc.
@@ -356,7 +374,7 @@ flowchart LR
 | Tài chính: Tổng quan, Sổ ghi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/overview`, `capital/ledger` |
 | Tài chính: Nợ | như trên | `capital/payables` | `capital/payables` |
 | Tiền từ đâu, nhãn hạn trả | [finance.md](finance.md) | `src/shared/money_source.rs` | `shared/money-source`, `shared/due-badge` |
-| AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
+| Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
 | Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
 | Tin về điện thoại | [su-co.md](su-co.md) | `src/push/` (ngoài `modules/`) | `services/push.service.ts`, `shared/push-toggle` |

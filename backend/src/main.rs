@@ -3,7 +3,10 @@ use std::{sync::Arc, time::Duration};
 use farm_erp_api::{
     app, auth,
     config::Config,
-    modules::{ai::assistant::client::GeminiClient, weather::forecast::client::WeatherClient},
+    modules::{
+        ai::assistant::client::GeminiClient, farm::guides::advice,
+        weather::forecast::client::WeatherClient,
+    },
     push::client::PushClient,
     state::AppState,
 };
@@ -51,6 +54,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ai: Arc::new(GeminiClient::new(config.gemini_api_key)?),
         push: Arc::new(push),
     };
+    // Mỗi sáng thứ Hai AI tự gợi ý việc trong tuần
+    tokio::spawn(advice::schedule::run(state.clone()));
     axum::serve(listener, app(state)).await?;
 
     Ok(())

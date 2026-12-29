@@ -1,0 +1,132 @@
+<!-- Hỏi AI: một câu hỏi, AI trả lời cho mọi đồi đang canh tác -->
+<section class="card">
+  <h2>
+    {{ text.title }}
+  </h2>
+
+  @if (loadError(); as message) {
+    <!-- Không hỏi được máy chủ. Cẩm nang bên dưới vẫn dùng được -->
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  } @else {
+    @if (isOff()) {
+      <!-- Chưa có khóa AI -->
+      <p class="hint">
+        {{ text.noKey }}
+      </p>
+    }
+
+    <!-- Ô hỏi -->
+    <form class="ask" [formRoot]="askForm">
+      <div class="field">
+        <input
+          type="text"
+          autocomplete="off"
+          [attr.aria-label]="text.question"
+          [placeholder]="text.example"
+          [formField]="askForm.question"
+        />
+      </div>
+      <button class="button button--primary" type="submit" [disabled]="!canAsk()">
+        {{ text.ask }}
+      </button>
+    </form>
+
+    <!-- Câu hỏi bấm sẵn, gợi ý tuần này -->
+    <div class="chips">
+      @for (question of text.quick; track question) {
+        <button
+          class="chip chip--small"
+          type="button"
+          [disabled]="!canAsk()"
+          (click)="ask(question)"
+        >
+          {{ question }}
+        </button>
+      }
+      @if (weekly(); as weekly) {
+        <button class="chip chip--small" type="button" (click)="shown.set(weekly)">
+          {{ weeklyText() }}
+        </button>
+      }
+    </div>
+
+    <!-- Đang hỏi, hoặc hỏi không được -->
+    @if (isAsking()) {
+      <p role="status">
+        {{ text.asking }}
+      </p>
+    } @else if (error(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+
+    @if (shown(); as advice) {
+      <!-- Câu trả lời: câu hỏi, nút đóng, lời chung cho cả vườn -->
+      <div class="answer">
+        <header class="answer__header">
+          <strong>
+            {{ advice.question }}
+          </strong>
+          <button class="button" type="button" (click)="shown.set(undefined)">
+            {{ text.close }}
+          </button>
+        </header>
+        @if (advice.intro) {
+          <p class="hint">
+            {{ advice.intro }}
+          </p>
+        }
+
+        <ul class="list">
+          @for (hill of rows(); track hill.hillId) {
+            <!-- Một đồi: tên, giai đoạn, việc nên làm, nút giao việc -->
+            <li class="hill">
+              <p class="hill__name">
+                <span class="hill__pill">
+                  {{ hill.hillName }}
+                </span>
+                <span class="hint">
+                  {{ hill.stageName }}
+                </span>
+              </p>
+              <div class="hill__text">
+                <strong>
+                  {{ hill.title }}
+                </strong>
+                <span>
+                  {{ hill.reason }}
+                </span>
+                @if (hill.foot) {
+                  <span class="hint">
+                    {{ hill.foot }}
+                  </span>
+                }
+              </div>
+              @if (canAssign() && hill.state === 'todo') {
+                <button class="button button--primary" type="button" (click)="assign(hill)">
+                  {{ text.assign }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+
+        <!-- Dựa trên số liệu tới ngày nào, nhắc AI có thể sai -->
+        <p class="tip">
+          {{ basis() }}
+        </p>
+        <p class="tip">
+          {{ text.warning }}
+        </p>
+      </div>
+    } @else {
+      <!-- Chưa hỏi: nói ngắn cách dùng -->
+      <p class="tip">
+        {{ text.intro }}
+      </p>
+    }
+  }
+</section>

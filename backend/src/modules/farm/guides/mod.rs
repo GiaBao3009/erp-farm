@@ -1,3 +1,4 @@
+pub mod advice;
 mod handler;
 pub mod model;
 mod repo;
@@ -25,6 +26,15 @@ const SCREENS: &[Screen] = &[FARM_GUIDES];
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/farm/guides", guard(get(handler::get), View, SCREENS))
+        // Hỏi AI không ghi gì nên chỉ cần quyền Xem
+        .route(
+            "/api/farm/guides/advice",
+            guard(
+                get(advice::handler::options).post(advice::handler::ask),
+                View,
+                SCREENS,
+            ),
+        )
         .route(
             "/api/farm/guides/hills/{hill_id}",
             guard(put(handler::set_stage), Update, SCREENS),

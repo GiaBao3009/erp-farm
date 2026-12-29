@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT answer AS \"answer: Json<Advice>\"\n           FROM guide_weekly_advices WHERE week_start = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "answer: Json<Advice>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "guide_weekly_advices",
+            "name": "answer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cd31428d5e62ff4e8723bfb578187f27c89032567ba00ae149c2d5bb7ad6ebf5"
+}

@@ -1,4 +1,4 @@
-# AI Sâu bệnh
+# Sâu bệnh (menu AI Cẩm nang)
 
 **Liên quan:** `frontend/src/app/app-core/pests/diagnoses/`, `backend/src/modules/pests/diagnoses/`, `backend/migrations/20261228110000_create_pest_diagnoses.sql`, `frontend/e2e/pests-diagnoses.spec.ts`, `backend/tests/pests_diagnoses.rs`
 **Cập nhật:** 2026-12-28
@@ -9,7 +9,7 @@ Chụp lá, quả, thân cây có dấu hiệu lạ, lưu lại theo đồi đ�
 
 ## 2. Hy chốt ngày 28/12/2026
 
-- Menu cuối cùng tên "AI Sâu bệnh". Có chụp ảnh và lịch sử, lọc theo thời gian.
+- Là thẻ thứ hai của menu cuối cùng, tên "AI Cẩm nang" (Hy đổi tên 30/12/2026, trước là "AI Sâu bệnh"). Có chụp ảnh và lịch sử, lọc theo thời gian.
 - **Làm giao diện trước**, chưa chọn dịch vụ AI. App ghi rõ là chưa bật AI.
 - Khi có AI: hiện tên bệnh nghi ngờ và cách kiểm tra lại, không gợi ý thuốc.
 

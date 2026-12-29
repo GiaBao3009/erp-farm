@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Guide, GuideTaskInput, HillStageInput } from './guides.type';
+import { Advice, AdviceOptions, Guide, GuideTaskInput, HillStageInput } from './guides.type';
 
 const URL = '/api/farm/guides';
 
@@ -13,6 +13,16 @@ export class GuidesService {
   // Gọi trong lúc khởi tạo component
   getGuide() {
     return httpResource<Guide>(() => URL);
+  }
+
+  // Gọi trong lúc khởi tạo component
+  getAdviceOptions() {
+    return httpResource<AdviceOptions>(() => `${URL}/advice`);
+  }
+
+  // Chỉ hỏi AI, máy chủ không lưu gì
+  askAdvice(question: string): Promise<Advice> {
+    return firstValueFrom(this.http.post<Advice>(`${URL}/advice`, { question }));
   }
 
   async setStage(hillId: string, input: HillStageInput): Promise<void> {

@@ -22,6 +22,12 @@ pub struct Hill {
 #[sqlx(transparent)]
 pub struct TreeAge(i32);
 
+impl TreeAge {
+    pub fn months(self) -> i32 {
+        self.0
+    }
+}
+
 impl Serialize for TreeAge {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let (years, months) = (self.0 / 12, self.0 % 12);

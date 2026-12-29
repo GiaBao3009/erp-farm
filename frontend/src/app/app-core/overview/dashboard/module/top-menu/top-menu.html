@@ -50,7 +50,7 @@
             <ul class="rows">
               @for (notice of notices(); track notice.id) {
                 <li>
-                  <a class="row" [routerLink]="notice.link">
+                  <a class="row" [routerLink]="notice.link" [queryParams]="notice.queryParams">
                     <span class="tile" [class]="'tile--' + notice.tone">
                       <app-icon [name]="notice.icon" />
                     </span>

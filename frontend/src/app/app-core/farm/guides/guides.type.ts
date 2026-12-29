@@ -48,6 +48,43 @@ export interface Guide {
   progress: TaskProgress[];
 }
 
+// todo: nên làm, giao được. assigned: đã giao, chưa xong. nothing: không cần làm.
+// no_stage: đồi chưa chọn giai đoạn. unusable: AI không trả lời, hoặc app bỏ vì có tên thuốc, liều
+export type AdviceState = 'todo' | 'assigned' | 'nothing' | 'no_stage' | 'unusable';
+
+export interface HillAdvice {
+  hillId: string;
+  hillName: string;
+  stageName: string | null;
+  plotId: string | null;
+  state: AdviceState;
+  taskName: string;
+  taskKind: FarmLogKind | null;
+  why: string;
+  startDate: string | null;
+  endDate: string | null;
+  // guide: máy chủ đã đối chiếu, việc có thật trong Cẩm nang. ai: chưa kiểm chứng
+  source: 'guide' | 'ai' | null;
+}
+
+// Câu trả lời của AI cho cả vườn
+export interface Advice {
+  question: string;
+  intro: string;
+  askedOn: string;
+  // null là chưa có nhật ký, không có dự báo
+  logUntil: string | null;
+  forecastUntil: string | null;
+  hills: HillAdvice[];
+}
+
+export interface AdviceOptions {
+  // Máy chủ đã có khóa Gemini
+  isEnabled: boolean;
+  // Gợi ý AI tự soạn sáng thứ Hai tuần này
+  weekly: Advice | null;
+}
+
 export interface HillStageInput {
   stageId: string;
   startedOn: string;
