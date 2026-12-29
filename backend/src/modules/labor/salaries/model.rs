@@ -55,6 +55,47 @@ pub struct Salary {
     pub pay_rate: Option<Decimal>,
     pub amount: Option<Decimal>,
     pub paid_on: Option<NaiveDate>,
+    /// Chỉ có khi chưa trả, lương tháng, vào làm hoặc nghỉ hẳn giữa tháng
+    pub part: Option<MonthPart>,
+}
+
+/// Số ngày thuộc vườn trong một tháng không trọn, tính cả ngày vào và ngày nghỉ hẳn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonthPart {
+    pub days: i64,
+    pub month_days: i64,
+    /// Ngày vào làm, ngày nghỉ hẳn nếu nằm trong tháng này
+    pub started_on: Option<NaiveDate>,
+    pub ended_on: Option<NaiveDate>,
+}
+
+/// Lương một tháng của một người, cho thẻ Tiền công.
+#[derive(Debug, Serialize)]
+pub struct MonthSalary {
+    pub month: NaiveDate,
+    #[serde(flatten)]
+    pub salary: Salary,
+}
+
+/// Phần lương trong thẻ Tiền công.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SalaryWages {
+    /// Mọi tháng có chấm công mà chưa trả
+    pub due: Vec<MonthSalary>,
+    /// Đang làm mà chưa đặt mức lương
+    pub unrated: Vec<UnratedStaff>,
+    /// Các lần trả gần đây
+    pub paid: Vec<MonthSalary>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnratedStaff {
+    pub staff_id: Uuid,
+    pub name: String,
+    pub position: String,
 }
 
 #[derive(Debug, Serialize)]

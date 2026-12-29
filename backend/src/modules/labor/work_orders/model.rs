@@ -6,6 +6,7 @@ use uuid::Uuid;
 use crate::{
     modules::{
         farm::farm_logs::model::{FarmLogKind, LastSpray, SuppliesUsed},
+        labor::salaries::model::SalaryWages,
         warehouse::stock::model::{Supply, SupplyUse},
     },
     shared::{money_source::PaidFrom, photo::PhotoInput},
@@ -221,6 +222,41 @@ pub struct WorkOrderFilter {
     /// Chỉ lấy việc chưa điền tiền
     #[serde(default)]
     pub unpriced: bool,
+    /// Chỉ lấy việc đã điền tiền
+    #[serde(default)]
+    pub priced: bool,
+}
+
+/// Tiền khoán của một việc chưa xong hoặc xong hôm nay. Trống là chưa có giá.
+#[derive(Debug, Serialize)]
+pub struct OpenAmount {
+    pub id: Uuid,
+    pub amount: Option<Decimal>,
+}
+
+/// Các con số của việc khoán ở đầu thẻ Tiền công.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobWages {
+    /// Việc đã xong, đã có giá, chưa trả hết
+    pub due_amount: Decimal,
+    pub due_count: i64,
+    pub late_count: i64,
+    pub unpriced_count: i64,
+    /// Đang làm hoặc chưa vào làm, đã có giá
+    pub doing_count: i64,
+}
+
+/// Đầu thẻ Tiền công. Lương trống khi người xem không có quyền Lương, tổng cũng không gồm lương.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wages {
+    pub due_total: Decimal,
+    pub jobs: JobWages,
+    pub salary_due_amount: Option<Decimal>,
+    pub salaries: Option<SalaryWages>,
+    /// Đã trả trong tháng này
+    pub paid_this_month: Decimal,
 }
 
 #[derive(Debug, PartialEq, Eq)]

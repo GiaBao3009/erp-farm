@@ -3,7 +3,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    DayInput, DayRow, DayStatus, DayWork, PlotOption, StaffInput, StaffRow, StaffToday, WorkInput,
+    DayInput, DayRow, DayStatus, DayWork, PlotOption, Staff, StaffRow, StaffToday, WorkInput,
 };
 use crate::modules::farm::farm_logs::model::FarmLogKind;
 
@@ -21,7 +21,7 @@ pub async fn list(
 ) -> sqlx::Result<Vec<StaffRow>> {
     sqlx::query_as!(
         StaffRow,
-        r#"SELECT s.id, s.name, s.position, s.is_active,
+        r#"SELECT s.id, s.name, s.position, s.is_active, s.started_on, s.ended_on,
                   COALESCE(SUM(CASE d.status WHEN 'full' THEN 1.0 WHEN 'half' THEN 0.5 ELSE 0 END), 0)
                       AS "worked_days!",
                   COUNT(*) FILTER (WHERE d.status = 'off') AS "off_days!",
@@ -59,39 +59,63 @@ pub async fn list_days(
 }
 
 /// Khóa dòng để chấm công và trả lương không chạy cùng lúc.
-pub async fn lock(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<StaffInput>> {
+pub async fn lock(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Staff>> {
     sqlx::query_as!(
-        StaffInput,
-        "SELECT name, position, is_active FROM staff WHERE id = $1 FOR UPDATE",
+        Staff,
+        "SELECT name, position, is_active, started_on, ended_on FROM staff
+         WHERE id = $1 FOR UPDATE",
         id
     )
     .fetch_optional(db)
     .await
 }
 
-pub async fn insert(db: impl PgExecutor<'_>, input: &StaffInput) -> sqlx::Result<Uuid> {
+pub async fn insert(db: impl PgExecutor<'_>, staff: &Staff) -> sqlx::Result<Uuid> {
     sqlx::query_scalar!(
-        "INSERT INTO staff (name, position, is_active) VALUES ($1, $2, $3) RETURNING id",
-        input.name,
-        input.position,
-        input.is_active
+        "INSERT INTO staff (name, position, is_active, started_on, ended_on)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        staff.name,
+        staff.position,
+        staff.is_active,
+        staff.started_on,
+        staff.ended_on
     )
     .fetch_one(db)
     .await
 }
 
-pub async fn update(db: impl PgExecutor<'_>, id: Uuid, input: &StaffInput) -> sqlx::Result<()> {
+pub async fn update(db: impl PgExecutor<'_>, id: Uuid, staff: &Staff) -> sqlx::Result<()> {
     sqlx::query!(
-        "UPDATE staff SET name = $2, position = $3, is_active = $4, updated_at = now()
+        "UPDATE staff SET name = $2, position = $3, is_active = $4, started_on = $5,
+                ended_on = $6, updated_at = now()
          WHERE id = $1",
         id,
-        input.name,
-        input.position,
-        input.is_active
+        staff.name,
+        staff.position,
+        staff.is_active,
+        staff.started_on,
+        staff.ended_on
     )
     .execute(db)
     .await?;
     Ok(())
+}
+
+/// Còn tháng có chấm công mà chưa trả lương.
+pub async fn has_unpaid_month(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM staff_days d
+               WHERE d.staff_id = $1 AND NOT EXISTS (
+                   SELECT 1 FROM staff_payments p
+                   WHERE p.staff_id = d.staff_id
+                       AND p.month = date_trunc('month', d.work_date)::date
+               )
+           ) AS "exists!""#,
+        id
+    )
+    .fetch_one(db)
+    .await
 }
 
 pub async fn find_day(

@@ -12,7 +12,7 @@ use crate::{
     auth::{
         guard::guard,
         screen::{
-            Action::{Create, Update, View},
+            Action::{Create, Delete, Update, View},
             LABOR_STAFF, Screen,
         },
     },
@@ -39,6 +39,11 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/labor/staff/{id}/days",
             guard(put(handler::mark_day), Update, SCREENS),
+        )
+        // Nghỉ hẳn, làm lại. Đổi tới lương nên cần quyền Xóa, người chỉ chấm công không bấm được
+        .route(
+            "/api/labor/staff/{id}/left",
+            guard(put(handler::set_left), Delete, SCREENS),
         )
         // Trong ngày ở lô nào, làm gì. Là một phần của chấm công nên dùng quyền Sửa
         .route(

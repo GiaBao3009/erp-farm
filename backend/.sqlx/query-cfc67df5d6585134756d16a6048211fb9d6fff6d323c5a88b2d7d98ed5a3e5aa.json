@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.name, s.position, s.is_active,\n                  COALESCE(SUM(CASE d.status WHEN 'full' THEN 1.0 WHEN 'half' THEN 0.5 ELSE 0 END), 0)\n                      AS \"worked_days!\",\n                  COUNT(*) FILTER (WHERE d.status = 'off') AS \"off_days!\",\n                  EXISTS (\n                      SELECT 1 FROM staff_payments p WHERE p.staff_id = s.id AND p.month = $1\n                  ) AS \"is_locked!\"\n           FROM staff s\n           LEFT JOIN staff_days d\n               ON d.staff_id = s.id AND d.work_date >= $1 AND d.work_date < $2\n           GROUP BY s.id\n           ORDER BY s.is_active DESC, s.id\n           LIMIT 200",
+  "query": "SELECT s.id, s.name, s.position, s.is_active, s.started_on, s.ended_on,\n                  COALESCE(SUM(CASE d.status WHEN 'full' THEN 1.0 WHEN 'half' THEN 0.5 ELSE 0 END), 0)\n                      AS \"worked_days!\",\n                  COUNT(*) FILTER (WHERE d.status = 'off') AS \"off_days!\",\n                  EXISTS (\n                      SELECT 1 FROM staff_payments p WHERE p.staff_id = s.id AND p.month = $1\n                  ) AS \"is_locked!\"\n           FROM staff s\n           LEFT JOIN staff_days d\n               ON d.staff_id = s.id AND d.work_date >= $1 AND d.work_date < $2\n           GROUP BY s.id\n           ORDER BY s.is_active DESC, s.id\n           LIMIT 200",
   "describe": {
     "columns": [
       {
@@ -49,18 +49,40 @@
       },
       {
         "ordinal": 4,
+        "name": "started_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "started_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "ended_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "ended_on"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "worked_days!",
         "type_info": "Numeric",
         "origin": "Expression"
       },
       {
-        "ordinal": 5,
+        "ordinal": 7,
         "name": "off_days!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 6,
+        "ordinal": 8,
         "name": "is_locked!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -77,10 +99,12 @@
       false,
       false,
       false,
+      true,
+      true,
       null,
       null,
       null
     ]
   },
-  "hash": "4b3636ba041856a3ccd239c75e351db372eb54dec97bb811067dcde4dca2bbac"
+  "hash": "cfc67df5d6585134756d16a6048211fb9d6fff6d323c5a88b2d7d98ed5a3e5aa"
 }

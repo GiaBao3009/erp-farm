@@ -3,8 +3,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Deduction, GroupMember, PaidTotal, Payment, PaymentInput, PlannedSupply, Pricing,
-    PricingMethod, TaskInput, WorkOrder, WorkOrderFilter, WorkOrderStatus, WorkerReport,
+    Deduction, GroupMember, JobWages, OpenAmount, PaidTotal, Payment, PaymentInput, PlannedSupply,
+    Pricing, PricingMethod, TaskInput, WorkOrder, WorkOrderFilter, WorkOrderStatus, WorkerReport,
 };
 use crate::{
     modules::{farm::farm_logs::model::FarmLogKind, warehouse::stock::model::SupplyUse},
@@ -38,12 +38,51 @@ pub async fn list(
                FROM work_order_payments WHERE work_order_id = w.id
            ) t
            WHERE ($1::text IS NULL OR w.status = $1) AND (NOT $2 OR w.amount IS NULL)
+               AND (NOT $3 OR w.amount IS NOT NULL)
            ORDER BY w.start_date DESC, w.id DESC
-           LIMIT $3 OFFSET $4"#,
+           LIMIT $4 OFFSET $5"#,
         filter.status as Option<WorkOrderStatus>,
         filter.unpriced,
+        filter.priced,
         limit,
         offset
+    )
+    .fetch_all(db)
+    .await
+}
+
+pub async fn job_wages(db: impl PgExecutor<'_>) -> sqlx::Result<JobWages> {
+    sqlx::query_as!(
+        JobWages,
+        r#"SELECT COALESCE(SUM(w.amount - w.deduction - t.paid)
+                      FILTER (WHERE w.status = 'done' AND w.amount IS NOT NULL), 0)
+                      AS "due_amount!",
+                  COUNT(*) FILTER (WHERE w.status = 'done' AND w.amount IS NOT NULL)
+                      AS "due_count!",
+                  COUNT(*) FILTER (WHERE w.status = 'done' AND w.amount IS NOT NULL
+                      AND (w.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > w.end_date)
+                      AS "late_count!",
+                  COUNT(*) FILTER (WHERE w.amount IS NULL) AS "unpriced_count!",
+                  COUNT(*) FILTER (WHERE w.status = 'in_progress' AND w.amount IS NOT NULL)
+                      AS "doing_count!"
+           FROM work_orders w
+           CROSS JOIN LATERAL (
+               SELECT COALESCE(SUM(amount), 0) AS paid
+               FROM work_order_payments WHERE work_order_id = w.id
+           ) t
+           WHERE w.status <> 'paid' OR w.amount IS NULL"#
+    )
+    .fetch_one(db)
+    .await
+}
+
+pub async fn open_amounts(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<OpenAmount>> {
+    sqlx::query_as!(
+        OpenAmount,
+        r#"SELECT id, amount FROM work_orders
+           WHERE status = 'in_progress'
+              OR (done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date"#
     )
     .fetch_all(db)
     .await

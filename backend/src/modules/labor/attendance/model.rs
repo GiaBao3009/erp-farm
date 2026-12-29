@@ -34,6 +34,8 @@ pub struct Assignment {
     pub end_date: NaiveDate,
     pub status: WorkOrderStatus,
     pub is_late: bool,
+    /// Ngày bấm Vào làm lần đầu. Trống là chưa vào làm
+    pub started_on: Option<NaiveDate>,
     pub note: String,
     pub photo_id: Option<Uuid>,
 }
@@ -90,7 +92,8 @@ pub struct PhotoQuery {
 
 #[derive(Deserialize)]
 pub struct DayQuery {
-    pub date: NaiveDate,
+    /// Trống là mọi việc chưa xong và việc xong hôm nay
+    pub date: Option<NaiveDate>,
 }
 
 /// Dữ liệu cho form thêm người.

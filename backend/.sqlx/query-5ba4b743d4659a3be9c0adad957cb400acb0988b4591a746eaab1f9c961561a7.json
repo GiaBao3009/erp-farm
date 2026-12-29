@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, work_order_id, work_date, check_in_at, check_out_at,\n                  time_edited_by IS NOT NULL AS \"is_time_edited!\", created_by\n           FROM attendances\n           WHERE work_order_id = $1\n           ORDER BY id\n           FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work_order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "work_order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "work_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "work_date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "check_in_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "check_in_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "check_out_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "check_out_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_time_edited!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "created_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attendances",
+            "name": "created_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "5ba4b743d4659a3be9c0adad957cb400acb0988b4591a746eaab1f9c961561a7"
+}

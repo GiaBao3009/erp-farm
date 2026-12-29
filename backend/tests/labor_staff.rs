@@ -310,3 +310,131 @@ async fn staff_can_be_at_several_plots_in_a_day(db: PgPool) {
     let board = read(&app, "/api/farm/plots/today", &farm).await;
     assert_eq!(board["staff"], json!([]));
 }
+
+#[sqlx::test]
+async fn monthly_pay_is_split_when_someone_joins_or_leaves(db: PgPool) {
+    let app = TestApp::new(db.clone());
+    let admin = app.admin().await;
+    let staff = admin.on("labor.staff");
+    let salaries = admin.on("labor.salaries");
+
+    // Thêm người kèm ngày vào làm và mức lương. 9.000.000 / 30 x 15 ngày = 4.500.000
+    let body = json!({
+        "name": "Người mới", "position": "Kỹ thuật", "startedOn": "2026-11-16",
+        "rate": { "payMethod": "monthly", "payRate": "9000000" },
+    });
+    let status = send(&app, Method::POST, STAFF, &staff, body).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let list = read(&app, &format!("{STAFF}?month={MONTH}"), &staff).await;
+    let id: String = list[0]["id"].as_str().unwrap().into();
+    assert_eq!(list[0]["startedOn"], "2026-11-16");
+
+    // Trước ngày vào làm thì không chấm được
+    let early = mark(&app, &staff, &id, "2026-11-15", json!("full")).await;
+    assert_eq!(early, StatusCode::UNPROCESSABLE_ENTITY);
+    mark(&app, &staff, &id, "2026-11-16", json!("off")).await;
+
+    // Nghỉ lẻ không trừ. Tháng 10 chưa vào làm nên không có trong bảng lương
+    let uri = format!("{SALARIES}?month={MONTH}");
+    let report = read(&app, &uri, &salaries).await;
+    assert_eq!(number(&report["items"][0]["amount"]), 4_500_000.0);
+    assert_eq!(report["items"][0]["part"]["days"], 15);
+    assert_eq!(report["items"][0]["part"]["monthDays"], 30);
+    let october = read(&app, &format!("{SALARIES}?month=2026-10-01"), &salaries).await;
+    assert_eq!(october["items"], json!([]));
+
+    // Thẻ Tiền công thấy khoản này là cần trả, trả đúng số đã chia
+    let wages = "/api/labor/work-orders/wages";
+    let orders = admin.on("labor.work-orders");
+    let board = read(&app, wages, &orders).await;
+    assert_eq!(number(&board["dueTotal"]), 4_500_000.0);
+    assert_eq!(board["salaries"]["due"][0]["month"], "2026-11-01");
+    let payment = format!("{SALARIES}/{id}/payment");
+    let pay = |amount: &str| json!({ "month": MONTH, "paidOn": "2026-12-05", "amount": amount });
+    for (amount, expected) in [
+        ("9000000", StatusCode::CONFLICT),
+        ("4500000", StatusCode::CREATED),
+    ] {
+        let status = send(&app, Method::POST, &payment, &salaries, pay(amount)).await;
+        assert_eq!(status, expected);
+    }
+    let board = read(&app, wages, &orders).await;
+    assert_eq!(number(&board["dueTotal"]), 0.0);
+    assert_eq!(board["salaries"]["paid"][0]["paidOn"], "2026-12-05");
+
+    // Nghỉ hẳn từ hôm nay, bấm hai lần vẫn vậy. Làm lại ngay trong tháng thì coi như chưa nghỉ
+    let left = format!("{STAFF}/{id}/left");
+    let person = async || read(&app, &format!("{STAFF}?month={MONTH}"), &staff).await[0].clone();
+    for _ in 0..2 {
+        let body = json!({ "isLeft": true });
+        let status = send(&app, Method::PUT, &left, &staff, body).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
+    let gone = person().await;
+    assert_eq!(gone["isActive"], false);
+    assert!(gone["endedOn"].is_string());
+    send(&app, Method::PUT, &left, &staff, json!({ "isLeft": false })).await;
+    let back = person().await;
+    assert_eq!(
+        (&back["isActive"], &back["endedOn"]),
+        (&json!(true), &Value::Null)
+    );
+    assert_eq!(back["startedOn"], "2026-11-16");
+
+    // Nghỉ từ tháng trước: còn tháng chưa trả thì chưa cho làm lại, trả xong thì vào làm từ hôm nay
+    let quit = "UPDATE staff SET is_active = FALSE, ended_on = '2026-11-20'";
+    sqlx::raw_sql(quit).execute(&db).await.unwrap();
+    let unpaid = "INSERT INTO staff_days (staff_id, work_date, status, marked_by)
+                  SELECT s.id, '2026-10-31', 'full', u.id FROM staff s CROSS JOIN users u LIMIT 1";
+    sqlx::raw_sql(unpaid).execute(&db).await.unwrap();
+    let again = json!({ "isLeft": false });
+    let status = send(&app, Method::PUT, &left, &staff, again.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let clean = "DELETE FROM staff_days WHERE work_date = '2026-10-31'";
+    sqlx::raw_sql(clean).execute(&db).await.unwrap();
+    send(&app, Method::PUT, &left, &staff, again).await;
+    let today = (chrono::Utc::now() + chrono::TimeDelta::hours(7)).date_naive();
+    assert_eq!(person().await["startedOn"], today.to_string());
+}
+
+#[sqlx::test]
+async fn only_salary_people_see_or_set_pay(db: PgPool) {
+    let app = TestApp::new(db);
+    let admin = app.admin().await;
+    let rate = json!({ "payMethod": "monthly", "payRate": "9000000" });
+    let body = json!({ "name": "Người A", "position": "Kỹ thuật", "rate": rate });
+    let staff = admin.on("labor.staff");
+    send(&app, Method::POST, STAFF, &staff, body).await;
+    let list = read(&app, &format!("{STAFF}?month={MONTH}"), &staff).await;
+    let id: String = list[0]["id"].as_str().unwrap().into();
+    mark(&app, &staff, &id, "2026-11-02", json!("full")).await;
+
+    let manager = app.create_user(&admin, "0900000002").await;
+    let permissions = json!({
+        "labor.staff": rights(true, true, true, false),
+        "labor.work-orders": rights(true, false, true, false),
+    });
+    app.create_group(&admin, "Quản lý vườn", &[&manager], permissions)
+        .await;
+    let manager = app.caller("0900000002").await;
+
+    // Thêm người kèm lương thì bị chặn, không kèm thì được. Không cho ai nghỉ hẳn được
+    let staff = manager.on("labor.staff");
+    let with_rate = json!({ "name": "Người B", "position": "Kỹ thuật", "rate": rate });
+    let status = send(&app, Method::POST, STAFF, &staff, with_rate).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    add(&app, &staff, "Người B").await;
+    let left = format!("{STAFF}/{id}/left");
+    let status = send(&app, Method::PUT, &left, &staff, json!({ "isLeft": true })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Thẻ Tiền công của người này không có lương, tổng cũng không gồm lương
+    let wages = "/api/labor/work-orders/wages";
+    let board = read(&app, wages, &manager.on("labor.work-orders")).await;
+    assert_eq!(board["salaries"], Value::Null);
+    assert_eq!(board["salaryDueAmount"], Value::Null);
+    assert_eq!(number(&board["dueTotal"]), 0.0);
+    let board = read(&app, wages, &admin.on("labor.work-orders")).await;
+    assert_eq!(number(&board["dueTotal"]), 9_000_000.0);
+    assert_eq!(board["salaries"]["unrated"][0]["name"], "Người B");
+}

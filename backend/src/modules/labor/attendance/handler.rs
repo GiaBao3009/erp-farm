@@ -76,6 +76,15 @@ pub async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
+pub async fn undo_start(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, AppError> {
+    service::undo_start(&state.db, &actor, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn finish_question(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,

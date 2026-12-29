@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{PayMethod, Payment, Rate, RateRow};
+use super::model::{PayMethod, Payment, Rate, RateRow, UnratedStaff};
 use crate::{
     modules::labor::work_orders::model::PaidTotal,
     shared::{money_source::PaidFrom, period::Period},
@@ -115,6 +115,57 @@ pub async fn delete_payment(
         month
     )
     .fetch_optional(db)
+    .await
+}
+
+/// Các tháng có chấm công mà chưa trả lương.
+pub async fn list_unpaid_months(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<(Uuid, NaiveDate)>> {
+    let rows = sqlx::query!(
+        r#"SELECT DISTINCT d.staff_id, date_trunc('month', d.work_date)::date AS "month!"
+           FROM staff_days d
+           WHERE NOT EXISTS (
+               SELECT 1 FROM staff_payments p
+               WHERE p.staff_id = d.staff_id
+                   AND p.month = date_trunc('month', d.work_date)::date
+           )
+           ORDER BY 2, 1
+           LIMIT 500"#
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.staff_id, row.month))
+        .collect())
+}
+
+/// Các tháng đã trả lương, trả sau đứng trước.
+pub async fn list_paid_months(
+    db: impl PgExecutor<'_>,
+    limit: i64,
+) -> sqlx::Result<Vec<(Uuid, NaiveDate)>> {
+    let rows = sqlx::query!(
+        "SELECT staff_id, month FROM staff_payments ORDER BY paid_on DESC, id DESC LIMIT $1",
+        limit
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.staff_id, row.month))
+        .collect())
+}
+
+pub async fn list_unrated(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<UnratedStaff>> {
+    sqlx::query_as!(
+        UnratedStaff,
+        "SELECT s.id AS staff_id, s.name, s.position FROM staff s
+         WHERE s.is_active
+             AND NOT EXISTS (SELECT 1 FROM staff_pay_rates r WHERE r.staff_id = s.id)
+         ORDER BY s.id
+         LIMIT 200"
+    )
+    .fetch_all(db)
     .await
 }
 

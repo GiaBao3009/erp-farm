@@ -14,9 +14,12 @@ use crate::modules::{
 /// - việc còn trong hạn và chưa xong trước ngày đó: tự có mặt mỗi ngày
 /// - việc trễ hạn chưa xong: chỉ hiện ở ngày hôm nay
 /// - ai đã được điểm danh ngày đó
+/// - việc xong đúng ngày đó
+///
+/// `date` trống là mọi việc chưa xong (kể cả việc hẹn ngày sau) và việc xong hôm nay.
 pub async fn list_assignments(
     db: impl PgExecutor<'_>,
-    date: NaiveDate,
+    date: Option<NaiveDate>,
 ) -> sqlx::Result<Vec<Assignment>> {
     sqlx::query_as!(
         Assignment,
@@ -26,12 +29,19 @@ pub async fn list_assignments(
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
+                  (SELECT MIN(a.work_date) FROM attendances a WHERE a.work_order_id = o.id)
+                      AS started_on,
                   o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
            LEFT JOIN plots p ON p.id = o.plot_id
            LEFT JOIN hills h ON h.id = p.hill_id
-           WHERE ($1 BETWEEN o.start_date AND o.end_date
+           WHERE ($1::date IS NULL
+                   AND (o.status = 'in_progress'
+                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                            = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))
+              OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = $1
+              OR ($1 BETWEEN o.start_date AND o.end_date
                    AND (o.done_at IS NULL
                         OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))
               OR (o.status = 'in_progress' AND o.end_date < $1
@@ -41,7 +51,7 @@ pub async fn list_assignments(
               )
            ORDER BY lower(o.task_name), h.name, p.name, lower(w.name), o.id
            LIMIT 1000"#,
-        date
+        date as Option<NaiveDate>
     )
     .fetch_all(db)
     .await
@@ -59,6 +69,8 @@ pub async fn find_assignment(
                   o.status AS "status: WorkOrderStatus",
                   (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date
                       AS "is_late!",
+                  (SELECT MIN(a.work_date) FROM attendances a WHERE a.work_order_id = o.id)
+                      AS started_on,
                   o.note, o.photo_id
            FROM work_orders o
            JOIN workers w ON w.id = o.worker_id
@@ -234,6 +246,25 @@ pub async fn update_entry(
     .execute(db)
     .await?;
     Ok(())
+}
+
+/// Khóa mọi lượt vào làm của một việc.
+pub async fn lock_entries_of(
+    db: impl PgExecutor<'_>,
+    work_order_id: Uuid,
+) -> sqlx::Result<Vec<Attendance>> {
+    sqlx::query_as!(
+        Attendance,
+        r#"SELECT id, work_order_id, work_date, check_in_at, check_out_at,
+                  time_edited_by IS NOT NULL AS "is_time_edited!", created_by
+           FROM attendances
+           WHERE work_order_id = $1
+           ORDER BY id
+           FOR UPDATE"#,
+        work_order_id
+    )
+    .fetch_all(db)
+    .await
 }
 
 pub async fn delete_entry(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {

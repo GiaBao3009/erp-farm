@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, amount FROM work_orders\n           WHERE status = 'in_progress'\n              OR (done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date\n                 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "amount"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "3f479b4d3a458e0f79bfa431588d90f7153bc56df4f6c12da5ec10f9af50e542"
+}

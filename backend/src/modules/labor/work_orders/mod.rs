@@ -28,6 +28,16 @@ pub fn router() -> Router<AppState> {
             "/api/labor/work-orders",
             guard(get(handler::list), View, SCREENS),
         )
+        // Đầu thẻ Tiền công
+        .route(
+            "/api/labor/work-orders/wages",
+            guard(get(handler::wages), View, SCREENS),
+        )
+        // Tiền khoán để hiện cạnh từng người ở trang Chấm công. Tổ trưởng không gọi được
+        .route(
+            "/api/labor/work-orders/open-amounts",
+            guard(get(handler::open_amounts), View, SCREENS),
+        )
         .route(
             "/api/labor/work-orders/{id}",
             guard(get(handler::get_by_id), View, SCREENS),

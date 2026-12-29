@@ -6,7 +6,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{DayInput, PlotOption, StaffInput, StaffMonth, WorkInput},
+    model::{DayInput, LeftInput, PlotOption, StaffInput, StaffMonth, WorkInput},
     service,
 };
 use crate::{
@@ -39,6 +39,16 @@ pub async fn update(
     AppJson(input): AppJson<StaffInput>,
 ) -> Result<StatusCode, AppError> {
     service::update(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn set_left(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+    AppJson(input): AppJson<LeftInput>,
+) -> Result<StatusCode, AppError> {
+    service::set_left(&state.db, &actor, id, input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

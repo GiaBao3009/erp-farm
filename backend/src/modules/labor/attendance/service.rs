@@ -38,10 +38,12 @@ const MAX_PEOPLE: usize = 200;
 const RECENT_TASKS: i64 = 8;
 const ENTRIES: &str = "attendances";
 
-/// Danh sách của một ngày: ai làm việc gì, ở đâu, vào và về lúc nào.
-pub async fn day(db: &PgPool, date: NaiveDate) -> Result<Vec<DayItem>, AppError> {
+/// Danh sách của một ngày: ai làm việc gì, ở đâu, đã vào làm chưa. `date` trống là mọi việc chưa
+/// xong và việc xong hôm nay.
+pub async fn day(db: &PgPool, date: Option<NaiveDate>) -> Result<Vec<DayItem>, AppError> {
     let assignments = repo::list_assignments(db, date).await?;
-    let mut entries = repo::list_entries(db, date).await?;
+    let entries_on = date.unwrap_or_else(|| vn_date(Utc::now()));
+    let mut entries = repo::list_entries(db, entries_on).await?;
     let ids: Vec<Uuid> = assignments.iter().map(|assignment| assignment.id).collect();
     let mut supplies = work_orders::service::list_planned(db, &ids).await?;
     Ok(assignments
@@ -61,7 +63,7 @@ pub async fn day(db: &PgPool, date: NaiveDate) -> Result<Vec<DayItem>, AppError>
 
 /// Danh sách của hôm nay, cho màn hình Đồi canh tác.
 pub async fn today(db: &PgPool) -> Result<Vec<DayItem>, AppError> {
-    day(db, vn_date(Utc::now())).await
+    day(db, Some(vn_date(Utc::now()))).await
 }
 
 pub async fn options(db: &PgPool) -> Result<AttendanceOptions, AppError> {
@@ -265,6 +267,28 @@ pub async fn update_entry(
     Ok(after)
 }
 
+/// Bấm nhầm Vào làm: việc trở lại Chưa vào làm. Gửi lại lần nữa thì không làm gì.
+pub async fn undo_start(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
+    // Bước 1: Việc đã báo xong thì phải mở lại trước
+    let mut tx = db.begin().await?;
+    let assignment = repo::find_assignment(&mut *tx, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if assignment.status != WorkOrderStatus::InProgress {
+        return Err(AppError::Conflict(
+            "Việc này đã báo xong. Bấm \"Chưa xong, làm tiếp\" trước".into(),
+        ));
+    }
+
+    // Bước 2: Xóa các lượt vào làm và ghi nhật ký
+    for before in repo::lock_entries_of(&mut *tx, id).await? {
+        repo::delete_entry(&mut *tx, before.id).await?;
+        record(&mut tx, actor, ENTRIES, before.id, Some(&before), None).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 /// Xóa lượt điểm danh nhầm.
 pub async fn remove_entry(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
@@ -417,10 +441,7 @@ fn entry_error(error: sqlx::Error) -> AppError {
     if is_foreign_key {
         return AppError::validation("Việc này không còn nữa, tải lại danh sách");
     }
-    AppError::on_unique(
-        error,
-        "Người này đang làm, chưa bấm Về nên không điểm danh thêm được",
-    )
+    AppError::on_unique(error, "Người này đã vào làm rồi, tải lại danh sách")
 }
 
 async fn record<T: Serialize>(

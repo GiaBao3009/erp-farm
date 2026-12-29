@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO staff (name, position, is_active) VALUES ($1, $2, $3) RETURNING id",
+  "query": "INSERT INTO staff (name, position, is_active, started_on, ended_on)\n         VALUES ($1, $2, $3, $4, $5) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -19,12 +19,14 @@
       "Left": [
         "Text",
         "Text",
-        "Bool"
+        "Bool",
+        "Date",
+        "Date"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "780065cedfa372fd5aaf10330a6fdd52cad793163dff430053a224e9a6c41931"
+  "hash": "1fcef74e94cd9bd051a35e4009c224b4870c0140c5e307300d7c9a8eae8f2d9e"
 }

@@ -3,7 +3,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::farm::farm_logs::model::FarmLogKind;
+use crate::modules::{farm::farm_logs::model::FarmLogKind, labor::salaries::model::Rate};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
@@ -21,6 +21,8 @@ pub struct StaffRow {
     pub name: String,
     pub position: String,
     pub is_active: bool,
+    pub started_on: Option<NaiveDate>,
+    pub ended_on: Option<NaiveDate>,
     pub worked_days: Decimal,
     pub off_days: i64,
     /// Tháng này đã trả lương nên khóa chấm công
@@ -95,6 +97,10 @@ pub struct StaffMonth {
     pub name: String,
     pub position: String,
     pub is_active: bool,
+    /// Trống là làm từ trước khi có app
+    pub started_on: Option<NaiveDate>,
+    /// Ngày nghỉ hẳn, trống là còn làm
+    pub ended_on: Option<NaiveDate>,
     /// Nửa ngày tính 0,5
     pub worked_days: Decimal,
     pub off_days: i64,
@@ -102,13 +108,33 @@ pub struct StaffMonth {
     pub days: Vec<StaffDay>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StaffInput {
     pub name: String,
     pub position: String,
+    pub started_on: Option<NaiveDate>,
+    /// Mức lương ghi luôn lúc thêm người. Chỉ người có quyền Sửa ở Lương mới gửi được
+    pub rate: Option<Rate>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LeftInput {
+    /// `true` là nghỉ hẳn từ hôm nay, `false` là làm lại
+    pub is_left: bool,
+}
+
+/// Một nhân sự như đang lưu. Không có tiền.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Staff {
+    pub name: String,
+    pub position: String,
     /// Người nghỉ hẳn thì tắt, không xóa để giữ sổ lương
     pub is_active: bool,
+    pub started_on: Option<NaiveDate>,
+    pub ended_on: Option<NaiveDate>,
 }
 
 /// `status` trống là bỏ chấm ngày đó.

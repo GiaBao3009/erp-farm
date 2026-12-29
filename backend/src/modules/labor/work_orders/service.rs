@@ -4,16 +4,17 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, Payment, PaymentInput,
-        PhotoChange, PlannedSupply, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput,
-        WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
+        Deduction, FinishQuestion, GroupMember, LaborReport, OpenAmount, PaidTotal, Payment,
+        PaymentInput, PhotoChange, PlannedSupply, Pricing, PricingInput, PricingMethod,
+        StatusInput, TaskInput, Wages, WorkOrder, WorkOrderDetail, WorkOrderFilter,
+        WorkOrderStatus,
     },
     repo,
 };
 use crate::{
     auth::{
         model::CurrentUser,
-        screen::{Action, LABOR_WORK_ORDERS},
+        screen::{Action, LABOR_SALARIES, LABOR_WORK_ORDERS},
     },
     error::AppError,
     modules::{
@@ -21,11 +22,13 @@ use crate::{
             self,
             model::{FinishedWork, SuppliesUsed},
         },
+        labor::{salaries, staff},
         warehouse::stock::{self, model::SupplyUse},
     },
     shared::{
         audit::{self, AuditEntry},
         money_source::validate_payer,
+        month::month_bounds,
         number::validate_positive,
         pagination::{Page, PageQuery},
         period::Period,
@@ -57,7 +60,41 @@ pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<WorkOrderDetail, AppErro
     })
 }
 
+/// Đầu thẻ Tiền công: còn phải trả bao nhiêu, cho ai. Tháng này tính theo giờ Việt Nam.
+pub async fn wages(db: &PgPool, actor: &CurrentUser) -> Result<Wages, AppError> {
+    // Bước 1: Việc khoán, ai vào được trang này cũng xem được
+    let jobs = repo::job_wages(db).await?;
+    let (from, next) = month_bounds(staff::service::today(db).await?)?;
+    let to = next.pred_opt().unwrap_or(next);
+    let this_month = Period { from, to };
+    let mut paid_this_month = paid_total(db, this_month).await?.amount;
+
+    // Bước 2: Lương, chỉ khi được xem Lương
+    let can_see_salaries = actor.permissions.allows(LABOR_SALARIES.code, Action::View);
+    let mut salaries = None;
+    let mut salary_due_amount = None;
+    if can_see_salaries {
+        let wages = salaries::service::wages(db).await?;
+        let amounts = wages.due.iter().filter_map(|item| item.salary.amount);
+        salary_due_amount = Some(amounts.sum::<Decimal>());
+        paid_this_month += salaries::service::paid_total(db, this_month).await?.amount;
+        salaries = Some(wages);
+    }
+
+    Ok(Wages {
+        due_total: jobs.due_amount + salary_due_amount.unwrap_or_default(),
+        jobs,
+        salary_due_amount,
+        salaries,
+        paid_this_month,
+    })
+}
+
 /// Cho trang Chi phí.
+pub async fn open_amounts(db: &PgPool) -> Result<Vec<OpenAmount>, AppError> {
+    Ok(repo::open_amounts(db).await?)
+}
+
 pub async fn paid_total(db: &PgPool, period: Period) -> Result<PaidTotal, AppError> {
     Ok(repo::paid_total(db, period).await?)
 }

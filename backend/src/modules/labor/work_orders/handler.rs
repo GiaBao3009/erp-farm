@@ -7,8 +7,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        FinishQuestion, PaymentInput, PricingInput, StatusInput, WorkOrder, WorkOrderDetail,
-        WorkOrderFilter,
+        FinishQuestion, OpenAmount, PaymentInput, PricingInput, StatusInput, Wages, WorkOrder,
+        WorkOrderDetail, WorkOrderFilter,
     },
     service,
 };
@@ -28,6 +28,19 @@ pub async fn list(
     Query(filter): Query<WorkOrderFilter>,
 ) -> Result<Json<Page<WorkOrder>>, AppError> {
     Ok(Json(service::list(&state.db, &page, &filter).await?))
+}
+
+pub async fn wages(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+) -> Result<Json<Wages>, AppError> {
+    Ok(Json(service::wages(&state.db, &actor).await?))
+}
+
+pub async fn open_amounts(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<OpenAmount>>, AppError> {
+    Ok(Json(service::open_amounts(&state.db).await?))
 }
 
 pub async fn get_by_id(

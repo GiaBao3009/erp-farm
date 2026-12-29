@@ -44,7 +44,7 @@ pub async fn get(
 
     let labor = if can_view(LABOR_ATTENDANCE.code) {
         Some(LaborSummary {
-            today: attendance::service::day(db, date).await?,
+            today: attendance::service::day(db, Some(date)).await?,
         })
     } else {
         None

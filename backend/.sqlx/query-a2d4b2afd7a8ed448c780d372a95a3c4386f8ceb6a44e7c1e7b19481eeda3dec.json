@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM staff_days d\n               WHERE d.staff_id = $1 AND NOT EXISTS (\n                   SELECT 1 FROM staff_payments p\n                   WHERE p.staff_id = d.staff_id\n                       AND p.month = date_trunc('month', d.work_date)::date\n               )\n           ) AS \"exists!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a2d4b2afd7a8ed448c780d372a95a3c4386f8ceb6a44e7c1e7b19481eeda3dec"
+}

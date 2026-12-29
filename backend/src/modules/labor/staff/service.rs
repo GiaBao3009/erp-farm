@@ -1,13 +1,12 @@
-use chrono::NaiveDate;
-use rust_decimal::Decimal;
+use chrono::{Datelike, NaiveDate};
 use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
     model::{
-        DayInput, DayStatus, PlotOption, StaffDay, StaffInput, StaffMonth, StaffRow, StaffToday,
-        WorkInput,
+        DayInput, DayStatus, LeftInput, PlotOption, Staff, StaffDay, StaffInput, StaffMonth,
+        StaffRow, StaffToday, WorkInput,
     },
     repo,
 };
@@ -32,20 +31,20 @@ pub async fn month_rows(db: &PgPool, month: NaiveDate) -> Result<Vec<StaffRow>, 
 }
 
 /// Cho module salaries: khóa một người rồi mới trả lương. Không có người này thì báo lỗi.
-pub async fn lock(connection: &mut PgConnection, id: Uuid) -> Result<StaffInput, AppError> {
+pub async fn lock(connection: &mut PgConnection, id: Uuid) -> Result<Staff, AppError> {
     repo::lock(connection, id).await?.ok_or(AppError::NotFound)
 }
 
-/// Cho module salaries: ngày công của một người, đọc trong transaction trả lương.
-pub async fn worked_days(
+/// Cho module salaries: một người trong tháng, đọc trong transaction trả lương.
+pub async fn month_row(
     connection: &mut PgConnection,
     id: Uuid,
     month: NaiveDate,
-) -> Result<Decimal, AppError> {
+) -> Result<StaffRow, AppError> {
     let (start, next) = month_bounds(month)?;
     let rows = repo::list(connection, start, next).await?;
     let row = rows.into_iter().find(|row| row.id == id);
-    Ok(row.ok_or(AppError::NotFound)?.worked_days)
+    row.ok_or(AppError::NotFound)
 }
 
 pub async fn today(db: &PgPool) -> Result<NaiveDate, AppError> {
@@ -77,6 +76,8 @@ pub async fn list(db: &PgPool, month: NaiveDate) -> Result<Vec<StaffMonth>, AppE
             name: row.name,
             position: row.position,
             is_active: row.is_active,
+            started_on: row.started_on,
+            ended_on: row.ended_on,
             worked_days: row.worked_days,
             off_days: row.off_days,
             is_locked: row.is_locked,
@@ -85,31 +86,94 @@ pub async fn list(db: &PgPool, month: NaiveDate) -> Result<Vec<StaffMonth>, AppE
 }
 
 pub async fn create(db: &PgPool, actor: &CurrentUser, input: StaffInput) -> Result<(), AppError> {
-    let input = validate(input)?;
+    // Bước 1: Validate. Người chấm công không được ghi lương
+    let rate = input.rate;
+    if rate.is_some() && !salaries::service::can_set_rate(actor) {
+        return Err(AppError::Forbidden("Bạn không có quyền ghi mức lương"));
+    }
+    let staff = validate(input, None)?;
+
+    // Bước 2: Lưu và ghi nhật ký
     let mut tx = db.begin().await?;
-    let id = repo::insert(&mut *tx, &input)
+    let id = repo::insert(&mut *tx, &staff)
         .await
         .map_err(|error| AppError::on_unique(error, DUPLICATE_NAME))?;
-    record(&mut tx, actor, "create", id, None::<&StaffInput>, &input).await?;
+    record(&mut tx, actor, "create", id, None::<&Staff>, &staff).await?;
+    if let Some(rate) = rate {
+        salaries::service::save_rate(&mut tx, actor, id, rate).await?;
+    }
     tx.commit().await?;
     Ok(())
 }
 
+/// Sửa tên, công việc, ngày vào làm.
 pub async fn update(
     db: &PgPool,
     actor: &CurrentUser,
     id: Uuid,
     input: StaffInput,
 ) -> Result<(), AppError> {
-    let input = validate(input)?;
     let mut tx = db.begin().await?;
     let before = lock(&mut tx, id).await?;
-    repo::update(&mut *tx, id, &input)
-        .await
-        .map_err(|error| AppError::on_unique(error, DUPLICATE_NAME))?;
-    record(&mut tx, actor, "update", id, Some(&before), &input).await?;
+    let after = validate(input, Some(&before))?;
+    save(&mut tx, actor, id, &before, &after).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Nghỉ hẳn từ hôm nay, hoặc làm lại. Không xóa ai để giữ sổ lương.
+pub async fn set_left(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: LeftInput,
+) -> Result<(), AppError> {
+    // Bước 1: Đúng tình trạng rồi thì thôi, bấm hai lần không đổi ngày nghỉ
+    let today = repo::today(db).await?;
+    let mut tx = db.begin().await?;
+    let before = lock(&mut tx, id).await?;
+    if before.is_active != input.is_left {
+        return Ok(());
+    }
+
+    // Bước 2: Làm lại ngay trong tháng thì coi như chưa nghỉ. Qua tháng khác thì vào làm từ hôm
+    // nay, nên lương cũ phải trả xong trước, nếu không tháng cũ sẽ tính sai số ngày
+    let mut after = before.clone();
+    after.is_active = !input.is_left;
+    if input.is_left {
+        after.ended_on = Some(before.started_on.map_or(today, |day| day.max(today)));
+    } else {
+        let is_same_month = before
+            .ended_on
+            .is_some_and(|day| (day.year(), day.month()) == (today.year(), today.month()));
+        if !is_same_month {
+            if repo::has_unpaid_month(&mut *tx, id).await? {
+                return Err(AppError::Conflict(
+                    "Người này còn tháng chưa trả lương. Trả xong rồi mới cho làm lại được".into(),
+                ));
+            }
+            after.started_on = Some(today);
+        }
+        after.ended_on = None;
+    }
+
+    // Bước 3: Lưu và ghi nhật ký
+    save(&mut tx, actor, id, &before, &after).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn save(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    id: Uuid,
+    before: &Staff,
+    after: &Staff,
+) -> Result<(), AppError> {
+    repo::update(&mut *connection, id, after)
+        .await
+        .map_err(|error| AppError::on_unique(error, DUPLICATE_NAME))?;
+    record(connection, actor, "update", id, Some(before), after).await
 }
 
 pub async fn mark_day(
@@ -125,7 +189,13 @@ pub async fn mark_day(
 
     // Bước 2: Tháng đã trả lương thì khóa, nếu không ngày công sẽ khác số tiền đã trả
     let mut tx = db.begin().await?;
-    lock(&mut tx, id).await?;
+    let staff = lock(&mut tx, id).await?;
+    if staff.started_on.is_some_and(|day| input.date < day) {
+        return Err(AppError::validation("Ngày này người đó chưa vào làm"));
+    }
+    if staff.ended_on.is_some_and(|day| input.date > day) {
+        return Err(AppError::validation("Ngày này người đó đã nghỉ hẳn"));
+    }
     if salaries::service::is_paid(&mut tx, id, input.date).await? {
         return Err(AppError::Conflict(
             "Tháng này đã trả lương nên không sửa ngày công được nữa".into(),
@@ -221,11 +291,23 @@ pub async fn at_plots_today(db: &PgPool) -> Result<Vec<StaffToday>, AppError> {
     Ok(repo::list_today(db).await?)
 }
 
-fn validate(input: StaffInput) -> Result<StaffInput, AppError> {
-    Ok(StaffInput {
+fn validate(input: StaffInput, before: Option<&Staff>) -> Result<Staff, AppError> {
+    let ended_on = before.and_then(|staff| staff.ended_on);
+    if input
+        .started_on
+        .zip(ended_on)
+        .is_some_and(|(start, end)| start > end)
+    {
+        return Err(AppError::validation(
+            "Ngày vào làm phải trước ngày nghỉ hẳn",
+        ));
+    }
+    Ok(Staff {
         name: validate_text(&input.name, 100, "Tên")?,
         position: validate_text(&input.position, 100, "Công việc")?,
-        is_active: input.is_active,
+        is_active: before.is_none_or(|staff| staff.is_active),
+        started_on: input.started_on,
+        ended_on,
     })
 }
 

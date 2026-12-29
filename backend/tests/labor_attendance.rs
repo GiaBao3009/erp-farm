@@ -444,3 +444,48 @@ async fn each_person_gets_their_own_amount_when_added(db: PgPool) {
         assert_eq!(response.status, status, "{}", response.body);
     }
 }
+
+#[sqlx::test]
+async fn open_list_shows_every_unfinished_job_and_start_can_be_undone(db: PgPool) {
+    let labor = Labor::new(db).await;
+    labor.add(1, &["Quá hạn"], &vn_day(-3), &vn_day(-1)).await;
+    labor.add(2, &["Hẹn sau"], &vn_day(5), &vn_day(6)).await;
+    labor.add(3, &["Xong rồi"], &vn_day(-3), &vn_day(-1)).await;
+    let open = async || {
+        let list = labor.send(Method::GET, "", Value::Null).await.body;
+        list.as_array().unwrap().clone()
+    };
+    let find = |list: &[Value], name: &str| {
+        let item = list.iter().find(|item| item["workerName"] == name);
+        item.unwrap().clone()
+    };
+    let list = open().await;
+    assert_eq!(list.len(), 3);
+    let work_id: String = find(&list, "Quá hạn")["id"].as_str().unwrap().into();
+    let done_id: String = find(&list, "Xong rồi")["id"].as_str().unwrap().into();
+    assert_eq!(find(&list, "Quá hạn")["startedOn"], Value::Null);
+
+    // Vào làm một lần, giữ ngày đó. Bấm nhầm thì trở lại chưa vào làm
+    let now = Utc::now().to_rfc3339();
+    let response = check_in(&labor, 1, &work_id, &now).await;
+    assert_eq!(response.status, StatusCode::CREATED, "{}", response.body);
+    assert_eq!(find(&open().await, "Quá hạn")["startedOn"], vn_day(0));
+    let start = format!("/{work_id}/start");
+    for _ in 0..2 {
+        let undone = labor.send(Method::DELETE, &start, Value::Null).await;
+        assert_eq!(undone.status, StatusCode::NO_CONTENT, "{}", undone.body);
+    }
+    assert_eq!(find(&open().await, "Quá hạn")["startedOn"], Value::Null);
+
+    // Xong trễ thì hôm nay vẫn còn thấy, và không bỏ Vào làm được nữa
+    let done = format!("/{done_id}/done");
+    labor
+        .send(Method::PUT, &done, json!({ "isDone": true }))
+        .await;
+    assert_eq!(find(&open().await, "Xong rồi")["status"], "done");
+    assert!(labor.names(&vn_day(0)).await.contains(&"Xong rồi".into()));
+    let undone = labor
+        .send(Method::DELETE, &format!("/{done_id}/start"), Value::Null)
+        .await;
+    assert_eq!(undone.status, StatusCode::CONFLICT);
+}

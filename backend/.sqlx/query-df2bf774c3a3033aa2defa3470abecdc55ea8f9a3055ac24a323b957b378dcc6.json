@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.id, w.name AS worker_name, o.task_name,\n                  o.task_kind AS \"task_kind: FarmLogKind\", o.plot_id, p.name AS \"plot_name?\",\n                  h.name AS \"hill_name?\", o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  o.note, o.photo_id\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           LEFT JOIN plots p ON p.id = o.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE o.id = $1",
+  "query": "SELECT o.id, w.name AS worker_name, o.task_name,\n                  o.task_kind AS \"task_kind: FarmLogKind\", o.plot_id, p.name AS \"plot_name?\",\n                  h.name AS \"hill_name?\", o.start_date, o.end_date,\n                  o.status AS \"status: WorkOrderStatus\",\n                  (COALESCE(o.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > o.end_date\n                      AS \"is_late!\",\n                  (SELECT MIN(a.work_date) FROM attendances a WHERE a.work_order_id = o.id)\n                      AS started_on,\n                  o.note, o.photo_id\n           FROM work_orders o\n           JOIN workers w ON w.id = o.worker_id\n           LEFT JOIN plots p ON p.id = o.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE ($1::date IS NULL\n                   AND (o.status = 'in_progress'\n                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date\n                            = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))\n              OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = $1\n              OR ($1 BETWEEN o.start_date AND o.end_date\n                   AND (o.done_at IS NULL\n                        OR (o.done_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= $1))\n              OR (o.status = 'in_progress' AND o.end_date < $1\n                   AND $1 = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)\n              OR EXISTS (\n                   SELECT 1 FROM attendances a WHERE a.work_order_id = o.id AND a.work_date = $1\n              )\n           ORDER BY lower(o.task_name), h.name, p.name, lower(w.name), o.id\n           LIMIT 1000",
   "describe": {
     "columns": [
       {
@@ -121,6 +121,12 @@
       },
       {
         "ordinal": 11,
+        "name": "started_on",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
         "name": "note",
         "type_info": "Text",
         "origin": {
@@ -131,7 +137,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "photo_id",
         "type_info": "Uuid",
         "origin": {
@@ -144,7 +150,7 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Date"
       ]
     },
     "nullable": [
@@ -159,9 +165,10 @@
       false,
       false,
       null,
+      null,
       false,
       true
     ]
   },
-  "hash": "6c04d25e73db019476102ed4cb1c253fa25fe92854899ab39e152dff037e94c0"
+  "hash": "df2bf774c3a3033aa2defa3470abecdc55ea8f9a3055ac24a323b957b378dcc6"
 }

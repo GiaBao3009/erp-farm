@@ -223,6 +223,44 @@ async fn list_filters_by_status_and_pages(db: PgPool) {
 }
 
 #[sqlx::test]
+async fn wages_tab_adds_up_what_is_still_owed(db: PgPool) {
+    let setup = setup(db).await;
+    let (an, binh) = (setup.id("An").await, setup.id("Bình").await);
+    setup.set_amount(&an, "2000000").await;
+    setup.set_amount(&binh, "500000").await;
+
+    // Việc chưa xong thì chưa phải trả
+    let wages = setup.get("/wages").await;
+    assert_eq!(wages["dueTotal"], "0");
+    assert_eq!(wages["jobs"]["doingCount"], 2);
+    assert_eq!(wages["jobs"]["unpricedCount"], 1);
+
+    // Tiền hiện cạnh từng người ở trang Chấm công, xong hôm nay vẫn còn
+    setup.set_status(&an, "done").await;
+    let amounts = setup.get("/open-amounts").await;
+    let amount_of = |id: &str| {
+        let items = amounts.as_array().unwrap();
+        items.iter().find(|item| item["id"] == id).unwrap()["amount"].clone()
+    };
+    assert_eq!(amounts.as_array().unwrap().len(), 3);
+    assert_eq!(amount_of(&an), "2000000.00");
+
+    let wages = setup.get("/wages").await;
+    assert_eq!(wages["dueTotal"], "2000000.00");
+    assert_eq!(wages["jobs"]["dueCount"], 1);
+    assert_eq!(
+        setup.get("?status=in_progress&priced=true").await["items"][0]["id"],
+        json!(binh)
+    );
+
+    // Trả xong thì hết nợ, số đã trả trong tháng tăng
+    setup.set_status(&an, "paid").await;
+    let wages = setup.get("/wages").await;
+    assert_eq!(wages["dueTotal"], "0");
+    assert_eq!(wages["paidThisMonth"], "2000000.00");
+}
+
+#[sqlx::test]
 async fn changes_are_audited(db: PgPool) {
     let setup = setup(db).await;
     let id = setup.id("Tuấn").await;

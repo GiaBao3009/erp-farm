@@ -53,6 +53,11 @@ pub fn router() -> Router<AppState> {
             "/api/labor/attendance/{id}/done",
             guard(put(handler::set_done), Update, SCREENS),
         )
+        // Bấm nhầm Vào làm
+        .route(
+            "/api/labor/attendance/{id}/start",
+            guard(delete(handler::undo_start), Update, SCREENS),
+        )
         .route(
             "/api/labor/attendance/{id}/finish-question",
             guard(get(handler::finish_question), Update, SCREENS),
