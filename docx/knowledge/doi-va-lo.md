@@ -1,7 +1,7 @@
 # Đồi
 
 **Liên quan:** `frontend/src/app/app-core/farm/plots/`, `backend/src/modules/farm/plots/`, `backend/migrations/20261227130000_create_hills_plots.sql`, `frontend/e2e/farm-plots.spec.ts`, `backend/tests/farm_plots.rs`
-**Cập nhật:** 2026-12-28
+**Cập nhật:** 2026-12-29
 
 ## 1. Mục đích
 
@@ -11,7 +11,7 @@ Khai báo đồi để việc khoán, chi phí, nhật ký gắn vào. Màn hìn
 
 | File | Vai trò |
 |---|---|
-| `get-list/` | Các đồi |
+| `get-list/` | Các đồi. Tên đồi là viên thuốc có hình cây bút, bấm vào để sửa diện tích, số cây (Hy chọn 29/12/2026) |
 | `process/` | Thêm, sửa, xóa đồi |
 | `trees/` | Sổ cây của một đồi: cây chết, trồng dặm |
 | `module/hill-today/` | Khối Hôm nay của một đồi: ai đang làm gì |

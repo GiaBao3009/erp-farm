@@ -54,7 +54,13 @@ test('xem các đồi, thêm đồi mới', async ({ page }) => {
 test('đổi tên đồi, để trống diện tích', async ({ page }) => {
   await page.route('**/api/farm/plots/hills/hill-1', (route) => route.fulfill({ json: HILL }));
   await page.goto('/farm/plots/get-list');
-  await page.getByRole('link', { name: 'Đồi 1' }).click();
+  // Tên đồi phải trông như nút bấm: có nền, bo tròn, có hình cây bút, đủ cao cho ngón tay
+  const name = page.getByRole('link', { name: 'Đồi 1', exact: true });
+  await expect(name).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(name).not.toHaveCSS('border-radius', '0px');
+  await expect(name.locator('app-icon')).toBeVisible();
+  expect((await name.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+  await name.click();
   await expect(page.getByLabel('Diện tích (ha)')).toHaveValue('2,5');
 
   await page.getByLabel('Tên đồi').fill('Đồi Bắc');

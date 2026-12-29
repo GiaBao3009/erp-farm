@@ -30,6 +30,28 @@
   }
 }
 
+// Tên đồi là viên thuốc có hình cây bút để biết bấm vào được (Hy chọn 29/12/2026)
+.hill__name {
+  max-width: 100%;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    border-color: var(--color-primary-strong);
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
+  }
+
+  app-icon {
+    --icon-size: 1.125rem;
+    flex: none;
+  }
+}
+
 // Mỗi số một ô: tên nhỏ ở trên, số to ở dưới
 .hill__facts {
   display: grid;
