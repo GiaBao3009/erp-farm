@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT disease FROM pest_diagnoses WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "disease",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "disease"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7af3d9fbbcbe82b561b30b445efc87e5456d1d941e9dc07257408aae6d2ac396"
+}

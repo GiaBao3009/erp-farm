@@ -7,6 +7,16 @@ use uuid::Uuid;
 pub struct DiagnosisFilter {
     /// Chỉ lấy ảnh chụp trong chừng này ngày gần đây. Trống là lấy hết
     pub days: Option<i32>,
+    pub state: Option<DiagnosisState>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiagnosisState {
+    /// Chưa biết bệnh thật, kể cả đã xem mà chưa rõ
+    Waiting,
+    /// Đã rõ bệnh
+    Known,
 }
 
 pub struct DiagnosisRow {
@@ -17,6 +27,50 @@ pub struct DiagnosisRow {
     pub thumbnail: Vec<u8>,
     pub created_by_name: String,
     pub created_at: DateTime<Utc>,
+    pub is_asked: bool,
+    pub sample_count: i32,
+    pub disease: String,
+    pub is_unsure: bool,
+    pub verified_by_name: Option<String>,
+    pub verified_at: Option<DateTime<Utc>>,
+}
+
+pub struct GuessRow {
+    pub diagnosis_id: Uuid,
+    pub disease: String,
+    pub check_text: String,
+}
+
+/// Một bệnh AI nghi ngờ, kèm cách kiểm tra lại ngoài vườn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Guess {
+    pub disease: String,
+    pub check: String,
+}
+
+/// Ảnh đã rõ bệnh của vườn, gửi kèm để AI so.
+pub struct Sample {
+    pub disease: String,
+    pub photo: Vec<u8>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PestSummary {
+    /// Đã khai báo khóa Gemini
+    pub is_enabled: bool,
+    /// Ảnh vừa có AI đoán vừa rõ bệnh thật
+    pub checked_count: i64,
+    /// Trong đó, bệnh AI nêu đầu tiên là đúng
+    pub right_count: i64,
+    pub waiting_count: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DiseaseInput {
+    /// `null` là đã xem mà vẫn chưa rõ
+    pub disease: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -30,6 +84,17 @@ pub struct Diagnosis {
     pub thumbnail: String,
     pub created_by_name: String,
     pub created_at: DateTime<Utc>,
+    pub is_asked: bool,
+    /// AI nghi ngờ, giống nhất đứng đầu
+    pub guesses: Vec<Guess>,
+    pub sample_count: i32,
+    /// Bệnh thật, trống là chưa biết
+    pub disease: String,
+    pub is_unsure: bool,
+    /// AI đoán đúng hay sai, trống khi chưa có AI đoán hoặc chưa rõ bệnh thật
+    pub is_right: Option<bool>,
+    pub verified_by_name: Option<String>,
+    pub verified_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -66,5 +131,6 @@ pub struct NewDiagnosis {
 pub struct DiagnosisSnapshot {
     pub plot_id: Option<Uuid>,
     pub note: String,
+    pub disease: String,
     pub created_at: DateTime<Utc>,
 }

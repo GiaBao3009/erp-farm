@@ -2,7 +2,13 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { DiagnosisInput, DiagnosisPage, PlotOption } from './diagnoses.type';
+import {
+  DiagnosisInput,
+  DiagnosisPage,
+  DiagnosisState,
+  PestSummary,
+  PlotOption,
+} from './diagnoses.type';
 
 const URL = '/api/pests/diagnoses';
 
@@ -12,11 +18,25 @@ export class DiagnosesService {
 
   // Các hàm get... gọi trong lúc khởi tạo component
   // `days` trống là xem tất cả
-  getDiagnoses(days: () => string, page: () => number) {
+  getDiagnoses(days: () => string, state: () => DiagnosisState | '', page: () => number) {
     return httpResource<DiagnosisPage>(
-      () => ({ url: URL, params: { page: page(), ...(days() && { days: days() }) } }),
+      () => ({
+        url: URL,
+        params: {
+          page: page(),
+          ...(days() && { days: days() }),
+          ...(state() && { state: state() }),
+        },
+      }),
       { defaultValue: { items: [], hasMore: false } },
     );
+  }
+
+  // AI đã bật chưa, đoán đúng mấy lần
+  getSummary() {
+    return httpResource<PestSummary>(() => `${URL}/summary`, {
+      defaultValue: { isEnabled: false, checkedCount: 0, rightCount: 0, waitingCount: 0 },
+    });
   }
 
   getPlots() {
@@ -31,8 +51,19 @@ export class DiagnosesService {
     });
   }
 
-  async create(input: DiagnosisInput): Promise<void> {
-    await firstValueFrom(this.http.post(URL, input));
+  // Trả về mã ảnh. `null` là gửi lại ảnh đã lưu
+  create(input: DiagnosisInput): Promise<string | null> {
+    return firstValueFrom(this.http.post<string | null>(URL, input));
+  }
+
+  // Hỏi AI nghi bệnh gì. Đã có câu trả lời thì máy chủ không hỏi lại
+  async ask(id: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${URL}/${id}/guesses`, null));
+  }
+
+  // Bệnh thật. `null` là đã xem mà vẫn chưa rõ
+  async verify(id: string, disease: string | null): Promise<void> {
+    await firstValueFrom(this.http.put(`${URL}/${id}/disease`, { disease }));
   }
 
   async remove(id: string): Promise<void> {

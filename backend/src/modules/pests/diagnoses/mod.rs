@@ -1,18 +1,19 @@
 mod handler;
 pub mod model;
+mod prompt;
 mod repo;
 pub mod service;
 
 use axum::{
     Router,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 
 use crate::{
     auth::{
         guard::guard,
         screen::{
-            Action::{Create, Delete, View},
+            Action::{Create, Delete, Update, View},
             PESTS_DIAGNOSES, Screen,
         },
     },
@@ -21,7 +22,7 @@ use crate::{
 
 const SCREENS: &[Screen] = &[PESTS_DIAGNOSES];
 
-/// Ảnh sâu bệnh: chụp, lưu, xem lại.
+/// Ảnh sâu bệnh: chụp, lưu, hỏi AI nghi bệnh gì, ghi bệnh thật.
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
@@ -37,11 +38,23 @@ pub fn router() -> Router<AppState> {
             guard(get(handler::plots), View, SCREENS),
         )
         .route(
+            "/api/pests/diagnoses/summary",
+            guard(get(handler::summary), View, SCREENS),
+        )
+        .route(
             "/api/pests/diagnoses/{id}",
             guard(delete(handler::remove), Delete, SCREENS),
         )
         .route(
             "/api/pests/diagnoses/{id}/photo",
             guard(get(handler::photo), View, SCREENS),
+        )
+        .route(
+            "/api/pests/diagnoses/{id}/guesses",
+            guard(post(handler::ask), Create, SCREENS),
+        )
+        .route(
+            "/api/pests/diagnoses/{id}/disease",
+            guard(put(handler::verify), Update, SCREENS),
         )
 }

@@ -17,15 +17,25 @@ const SAVED = {
   thumbnail: '',
   createdByName: 'Quản trị',
   createdAt: '2026-12-28T01:15:00Z',
+  isAsked: false,
+  guesses: [] as object[],
+  sampleCount: 0,
+  disease: '',
+  isUnsure: false,
+  isRight: null as boolean | null,
+  verifiedByName: null as string | null,
+  verifiedAt: null as string | null,
 };
+const SUMMARY = { isEnabled: false, checkedCount: 0, rightCount: 0, waitingCount: 1 };
 
-async function openScreen(page: Page, items: object[] = []): Promise<void> {
+async function openScreen(page: Page, items: object[] = [], summary = SUMMARY): Promise<void> {
   await page.route('**/api/pests/diagnoses?*', (route) =>
     route.fulfill({ json: { items, hasMore: false } }),
   );
   await page.route('**/api/pests/diagnoses/plots', (route) =>
     route.fulfill({ json: [{ id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1' }] }),
   );
+  await page.route('**/api/pests/diagnoses/summary', (route) => route.fulfill({ json: summary }));
   await page.goto('/pests/diagnoses/get-list');
 }
 
@@ -40,7 +50,7 @@ test('chụp ảnh rồi lưu, mất sóng thì bấm Lưu lại vẫn một mã
   const sent: Record<string, string>[] = [];
   await page.route('**/api/pests/diagnoses', (route) => {
     sent.push(route.request().postDataJSON());
-    return sent.length === 1 ? route.abort() : route.fulfill({ status: 201 });
+    return sent.length === 1 ? route.abort() : route.fulfill({ status: 201, json: 'photo-1' });
   });
 
   await expect(page.getByText('Chưa có ảnh nào')).toBeVisible();
@@ -113,4 +123,93 @@ test('chỉ được xem thì không có khối chụp ảnh và nút xóa', asy
   await expect(page.getByText('Người chụp: Quản trị')).toBeVisible();
   await expect(page.getByLabel('Chụp / chọn ảnh')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Xóa ảnh' })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Bệnh thật là gì?' })).toHaveCount(0);
+});
+
+test('lưu xong AI nêu bệnh nghi ngờ, ghi AI sai và bệnh thật', async ({ page }) => {
+  await mockSession(page);
+  let item = { ...SAVED };
+  await page.route('**/api/pests/diagnoses', (route) =>
+    route.fulfill({ status: 201, json: 'photo-1' }),
+  );
+  await openScreen(page, [], { ...SUMMARY, isEnabled: true });
+  await page.route('**/api/pests/diagnoses?*', (route) =>
+    route.fulfill({ json: { items: [item], hasMore: false } }),
+  );
+  await page.route('**/api/pests/diagnoses/photo-1/photo', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PNG }),
+  );
+  await page.route('**/api/pests/diagnoses/photo-1/guesses', (route) => {
+    item = {
+      ...item,
+      isAsked: true,
+      sampleCount: 2,
+      guesses: [
+        { disease: 'Thán thư', check: 'Đốm nâu có vòng lồng nhau.' },
+        { disease: 'Đốm rong', check: '' },
+      ],
+    };
+    return route.fulfill({ status: 204 });
+  });
+  const sent: object[] = [];
+  await page.route('**/api/pests/diagnoses/photo-1/disease', (route) => {
+    const body = route.request().postDataJSON() as { disease: string | null };
+    sent.push(body);
+    item = {
+      ...item,
+      disease: body.disease ?? '',
+      isUnsure: !body.disease,
+      isRight: body.disease ? body.disease === 'Thán thư' : null,
+      verifiedByName: 'Quản trị',
+      verifiedAt: '2026-12-29T01:00:00Z',
+    };
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.getByLabel('Chụp / chọn ảnh').setInputFiles(FILE);
+  await page.getByRole('button', { name: 'Lưu ảnh' }).click();
+
+  // Ảnh vừa lưu tự mở, AI đoán xong thì hỏi lại người ở vườn
+  await expect(page.getByText('Kiểm tra lại: Đốm nâu có vòng lồng nhau.')).toBeVisible();
+  await expect(page.getByText('Đã so với 2 ảnh đã rõ bệnh của vườn.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'có đúng là Thán thư?' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Chưa rõ', exact: true }).click();
+  await expect(page.getByText('Chưa rõ, xem lại sau')).toBeVisible();
+
+  // Sai thì phải chọn bệnh thật, không có lại bệnh AI vừa nói sai
+  await page.getByRole('button', { name: 'Sai', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Thán thư', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lưu bệnh thật' }).click();
+  await expect(page.getByRole('alert')).toContainText('Chọn hoặc ghi tên bệnh');
+  await page.getByRole('button', { name: 'Bệnh khác' }).click();
+  await page.getByLabel('Tên bệnh').fill('Khô cành');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu bệnh thật' }).click();
+  await expect(page.getByText('AI sai, bệnh thật: Khô cành')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sửa kết quả' }).click();
+  await page.getByRole('button', { name: 'Đúng', exact: true }).click();
+  await expect(page.getByText('AI đúng: Thán thư')).toBeVisible();
+  expect(sent).toEqual([{ disease: null }, { disease: 'Khô cành' }, { disease: 'Thán thư' }]);
+
+  // Ảnh đã rõ bệnh thì xóa phải báo trước
+  await page.getByRole('button', { name: 'Xóa ảnh' }).click();
+  await expect(page.getByText('đang dùng để AI so')).toBeVisible();
+});
+
+test('đếm AI đoán đúng, lọc ảnh chờ kiểm tra', async ({ page }) => {
+  await mockSession(page);
+  await openScreen(page, [SAVED], {
+    isEnabled: true,
+    checkedCount: 4,
+    rightCount: 3,
+    waitingCount: 1,
+  });
+  await expect(page.getByText('Đúng 3/4 ảnh')).toBeVisible();
+  const request = page.waitForRequest(/diagnoses\?.*state=waiting/);
+  await page.getByRole('button', { name: 'Chờ kiểm tra (1)' }).click();
+  await request;
+  await expectAccessible(page);
 });

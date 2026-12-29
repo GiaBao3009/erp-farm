@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name AS \"name!\" FROM moa_ingredients\n           UNION\n           SELECT lower(name) FROM supplies\n           WHERE category = 'pesticide' AND char_length(name) >= 4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ae8888070dcf851df0ae27048673bfafe04fbbb05d4d670d01e4647889245695"
+}

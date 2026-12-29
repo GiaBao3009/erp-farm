@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM pest_diagnoses WHERE id = $1 RETURNING plot_id, note, created_at",
+  "query": "DELETE FROM pest_diagnoses WHERE id = $1 RETURNING plot_id, note, disease, created_at",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "disease",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "disease"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -45,8 +56,9 @@
     "nullable": [
       true,
       false,
+      false,
       false
     ]
   },
-  "hash": "49a31473f78a42f139a42b8c8cc4ab69c5d7d5c12a9572361b0677dfbcf1c285"
+  "hash": "9e60a03181b5d1f3ad69d77c4edd2e02fb209fbd94ea9bfcc50e96ccebaa91e7"
 }

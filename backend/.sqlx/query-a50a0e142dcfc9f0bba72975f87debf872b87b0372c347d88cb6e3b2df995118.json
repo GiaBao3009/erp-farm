@@ -1,0 +1,170 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, p.name AS \"plot_name?\", h.name AS \"hill_name?\", d.note, d.thumbnail,\n                  u.full_name AS created_by_name, d.created_at,\n                  d.asked_at IS NOT NULL AS \"is_asked!\", d.sample_count, d.disease, d.is_unsure,\n                  v.full_name AS \"verified_by_name?\", d.verified_at\n           FROM pest_diagnoses d\n           LEFT JOIN plots p ON p.id = d.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           JOIN users u ON u.id = d.created_by\n           LEFT JOIN users v ON v.id = d.verified_by\n           WHERE ($1::int IS NULL OR d.created_at >= now() - make_interval(days => $1))\n             AND ($4::bool IS NULL OR (d.disease <> '') = $4)\n           ORDER BY d.created_at DESC, d.id DESC\n           LIMIT $2 OFFSET $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "plot_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "thumbnail",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "thumbnail"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_by_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "is_asked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "sample_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "sample_count"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "disease",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "disease"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "is_unsure",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "is_unsure"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "verified_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "verified_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "verified_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int8",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a50a0e142dcfc9f0bba72975f87debf872b87b0372c347d88cb6e3b2df995118"
+}

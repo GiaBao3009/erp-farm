@@ -57,8 +57,8 @@ pub const FINANCE_SUPPLY_COSTS: Screen = screen("finance.supply-costs", VIEW_ONL
 pub const CAPITAL_LEDGER: Screen = screen("capital.ledger", ALL);
 /// Khoản còn phải trả: tiền đất, vật tư mua chịu. Thêm gồm cả ghi một lần trả.
 pub const CAPITAL_PAYABLES: Screen = screen("capital.payables", ALL);
-/// Ảnh sâu bệnh: chụp, xem lại, xóa. Không sửa.
-pub const PESTS_DIAGNOSES: Screen = screen("pests.diagnoses", NO_UPDATE);
+/// Ảnh sâu bệnh: chụp, hỏi AI, xem lại, xóa. Sửa là ghi bệnh thật.
+pub const PESTS_DIAGNOSES: Screen = screen("pests.diagnoses", ALL);
 /// Sổ sự cố. Sửa là đánh dấu đã xử lý hoặc mở lại.
 pub const INCIDENTS_REPORTS: Screen = screen("incidents.reports", ALL);
 /// Nói AI. AI chỉ soạn nháp, lưu vào đâu thì cần quyền Thêm ở màn hình đó.

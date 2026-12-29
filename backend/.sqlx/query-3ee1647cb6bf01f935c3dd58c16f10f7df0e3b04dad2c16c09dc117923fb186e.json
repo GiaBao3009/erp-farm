@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pest_diagnoses\n         SET disease = $2, is_unsure = ($2 = ''), verified_by = $3, verified_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ee1647cb6bf01f935c3dd58c16f10f7df0e3b04dad2c16c09dc117923fb186e"
+}

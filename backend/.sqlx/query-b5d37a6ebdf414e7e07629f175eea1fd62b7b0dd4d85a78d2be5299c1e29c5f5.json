@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO pest_guesses (diagnosis_id, rank, disease, check_text)\n         VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5d37a6ebdf414e7e07629f175eea1fd62b7b0dd4d85a78d2be5299c1e29c5f5"
+}

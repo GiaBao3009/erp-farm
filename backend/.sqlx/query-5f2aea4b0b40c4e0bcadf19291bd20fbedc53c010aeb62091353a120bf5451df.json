@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pest_diagnoses SET asked_at = now(), sample_count = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f2aea4b0b40c4e0bcadf19291bd20fbedc53c010aeb62091353a120bf5451df"
+}

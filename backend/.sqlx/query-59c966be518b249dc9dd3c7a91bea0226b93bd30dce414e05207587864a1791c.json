@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT diagnosis_id, disease, check_text\n         FROM pest_guesses\n         WHERE diagnosis_id = ANY($1)\n         ORDER BY diagnosis_id, rank",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "diagnosis_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pest_guesses",
+            "name": "diagnosis_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "disease",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_guesses",
+            "name": "disease"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "check_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_guesses",
+            "name": "check_text"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "59c966be518b249dc9dd3c7a91bea0226b93bd30dce414e05207587864a1791c"
+}

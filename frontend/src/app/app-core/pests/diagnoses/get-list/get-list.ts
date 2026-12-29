@@ -13,10 +13,12 @@ import { submission } from '~/shared/submission';
 import { VN_TIMEZONE } from '~/shared/vn-time';
 
 import { DiagnosesService } from '../diagnoses.service';
+import { Diagnosis, DiagnosisState } from '../diagnoses.type';
+import { DiseaseBox } from '../module/disease-box/disease-box';
 
-// Chụp chỗ nghi bị sâu bệnh và xem lại các lần chụp. Chưa nối dịch vụ AI nên chưa có tên bệnh
+// Chụp chỗ nghi bị sâu bệnh, AI nêu bệnh nghi ngờ, người ở vườn ghi bệnh thật
 @Component({
-  imports: [DatePipe, EmptyState, FormField, FormRoot, PhotoPicker],
+  imports: [DatePipe, DiseaseBox, EmptyState, FormField, FormRoot, PhotoPicker],
   selector: 'app-diagnoses-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',
@@ -30,6 +32,8 @@ export class GetList {
   protected readonly timezone = VN_TIMEZONE;
   protected readonly canCreate = computed(() => this.auth.can('pests.diagnoses', 'create'));
   protected readonly canDelete = computed(() => this.auth.can('pests.diagnoses', 'delete'));
+  protected readonly canVerify = computed(() => this.auth.can('pests.diagnoses', 'update'));
+  protected readonly summary = this.diagnosesService.getSummary();
   protected readonly plots = this.diagnosesService.getPlots();
 
   // Ảnh vừa chụp, chưa lưu
@@ -43,17 +47,26 @@ export class GetList {
     submission(this.serverError, () => this.save()),
   );
 
-  // Lịch sử. Đổi thời gian thì về trang 1
+  // Lịch sử. Đổi thời gian, bộ lọc thì về trang 1
   protected readonly days = signal('30');
   protected readonly daysField = form(this.days);
-  protected readonly page = linkedSignal({ source: this.days, computation: () => 1 });
-  protected readonly diagnoses = this.diagnosesService.getDiagnoses(this.days, this.page);
+  protected readonly state = signal<DiagnosisState | ''>('');
+  protected readonly page = linkedSignal({
+    source: () => [this.days(), this.state()],
+    computation: () => 1,
+  });
+  protected readonly diagnoses = this.diagnosesService.getDiagnoses(
+    this.days,
+    this.state,
+    this.page,
+  );
   protected readonly items = computed(() =>
     this.diagnoses.hasValue()
       ? this.diagnoses.value().items.map((item) => ({
           ...item,
           place: item.hillName ?? VI.pests.noPlot,
           thumbnailUrl: jpegUrl(item.thumbnail),
+          verdict: verdictOf(item),
         }))
       : [],
   );
@@ -69,6 +82,8 @@ export class GetList {
   protected readonly openError = computed(() => errorText(this.photo.error()));
   protected readonly confirmingId = signal<string | undefined>(undefined);
   protected readonly isBusy = signal(false);
+  // Ảnh đang chờ AI trả lời
+  protected readonly askingId = signal<string | undefined>(undefined);
   protected readonly actionError = signal<string | undefined>(undefined);
 
   constructor() {
@@ -113,8 +128,28 @@ export class GetList {
       // Bước 3: Tải lại lịch sử
       this.confirmingId.set(undefined);
       this.isBusy.set(false);
-      this.diagnoses.reload();
+      this.reload();
     }
+  }
+
+  // Hỏi AI. Lỗi thì ảnh vẫn còn, bấm hỏi lại được
+  protected async ask(id: string): Promise<void> {
+    if (this.askingId()) return;
+    this.askingId.set(id);
+    this.actionError.set(undefined);
+    try {
+      await this.diagnosesService.ask(id);
+    } catch (error) {
+      this.actionError.set(apiErrorMessage(error));
+    } finally {
+      this.askingId.set(undefined);
+      this.reload();
+    }
+  }
+
+  protected reload(): void {
+    this.diagnoses.reload();
+    this.summary.reload();
   }
 
   private async save(): Promise<void> {
@@ -122,15 +157,30 @@ export class GetList {
     if (!draft) return;
     // Bước 1: Lưu ảnh
     const { plotId, note } = this.photoForm().value();
-    await this.diagnosesService.create({ ...draft, plotId: plotId || null, note });
+    const id = await this.diagnosesService.create({ ...draft, plotId: plotId || null, note });
     // Bước 2: Dọn form, giữ đồi để chụp tiếp. Tải lại lịch sử
     this.draft.set(undefined);
     this.model.update((value) => ({ ...value, note: '' }));
+    this.state.set('');
     this.page.set(1);
-    this.diagnoses.reload();
+    this.reload();
+    // Bước 3: Mở ảnh vừa lưu và hỏi AI, không bắt chờ
+    if (id && this.summary.value().isEnabled) {
+      this.openId.set(id);
+      void this.ask(id);
+    }
   }
 }
 
 function errorText(error: unknown): string | undefined {
   return error ? apiErrorMessage(error) : undefined;
+}
+
+// Nhãn tình trạng của một ảnh
+function verdictOf(item: Diagnosis): { label: string; tone: string } {
+  const { verdict } = VI.pests;
+  if (item.isRight) return { label: `${verdict.right} ${item.disease}`, tone: 'success' };
+  if (item.isRight === false) return { label: `${verdict.wrong} ${item.disease}`, tone: 'danger' };
+  if (item.disease) return { label: `${verdict.known} ${item.disease}`, tone: 'success' };
+  return { label: item.isUnsure ? verdict.unsure : verdict.waiting, tone: 'working' };
 }

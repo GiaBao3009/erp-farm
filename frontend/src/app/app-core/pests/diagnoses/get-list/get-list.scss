@@ -114,3 +114,59 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+// AI đoán đúng mấy lần: tên bên trái, số bên phải, thanh ở dưới
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  .hint {
+    grid-column: 1 / -1;
+  }
+}
+
+.score__bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--color-neutral-soft);
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    background: var(--color-neutral-soft);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--color-primary);
+  }
+
+  &::-moz-progress-bar {
+    background: var(--color-primary);
+  }
+}
+
+.chips {
+  margin-bottom: 0.75rem;
+}
+
+.guesses {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+
+  p {
+    margin: 0;
+  }
+}

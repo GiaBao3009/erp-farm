@@ -1,0 +1,95 @@
+@if (diagnosis().disease && !isEditing()) {
+  <!-- Đã rõ bệnh: tên bệnh, ai ghi, ngày nào -->
+  <p>
+    {{ text.knownDisease }}:
+    <strong>
+      {{ diagnosis().disease }}
+    </strong>
+    <span class="hint">
+      ({{ diagnosis().verifiedByName }},
+      {{ diagnosis().verifiedAt | date: 'dd/MM/yyyy' : timezone }})
+    </span>
+  </p>
+  @if (canEdit()) {
+    <button class="button" type="button" (click)="isEditing.set(true)">
+      {{ text.editDisease }}
+    </button>
+  }
+} @else if (canEdit()) {
+  @if (firstGuess() && !isPicking()) {
+    <!-- AI đã đoán: hỏi đúng hay sai -->
+    <fieldset class="ask">
+      <legend>{{ text.isItRight }} {{ firstGuess() }}?</legend>
+      <button
+        class="button button--primary"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="save(firstGuess()!)"
+      >
+        {{ text.yes }}
+      </button>
+      <button class="button" type="button" (click)="isPicking.set(true)">
+        {{ text.no }}
+      </button>
+      <button class="button" type="button" [disabled]="isBusy()" (click)="save(null)">
+        {{ text.unsure }}
+      </button>
+    </fieldset>
+  } @else {
+    <!-- Chọn bệnh thật -->
+    <fieldset class="ask">
+      <legend>
+        {{ text.realDisease }}
+      </legend>
+      @for (name of choices(); track name) {
+        <button
+          class="chip"
+          type="button"
+          [attr.aria-pressed]="picked() === name"
+          (click)="pick(name)"
+        >
+          {{ name }}
+        </button>
+      }
+    </fieldset>
+    @if (picked() === text.otherDisease) {
+      <!-- Bệnh không có trong danh sách -->
+      <label class="field">
+        {{ text.diseaseName }}
+        <input
+          #name
+          autocomplete="off"
+          maxlength="60"
+          type="text"
+          [value]="otherName()"
+          (input)="otherName.set(name.value)"
+        />
+      </label>
+    }
+    <!-- Nút Thôi, Chưa rõ, Lưu -->
+    <div class="actions">
+      @if (firstGuess() || isEditing()) {
+        <button class="button" type="button" (click)="close()">
+          {{ text.cancel }}
+        </button>
+      } @else {
+        <button class="button" type="button" [disabled]="isBusy()" (click)="save(null)">
+          {{ text.unsure }}
+        </button>
+      }
+      <button
+        class="button button--primary"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="savePicked()"
+      >
+        {{ text.saveDisease }}
+      </button>
+    </div>
+  }
+}
+@if (error(); as message) {
+  <p class="error" role="alert">
+    {{ message }}
+  </p>
+}

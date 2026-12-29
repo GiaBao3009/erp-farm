@@ -369,9 +369,9 @@ flowchart LR
 
 ### Ảnh sâu bệnh (28/12/2026)
 
-- Làm giao diện trước: chụp ảnh, chọn đồi, ghi dấu hiệu, xem lại. **Chưa nối AI**, Hy chưa chọn dịch vụ.
-- Khi có AI thì trả lời tên bệnh nghi ngờ và cách kiểm tra lại. Không gợi ý thuốc.
+- Chụp ảnh, chọn đồi, ghi dấu hiệu, xem lại. AI (Gemini) chỉ nêu bệnh nghi ngờ và cách kiểm tra lại, không nêu tên thuốc.
 - Ảnh được thu nhỏ trên máy trước khi gửi, vị trí GPS trong ảnh bị bỏ.
+- 30/12/2026: AI nêu bệnh nghi ngờ, Hy hoặc quản lý vườn bấm **Đúng, Sai, Chưa rõ** và ghi bệnh thật. Ảnh đã rõ bệnh gửi kèm lần hỏi sau. Chi tiết: [sau-benh.md](sau-benh.md).
 
 ### Luật chung khi viết code
 
@@ -408,6 +408,8 @@ flowchart LR
 | Muốn đổi | Sửa hàm hoặc file này | Test phải chạy |
 |---|---|---|
 | Khi nào gửi tin sự cố, nội dung tin | `create` trong `incidents/reports/service.rs` | `backend/tests/push.rs` |
+| AI đoán bệnh: câu dặn, tên bệnh, lọc tên thuốc | `pests/diagnoses/prompt.rs`, `VI.pests.diseases` | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts` |
+| Gửi kèm mấy ảnh vườn, chọn ảnh nào | `MAX_SAMPLES` trong `pests/diagnoses/service.rs`, `list_samples` trong `repo.rs` | `pests_diagnoses.rs` |
 | Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |
 | Nút bật, tắt tin trên máy | `services/push.service.ts`, `shared/push-toggle` | `push.service.spec.ts` |
 | Số cây cần dặm, chỗ nào chưa dặm | View `tree_missing` (đổi thì tạo migration mới), `add_tree_change` trong `farm/plots/service.rs` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
@@ -464,7 +466,7 @@ flowchart LR
 
 - AI đọc nhật ký rồi khuyên: Hy muốn có **sau này**, chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc, không nêu liều.
 - Hy đã chọn **không làm**: âm lịch và tiết khí ở Tổng quan, kiểm kê kho, 4 đài thời tiết.
-- Dịch vụ AI nhận diện sâu bệnh, và nơi lưu ảnh khi đưa lên mạng (hiện lưu trong database).
+- Nơi lưu ảnh sâu bệnh khi đưa lên mạng (hiện lưu trong database).
 - Chia chi phí chung theo đồi, chi phí trên mỗi ha, hạn mức mỗi tháng.
 - Ngưỡng gió, mưa để gợi ý phun hoặc tưới.
 - Tạm ứng lương, thưởng, trừ tiền, nghỉ phép có lương của nhân sự.

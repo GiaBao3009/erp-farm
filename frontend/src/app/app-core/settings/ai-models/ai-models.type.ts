@@ -1,5 +1,5 @@
 // Loại việc AI làm, mỗi loại chọn một model
-export type AiTask = 'voice' | 'bill' | 'label' | 'advice';
+export type AiTask = 'voice' | 'bill' | 'label' | 'advice' | 'pest';
 
 export interface AiSettings {
   // Máy chủ đã có khóa Gemini

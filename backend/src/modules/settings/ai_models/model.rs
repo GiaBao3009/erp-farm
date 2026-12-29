@@ -13,9 +13,17 @@ pub enum AiTask {
     Label,
     /// Hỏi AI trong Cẩm nang
     Advice,
+    /// Đoán bệnh trên ảnh cây
+    Pest,
 }
 
-pub const AI_TASKS: &[AiTask] = &[AiTask::Voice, AiTask::Bill, AiTask::Label, AiTask::Advice];
+pub const AI_TASKS: &[AiTask] = &[
+    AiTask::Voice,
+    AiTask::Bill,
+    AiTask::Label,
+    AiTask::Advice,
+    AiTask::Pest,
+];
 
 #[derive(Debug, Serialize)]
 pub struct AiModel {

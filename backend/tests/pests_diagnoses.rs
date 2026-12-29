@@ -1,7 +1,15 @@
 mod common;
 
-use axum::http::{Method, StatusCode};
+use std::sync::{Arc, Mutex};
+
+use axum::{
+    Json, Router,
+    extract::DefaultBodyLimit,
+    http::{Method, StatusCode},
+    routing::post,
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use farm_erp_api::modules::ai::assistant::client::GeminiClient;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -126,8 +134,115 @@ async fn rights_are_checked(db: PgPool) {
     let uri = format!("{URL}/{}", test_id(1));
     let removed = app.send(Method::DELETE, &uri, Some(&viewer), None).await;
     assert_eq!(removed.status, StatusCode::FORBIDDEN);
+    let body = Some(json!({ "disease": "Thán thư" }));
+    let disease_uri = format!("{uri}/disease");
+    let verified = app
+        .send(Method::PUT, &disease_uri, Some(&viewer), body)
+        .await;
+    assert_eq!(verified.status, StatusCode::FORBIDDEN);
     let photo_uri = format!("{uri}/photo");
     for uri in [URL, &photo_uri] {
         assert_eq!(app.get(uri, &stranger).await.status, StatusCode::FORBIDDEN);
     }
+}
+
+/// Máy chủ giả thay Google: luôn nghi Thán thư, ghi lại các câu hỏi.
+async fn fake_google() -> (GeminiClient, Arc<Mutex<Vec<Value>>>) {
+    let asked: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let log = asked.clone();
+    let generate = post(async move |Json(body): Json<Value>| {
+        log.lock().unwrap().push(body);
+        let guesses = json!({ "guesses": [
+            { "disease": "Thán thư", "check": "Đốm nâu có vòng." },
+            { "disease": "Đốm rong", "check": "Phun abamectin." },
+        ] });
+        Json(
+            json!({ "candidates": [{ "content": { "parts": [{ "text": guesses.to_string() }] } }] }),
+        )
+    });
+    let router = Router::new()
+        .route("/v1beta/models/{call}", generate)
+        .layer(DefaultBodyLimit::disable());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async { axum::serve(listener, router).await });
+    let client = GeminiClient::with_url(Some("khoa-gia".into()), &url).unwrap();
+    (client, asked)
+}
+
+#[sqlx::test]
+async fn ai_guesses_and_a_person_writes_the_real_disease(db: PgPool) {
+    let (ai, asked) = fake_google().await;
+    let app = TestApp::with_ai(db, ai);
+    let admin = app.admin().await.on("pests.diagnoses");
+    let mut uris = Vec::new();
+    for request in [1, 2] {
+        let body = photo(request, &Value::Null);
+        let saved = app.send(Method::POST, URL, Some(&admin), Some(body)).await;
+        uris.push(format!("{URL}/{}", saved.body.as_str().unwrap()));
+    }
+    let ask = async |uri: &str| {
+        let uri = format!("{uri}/guesses");
+        app.send(Method::POST, &uri, Some(&admin), None).await
+    };
+    let verify = async |uri: &str, disease: Value| {
+        let uri = format!("{uri}/disease");
+        let body = Some(json!({ "disease": disease }));
+        app.send(Method::PUT, &uri, Some(&admin), body).await.status
+    };
+
+    // Hỏi hai lần chỉ tốn một lần gọi. Câu nhắc tên hoạt chất bị bỏ, ghi chú không gửi đi
+    for _ in 0..2 {
+        assert_eq!(ask(&uris[0]).await.status, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(asked.lock().unwrap().len(), 1);
+    assert!(!asked.lock().unwrap()[0].to_string().contains("Lá vàng"));
+    let item = app.get(URL, &admin).await.body["items"][1].clone();
+    assert_eq!(
+        item["guesses"],
+        json!([
+            { "disease": "Thán thư", "check": "Đốm nâu có vòng." },
+            { "disease": "Đốm rong", "check": "" },
+        ])
+    );
+    assert_eq!(item["isRight"], Value::Null);
+
+    // Chưa rõ thì vẫn chờ kiểm tra, ghi bệnh thật rồi thì tính AI sai
+    assert_eq!(verify(&uris[0], Value::Null).await, StatusCode::NO_CONTENT);
+    let waiting = app.get(&format!("{URL}?state=waiting"), &admin).await.body;
+    assert_eq!(waiting["items"].as_array().unwrap().len(), 2);
+    assert_eq!(waiting["items"][1]["isUnsure"], true);
+    assert_eq!(
+        verify(&uris[0], json!("  ")).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        verify(&uris[0], json!(" Cháy  lá ")).await,
+        StatusCode::NO_CONTENT
+    );
+    let known = app.get(&format!("{URL}?state=known"), &admin).await.body;
+    assert_eq!(known["items"][0]["disease"], "Cháy lá");
+    assert_eq!(known["items"][0]["isRight"], false);
+
+    // Lần hỏi sau gửi kèm ảnh đã rõ bệnh. Trùng tên không kể hoa thường là AI đúng
+    ask(&uris[1]).await;
+    let question = asked.lock().unwrap()[1].clone();
+    let parts = question["contents"][0]["parts"].as_array().unwrap();
+    assert_eq!(parts.len(), 3);
+    assert!(
+        parts[0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Ảnh 2: đã xác nhận là Cháy lá.")
+    );
+    verify(&uris[1], json!("thán thư")).await;
+    let summary = app.get(&format!("{URL}/summary"), &admin).await.body;
+    assert_eq!(
+        summary,
+        json!({ "isEnabled": true, "checkedCount": 2, "rightCount": 1, "waitingCount": 0 })
+    );
+
+    // Xóa ảnh thì câu AI đoán xóa theo
+    let removed = app.send(Method::DELETE, &uris[1], Some(&admin), None).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT);
 }

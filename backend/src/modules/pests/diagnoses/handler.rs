@@ -7,7 +7,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{Diagnosis, DiagnosisFilter, DiagnosisInput, PlotOption},
+    model::{Diagnosis, DiagnosisFilter, DiagnosisInput, DiseaseInput, PestSummary, PlotOption},
     service,
 };
 use crate::{
@@ -44,9 +44,31 @@ pub async fn create(
     State(state): State<AppState>,
     Extension(actor): Extension<CurrentUser>,
     AppJson(input): AppJson<DiagnosisInput>,
+) -> Result<(StatusCode, Json<Option<Uuid>>), AppError> {
+    let id = service::create(&state.db, &actor, input).await?;
+    Ok((StatusCode::CREATED, Json(id)))
+}
+
+pub async fn summary(State(state): State<AppState>) -> Result<Json<PestSummary>, AppError> {
+    Ok(Json(service::summary(&state.db, &state.ai).await?))
+}
+
+pub async fn ask(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
-    service::create(&state.db, &actor, input).await?;
-    Ok(StatusCode::CREATED)
+    service::ask(&state.db, &state.ai, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn verify(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+    AppJson(input): AppJson<DiseaseInput>,
+) -> Result<StatusCode, AppError> {
+    service::verify(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn remove(

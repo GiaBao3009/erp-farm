@@ -70,11 +70,39 @@
       </div>
     }
 
-    <!-- Chưa nối dịch vụ AI -->
-    <p class="ai-note">
-      {{ text.aiOff }}
-    </p>
+    <!-- AI đã bật hay chưa -->
+    @if (summary.value().isEnabled) {
+      <p class="tip">
+        {{ text.aiTip }}
+      </p>
+    } @else {
+      <p class="ai-note">
+        {{ text.aiOff }}
+      </p>
+    }
   </form>
+}
+
+<!-- AI đoán đúng mấy lần. Chưa có ảnh nào rõ bệnh thì ẩn -->
+@if (summary.value().checkedCount > 0) {
+  <section class="card score">
+    <h2>
+      {{ text.score }}
+    </h2>
+    <strong>
+      {{ text.right }} {{ summary.value().rightCount }}/{{ summary.value().checkedCount }}
+      {{ text.photos }}
+    </strong>
+    <progress
+      class="score__bar"
+      [attr.aria-label]="text.score"
+      [max]="summary.value().checkedCount"
+      [value]="summary.value().rightCount"
+    ></progress>
+    <p class="hint">
+      {{ text.scoreHint }}
+    </p>
+  </section>
 }
 
 <!-- Tiêu đề lịch sử, lọc theo thời gian -->
@@ -94,7 +122,24 @@
   </label>
 </div>
 
-<!-- Lỗi khi xóa -->
+<!-- Lọc ảnh chờ kiểm tra, đã rõ bệnh -->
+<div class="chips" role="group" [attr.aria-label]="text.filterLabel">
+  @for (filter of text.filters; track filter.state) {
+    <button
+      class="chip"
+      type="button"
+      [attr.aria-pressed]="state() === filter.state"
+      (click)="state.set(filter.state)"
+    >
+      {{ filter.label }}
+      @if (filter.state === 'waiting') {
+        ({{ summary.value().waitingCount }})
+      }
+    </button>
+  }
+</div>
+
+<!-- Lỗi khi xóa, khi hỏi AI -->
 @if (actionError(); as message) {
   <p class="notice" role="alert">
     {{ message }}
@@ -136,10 +181,13 @@
             <span class="hint">
               {{ item.createdAt | date: 'HH:mm dd/MM/yyyy' : timezone }}
             </span>
+            <span class="badge" [class]="'badge--' + item.verdict.tone">
+              {{ item.verdict.label }}
+            </span>
           </span>
         </button>
 
-        <!-- Ảnh lớn, người chụp, nút xóa -->
+        <!-- Ảnh lớn, AI nghi ngờ, bệnh thật, người chụp, nút xóa -->
         @if (openId() === item.id) {
           @if (openError(); as message) {
             <p class="error" role="alert">
@@ -152,11 +200,55 @@
               {{ common.loading }}
             </p>
           }
+
+          <!-- AI nghi ngờ bệnh gì, kiểm tra lại ra sao -->
+          @if (askingId() === item.id) {
+            <p role="status">
+              {{ text.asking }}
+            </p>
+          } @else if (item.guesses.length > 0) {
+            <h3>
+              {{ text.guesses }}
+            </h3>
+            <ol class="guesses">
+              @for (guess of item.guesses; track guess.disease) {
+                <li>
+                  <strong>
+                    {{ guess.disease }}
+                  </strong>
+                  @if (guess.check) {
+                    <p>{{ text.check }}: {{ guess.check }}</p>
+                  }
+                </li>
+              }
+            </ol>
+            <p class="tip">
+              @if (item.sampleCount > 0) {
+                {{ text.compared }} {{ item.sampleCount }} {{ text.comparedPhotos }}
+              }
+              {{ text.unproven }}
+            </p>
+          } @else {
+            @if (item.isAsked) {
+              <p>
+                {{ text.noGuess }}
+              </p>
+            }
+            @if (summary.value().isEnabled && canCreate()) {
+              <button class="button" type="button" [disabled]="!!askingId()" (click)="ask(item.id)">
+                {{ text.ask }}
+              </button>
+            }
+          }
+
+          <!-- Bệnh thật, người ở vườn ghi sau khi kiểm tra -->
+          <app-disease-box [canEdit]="canVerify()" [diagnosis]="item" (saved)="reload()" />
+
           <p class="hint">{{ text.by }}: {{ item.createdByName }}</p>
           @if (canDelete()) {
             @if (confirmingId() === item.id) {
               <p>
-                {{ text.deleteConfirm }}
+                {{ item.disease ? text.deleteKnownConfirm : text.deleteConfirm }}
               </p>
               <div class="actions">
                 <button class="button" type="button" (click)="confirmingId.set(undefined)">
