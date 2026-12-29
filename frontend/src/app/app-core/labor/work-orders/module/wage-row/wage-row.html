@@ -1,0 +1,44 @@
+<!-- Người làm, loại: khoán hay lương -->
+<div class="who">
+  <span class="avatar" aria-hidden="true">
+    {{ name() | initial }}
+  </span>
+  <strong>
+    {{ name() }}
+  </strong>
+  <span class="badge" [class]="badge()">
+    {{ tag() }}
+  </span>
+</div>
+
+<!-- Việc, ghi chú tiền -->
+<p class="work">
+  {{ work() }}
+  @if (note(); as note) {
+    <small>
+      {{ note }}
+    </small>
+  }
+</p>
+
+<!-- Hạn, trễ mấy ngày -->
+<p class="when">
+  {{ term() }}
+  @if (late(); as late) {
+    <small class="late">
+      {{ late }}
+    </small>
+  }
+</p>
+
+<!-- Số tiền -->
+<strong class="amount">
+  @if (amount(); as amount) {
+    {{ amount | vnd }}
+  }
+</strong>
+
+<!-- Nút -->
+<div class="act">
+  <ng-content />
+</div>

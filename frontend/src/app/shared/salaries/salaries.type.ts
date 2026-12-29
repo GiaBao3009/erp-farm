@@ -14,6 +14,21 @@ export interface Salary {
   amount: string | null;
   // Trống khi chưa trả
   paidOn: string | null;
+  // Chỉ có khi chưa trả, lương tháng, vào làm hoặc nghỉ hẳn giữa tháng
+  part: MonthPart | null;
+}
+
+// Tháng không làm trọn: lương chia theo số ngày, BE tính
+export interface MonthPart {
+  days: number;
+  monthDays: number;
+  startedOn: string | null;
+  endedOn: string | null;
+}
+
+// Lương một tháng của một người, cho thẻ Tiền công
+export interface MonthSalary extends Salary {
+  month: string;
 }
 
 export interface SalaryReport {

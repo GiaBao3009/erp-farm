@@ -1,7 +1,7 @@
 # Cách tính tiền trong app
 
 **Liên quan:** `backend/src/modules/capital/`, `backend/src/modules/finance/`, `backend/src/shared/money_source.rs`, `backend/migrations/20261229130000_add_money_sources.sql`, `backend/tests/finance.rs`, `backend/tests/money.rs`
-**Cập nhật:** 2026-12-29
+**Cập nhật:** 2026-12-30
 
 > Mọi công thức tiền nằm ở đây. Luồng ghi ở đâu, đi tới đâu thì xem [logic.md](logic.md). Cấu trúc code và quyền thì xem [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md).
 > Đổi công thức thì hỏi Hy trước, rồi sửa file này cùng lúc với code. Ví dụ trong file là số bịa, không phải tiền của vườn.
@@ -17,6 +17,7 @@
 | Vật tư | Số lượng x giá mua của từng phiếu nhập, kể cả mua chịu, trừ phiếu đã hủy | Ngày nhập kho |
 | Chi phí khác | Số tiền tự ghi | Ngày chi |
 
+- Lương tháng của người vào hoặc nghỉ hẳn giữa tháng (Hy chốt 30/12/2026) = lương tháng / số ngày trong tháng x số ngày từ lúc vào tới lúc nghỉ, tính cả hai ngày đó, làm tròn tới đồng. Ngày nghỉ lẻ không trừ.
 - Tăng, giảm % = (kỳ này - kỳ trước) / kỳ trước. Kỳ trước bằng 0 thì không hiện.
 - **Không** nằm trong chi phí: lãi vay, trả gốc, mua đất, mua tài sản khác, tạm ứng.
 - Phiếu nhập chưa ghi giá thì không cộng được, app báo có bao nhiêu phiếu.
@@ -27,6 +28,11 @@
 - Thành tiền: trọn gói là số nhập vào; theo số lượng, diện tích là khối lượng x đơn giá.
 - **Còn phải trả của một việc = thành tiền - các lần đã trả.** Lúc Trả hết thì trừ thêm số trừ (người trả tự nhập kèm lý do).
 - Thực trả = cộng mọi lần đã trả của việc đó.
+- **Cần trả** ở thẻ Tiền công = tiền khoán cần trả + lương cần trả, **của mọi tháng**.
+  - Tiền khoán cần trả: việc **đã xong**, có giá, lấy thành tiền trừ số đã đưa trước.
+  - Lương cần trả: mọi tháng chưa trả của từng người. Tháng này tính tới hôm nay, nên lương ngày còn tăng.
+  - Việc chưa có giá và người chưa đặt mức lương không cộng được, nằm ở "Chưa có giá".
+  - Người không có quyền Lương thì tổng không gồm lương.
 
 Báo cáo Nhân công theo tháng, mỗi thợ một dòng:
 

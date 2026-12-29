@@ -262,7 +262,8 @@ test('Nhân công: tổng đã trả, còn nợ, lọc từng thợ', async ({ p
   );
   await openExpenses(page);
   const month = page.waitForRequest(/labor-costs\?from=2026-12-01&to=2026-12-31/);
-  await page.getByRole('link', { name: 'Nhân công' }).click();
+  await page.getByRole('link', { name: 'Tiền công' }).click();
+  await page.getByRole('link', { name: 'Xem theo từng thợ' }).click();
   await month;
 
   const row = page.locator('tbody tr');

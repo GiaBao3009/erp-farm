@@ -8,6 +8,7 @@ import {
   PaymentInput,
   PricingInput,
   StatusInput,
+  Wages,
   WorkOrderDetail,
   WorkOrderFilter,
   WorkOrderPage,
@@ -28,6 +29,10 @@ export class WorkOrdersService {
       },
       { defaultValue: { items: [], hasMore: false } },
     );
+  }
+
+  getWages() {
+    return httpResource<Wages>(() => `${URL}/wages`);
   }
 
   getOrder(id: () => string) {

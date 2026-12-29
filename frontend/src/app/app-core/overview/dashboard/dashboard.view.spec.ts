@@ -14,7 +14,7 @@ function work(change: Partial<DayWork>): DayWork {
     endDate: '2026-12-29',
     status: 'in_progress',
     isLate: false,
-    entries: [],
+    startedOn: null,
     ...change,
   };
 }

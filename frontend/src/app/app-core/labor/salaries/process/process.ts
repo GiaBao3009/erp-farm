@@ -9,8 +9,8 @@ import { MONEY_PATTERN, moneyInputText, parseMoney } from '~/shared/number-input
 import { submission } from '~/shared/submission';
 import { vnToday } from '~/shared/vn-time';
 
-import { SalariesService } from '../salaries.service';
-import { PayMethod } from '../salaries.type';
+import { SalariesService } from '~/shared/salaries/salaries.service';
+import { PayMethod } from '~/shared/salaries/salaries.type';
 
 // Đặt lương tháng hoặc lương ngày cho một người
 @Component({

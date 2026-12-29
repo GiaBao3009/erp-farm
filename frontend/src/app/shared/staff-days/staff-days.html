@@ -1,0 +1,166 @@
+<!-- Lỗi khi chấm công -->
+@if (actionError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!staff.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <ul class="list people">
+    @for (person of working(); track person.id) {
+      <!-- Một người làm tháng -->
+      <li class="people__item">
+        <div class="people__top">
+          <!-- Bấm tên để mở lịch tháng -->
+          <button
+            class="people__who"
+            type="button"
+            [attr.aria-expanded]="isOpen(person.id, 'calendar')"
+            (click)="toggle(person.id, 'calendar')"
+          >
+            <span class="avatar" aria-hidden="true">
+              {{ person.name | initial }}
+            </span>
+            <span>
+              <strong>
+                {{ person.name }}
+              </strong>
+              <small
+                >{{ person.position }}{{ startedText(person) }}, {{ person.workedDays | quantity }}
+                {{ text.dayCount }}. {{ text.openCalendar }}</small
+              >
+            </span>
+          </button>
+
+          <!-- Chấm hôm nay, nút mở việc khác -->
+          <div class="people__act">
+            @if (person.isLocked) {
+              <span class="badge badge--success">
+                {{ text.lockedShort }}
+              </span>
+            } @else if (canMark(person)) {
+              <div
+                class="segmented"
+                role="group"
+                [attr.aria-label]="text.markLabel + ' ' + person.name"
+              >
+                @for (status of statuses; track status) {
+                  <button
+                    class="segmented__item"
+                    type="button"
+                    [attr.aria-pressed]="statusToday(person) === status"
+                    [disabled]="isBusy()"
+                    (click)="mark(person, status)"
+                  >
+                    {{ text.status[status] }}
+                  </button>
+                }
+              </div>
+            }
+            @if (hasMenu()) {
+              <button
+                class="button button--icon"
+                type="button"
+                [attr.aria-label]="common.moreActions + ' ' + person.name"
+                [attr.aria-expanded]="isOpen(person.id, 'menu')"
+                (click)="toggle(person.id, 'menu')"
+              >
+                …
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (isOpen(person.id, 'menu')) {
+          <!-- Việc ít dùng: sửa, mức lương, nghỉ hẳn -->
+          <div class="actions">
+            @if (canUpdate()) {
+              <a class="button" [routerLink]="['/labor/staff/process', person.id]">
+                {{ text.edit }}
+              </a>
+            }
+            @if (canSetRate()) {
+              <a class="button" [routerLink]="['/labor/salaries/process', person.id]">
+                {{ text.rate }}
+              </a>
+            }
+            @if (canLeave()) {
+              <button class="button" type="button" (click)="toggle(person.id, 'leave')">
+                {{ text.leave }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (isOpen(person.id, 'leave')) {
+          <!-- Hỏi lại trước khi cho nghỉ hẳn -->
+          <div class="people__box">
+            <p>{{ person.name }} {{ text.leaveConfirm }}</p>
+            <p class="hint">
+              {{ text.leaveHint }}
+            </p>
+            <div class="actions">
+              <button class="button" type="button" (click)="open.set(undefined)">
+                {{ text.leaveNo }}
+              </button>
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="isBusy()"
+                (click)="setLeft(person.id, true)"
+              >
+                {{ text.leaveYes }}
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (isOpen(person.id, 'calendar')) {
+          <!-- Lịch tháng: xem, chấm bù ngày khác, ghi ở đồi nào -->
+          <app-staff-days-calendar
+            [staffId]="person.id"
+            [canUpdate]="canUpdate()"
+            (changed)="reload()"
+          />
+        }
+      </li>
+    } @empty {
+      <!-- Chưa có người làm tháng -->
+      <li class="people__item hint">
+        {{ text.emptyDescription }}
+      </li>
+    }
+  </ul>
+
+  @if (gone().length > 0) {
+    <!-- Người đã nghỉ hẳn, bấm để cho làm lại -->
+    <div class="chips people__gone">
+      <span class="hint"> {{ text.gone }}: </span>
+      @for (person of gone(); track person.id) {
+        @if (canLeave()) {
+          <button
+            class="chip chip--small"
+            type="button"
+            [disabled]="isBusy()"
+            (click)="setLeft(person.id, false)"
+          >
+            {{ person.name }}, {{ text.comeBack }}
+          </button>
+        } @else {
+          <span class="hint">
+            {{ person.name }}
+          </span>
+        }
+      }
+    </div>
+  }
+}

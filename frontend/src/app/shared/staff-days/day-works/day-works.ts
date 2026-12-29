@@ -6,12 +6,12 @@ import { FieldError } from '~/shared/field-error/field-error';
 import { ALL_HILLS, HillPipe, toPlotId } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 
-import { PlotOption, StaffDay, WorkInput } from '../../staff.type';
+import { PlotOption, StaffDay, WorkInput } from '../staff.type';
 
 // Trong ngày đang chọn, nhân sự ở đồi nào, làm gì. Đi nhiều đồi thì thêm nhiều dòng
 @Component({
   imports: [FieldError, FormField, FormRoot, HillPipe],
-  selector: 'app-staff-day-works',
+  selector: 'app-staff-days-works',
   styleUrl: './day-works.scss',
   templateUrl: './day-works.html',
 })

@@ -1,0 +1,31 @@
+@if (canChoose()) {
+  <!-- Hai thẻ: thợ khoán, người làm tháng -->
+  <nav class="kinds" [attr.aria-label]="text.label">
+    <a
+      class="kind"
+      routerLink="/labor/attendance/process"
+      routerLinkActive="kind--active"
+      ariaCurrentWhenActive="page"
+    >
+      <strong>
+        {{ text.job }}
+      </strong>
+      <small>
+        {{ text.jobNote }}
+      </small>
+    </a>
+    <a
+      class="kind"
+      routerLink="/labor/staff/process"
+      routerLinkActive="kind--active"
+      ariaCurrentWhenActive="page"
+    >
+      <strong>
+        {{ text.staff }}
+      </strong>
+      <small>
+        {{ text.staffNote }}
+      </small>
+    </a>
+  </nav>
+}

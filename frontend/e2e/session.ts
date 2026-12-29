@@ -183,7 +183,19 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   await page.route('**/api/settings/ai-models', (route) =>
     route.fulfill({ json: { isEnabled: false, models: [], available: [] } }),
   );
-  await page.route('**/api/labor/attendance?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/labor/attendance', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/labor/work-orders/open-amounts', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/labor/work-orders/wages', (route) =>
+    route.fulfill({
+      json: {
+        dueTotal: '0',
+        jobs: { dueAmount: '0', dueCount: 0, lateCount: 0, unpricedCount: 0, doingCount: 0 },
+        salaryDueAmount: '0',
+        salaries: { due: [], unrated: [], paid: [] },
+        paidThisMonth: '0',
+      },
+    }),
+  );
   await page.route('**/api/labor/work-orders?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );

@@ -1,5 +1,6 @@
 import { SuppliesUsed } from '~/shared/farm-work';
 import { MoneySource } from '~/shared/money-source/money-source';
+import { MonthSalary } from '~/shared/salaries/salaries.type';
 
 export type PricingMethod = 'lump_sum' | 'quantity' | 'area';
 
@@ -80,6 +81,29 @@ export interface StatusInput extends Partial<MoneySource> {
 export interface WorkOrderFilter {
   status?: WorkOrderStatus;
   unpriced?: boolean;
+  priced?: boolean;
+}
+
+// Đầu thẻ Tiền công. Phần lương là null khi không có quyền xem lương, tổng cũng không gồm lương
+export interface Wages {
+  dueTotal: string;
+  jobs: {
+    dueAmount: string;
+    dueCount: number;
+    lateCount: number;
+    unpricedCount: number;
+    doingCount: number;
+  };
+  salaryDueAmount: string | null;
+  salaries: {
+    // Mọi tháng có chấm công mà chưa trả
+    due: MonthSalary[];
+    // Đang làm mà chưa đặt mức lương
+    unrated: { staffId: string; name: string; position: string }[];
+    // Các lần trả gần đây
+    paid: MonthSalary[];
+  } | null;
+  paidThisMonth: string;
 }
 
 export interface WorkOrderPage {

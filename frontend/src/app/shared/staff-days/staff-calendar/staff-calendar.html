@@ -1,45 +1,26 @@
-<article class="card">
-  <!-- Tên, công việc, nút sửa -->
-  <header class="head">
-    <span class="avatar" aria-hidden="true">
-      {{ person().name | initial }}
-    </span>
-    <div class="head__name">
-      <h2>
-        {{ person().name }}
-      </h2>
-      <p class="hint">
-        {{ person().position }}
-      </p>
-    </div>
-    @if (!person().isActive) {
-      <span class="badge badge--neutral">
-        {{ text.inactive }}
-      </span>
-    }
-    @if (canUpdate()) {
-      <a
-        class="button button--icon"
-        [routerLink]="['../process', person().id]"
-        [attr.aria-label]="text.edit + ' ' + person().name"
-      >
-        <app-icon name="edit" />
-      </a>
-    }
-  </header>
+<!-- Chọn tháng -->
+<app-period-picker [units]="units" [(unit)]="unit" [(date)]="month" />
 
+<!-- Không tải được, hoặc lỗi khi chấm công -->
+@if (errorMessage(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (person(); as person) {
   <!-- Tổng ngày công, ngày nghỉ của tháng -->
   <p class="totals">
     <span>
       {{ text.workedDays }}
       <strong>
-        {{ person().workedDays | quantity }}
+        {{ person.workedDays | quantity }}
       </strong>
     </span>
     <span>
       {{ text.offDays }}
       <strong>
-        {{ person().offDays }}
+        {{ person.offDays }}
       </strong>
     </span>
   </p>
@@ -62,7 +43,7 @@
         [class.day--half]="day.status === 'half'"
         [class.day--off]="day.status === 'off'"
         [class.day--today]="day.date === today"
-        [disabled]="day.isFuture"
+        [disabled]="day.isClosed"
         [attr.aria-label]="day.label"
         [attr.aria-pressed]="day.date === selected()"
         (click)="selected.set(day.date)"
@@ -77,14 +58,14 @@
     }
   </div>
 
-  @if (person().isLocked) {
+  @if (person.isLocked) {
     <!-- Tháng đã trả lương thì không chấm được nữa -->
     <p class="hint">
       {{ text.locked }}
     </p>
-  } @else if (canUpdate() && person().isActive) {
+  } @else if (canUpdate() && !isClosed(selected())) {
     <!-- Chấm cho ngày đang chọn -->
-    <div class="mark" role="group" [attr.aria-label]="text.markLabel + ' ' + person().name">
+    <div class="mark" role="group" [attr.aria-label]="text.markLabel + ' ' + person.name">
       <p>
         <strong>
           {{ selectedLabel() }}
@@ -108,16 +89,20 @@
 
   <!-- Ngày đang chọn: ở đồi nào, làm gì -->
   @if (workedDay(); as day) {
-    @if (day.works.length > 0 || (canUpdate() && person().isActive)) {
-      <app-staff-day-works
+    @if (day.works.length > 0 || (canUpdate() && !isClosed(selected()))) {
+      <app-staff-days-works
         [day]="day"
-        [personName]="person().name"
-        [plots]="plots()"
-        [canUpdate]="canUpdate() && person().isActive"
+        [personName]="person.name"
+        [plots]="plotOptions()"
+        [canUpdate]="canUpdate() && !isClosed(selected())"
         [isBusy]="isBusy()"
-        (added)="workAdded.emit($event)"
-        (removed)="workRemoved.emit($event)"
+        (added)="addWork($event)"
+        (removed)="removeWork($event)"
       />
     }
   }
-</article>
+} @else if (staff.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+}

@@ -1,7 +1,7 @@
 # Chi phí, Nhân công, Tài chính
 
 **Liên quan:** `frontend/src/app/app-core/finance/`, `backend/src/modules/finance/`, `frontend/src/app/app-core/capital/`, `backend/src/modules/capital/`, `backend/migrations/20261228120000_create_finance.sql`, `frontend/e2e/finance.spec.ts`, `backend/tests/finance.rs`
-**Cập nhật:** 2026-12-29
+**Cập nhật:** 2026-12-30
 
 ## 1. Mục đích
 
@@ -14,7 +14,8 @@ Công thức nằm ở [finance.md](finance.md), luồng ở mục 5 của [logi
 | Thẻ | Mã quyền | FE | BE |
 |---|---|---|---|
 | Chi phí | `finance.expenses` | `finance/expenses/` | `finance/expenses/` |
-| Nhân công | `finance.labor-costs` | `finance/labor-costs/` | `finance/labor_costs/` |
+| Tiền công | `labor.work-orders` | `labor/work-orders/`, xem [viec-khoan.md](viec-khoan.md) | `labor/work_orders/` |
+| Nhân công, mở từ "Xem theo từng thợ" ở Tiền công | `finance.labor-costs` | `finance/labor-costs/` | `finance/labor_costs/` |
 | Vật tư | `finance.supply-costs` | `finance/supply-costs/` | `finance/supply_costs/` |
 | Tài chính: Tổng quan | `capital.ledger` | `capital/overview/` | `capital/ledger/` |
 | Tài chính: Sổ ghi | `capital.ledger` | `capital/ledger/` | `capital/ledger/` |

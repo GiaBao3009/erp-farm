@@ -1,259 +1,129 @@
-<!-- Tiêu đề, ngày đang xem, nút thêm người, lối vào danh sách tên thợ -->
+<!-- Tiêu đề, hôm nay, một nút thêm người -->
 <header class="page-header">
   <div>
     <h1>
       {{ text.title }}
     </h1>
-    <p class="hint date-text">
-      {{ dateText() }}
-    </p>
+    <p class="hint">{{ text.today }}, {{ dateText() }}</p>
   </div>
 
-  <div class="actions">
-    @if (canUpdate()) {
-      <a class="button" routerLink="../workers">
-        {{ text.workersTitle }}
-      </a>
-    }
-    @if (canCreate()) {
-      <a class="button button--primary" routerLink="../process">
-        <app-icon name="add" />
-        {{ text.add }}
-      </a>
-    }
-  </div>
+  @if (addLink(); as link) {
+    <a class="button button--primary" [routerLink]="link">
+      <app-icon name="add" />
+      {{ text.add }}
+    </a>
+  }
 </header>
 
-<!-- Thanh công cụ: chọn ngày, cách xem, tất cả về -->
-<div class="toolbar">
-  <!-- Ngày trước, ô ngày, ngày sau -->
-  <div class="segmented">
-    <button
-      class="segmented__item day-step"
-      type="button"
-      [attr.aria-label]="text.previousDay"
-      (click)="moveDate(-1)"
-    >
-      <app-icon name="previous" />
-    </button>
-    <input
-      #dateInput
-      class="day-input"
-      type="date"
-      [attr.aria-label]="text.date"
-      [value]="store.date()"
-      (change)="goToDate(dateInput.value)"
-    />
-    <button
-      class="segmented__item day-step"
-      type="button"
-      [attr.aria-label]="text.nextDay"
-      (click)="moveDate(1)"
-    >
-      <app-icon name="next" />
-    </button>
-  </div>
-  @if (!store.isToday()) {
-    <button class="button" type="button" (click)="goToDate(store.today())">
-      {{ text.today }}
-    </button>
-  }
-
-  <!-- Xem dạng bảng hay danh sách -->
-  <div class="segmented" role="group" [attr.aria-label]="text.viewLabel">
-    @for (option of views; track option) {
-      <button
-        class="segmented__item"
-        type="button"
-        [attr.aria-pressed]="view() === option"
-        (click)="setView(option)"
-      >
-        <app-icon [name]="option" />
-        <span class="view-name">
-          {{ text.view[option] }}
-        </span>
-      </button>
-    }
-  </div>
-
-  <!-- Tất cả về -->
-  @if (canCheckOutAll() && !isConfirmingAll()) {
-    <button class="button check-out-all" type="button" (click)="isConfirmingAll.set(true)">
-      {{ text.checkOutAll }} ({{ workingItems().length }})
-    </button>
-  }
-</div>
-
-<!-- Hỏi lại vì ghi giờ về cho nhiều người một lúc -->
-@if (canCheckOutAll() && isConfirmingAll()) {
-  <section class="card">
-    <p>
-      {{ text.checkOutAllConfirm }}
-    </p>
-    <div class="actions">
-      <button class="button" type="button" (click)="isConfirmingAll.set(false)">
-        {{ text.checkOutAllNo }}
-      </button>
-      <button class="button button--primary" type="button" (click)="checkOutAll()">
-        {{ text.checkOutAllYes }}
-      </button>
-    </div>
+@if (canSeeStaff()) {
+  <!-- Người làm tháng -->
+  <section class="part">
+    <h2>
+      {{ text.staffTitle }}
+    </h2>
+    <app-staff-days />
   </section>
 }
 
-<!-- Lượt chấm chưa gửi được -->
-@if (store.waitingCount() > 0) {
-  <p class="notice" role="status">{{ store.waitingCount() }} {{ text.pending }}</p>
-}
-
-<!-- Lượt chấm BE không nhận -->
-@if (store.rejected().length > 0) {
-  <div class="notice" role="alert">
-    <p>
-      {{ text.rejected }}
-    </p>
-    @for (message of store.rejected(); track $index) {
-      <p>
-        {{ message }}
-      </p>
-    }
-    <div class="actions">
-      <button class="button" type="button" (click)="store.rejected.set([])">
-        {{ text.dismiss }}
-      </button>
-    </div>
-  </div>
-}
-
-<!-- Lỗi khi đổi trạng thái. Đang mở ô nhập thì lỗi hiện ở đó -->
-@if (!openTime() && !finishing() && actionError(); as message) {
-  <p class="notice" role="alert">
-    {{ message }}
-  </p>
-}
-
-<!-- Không tải được danh sách -->
-@if (loadError(); as message) {
-  <p class="notice" role="alert">
-    {{ store.hasItems() ? text.offline : message }}
-  </p>
-}
-
-<!-- Danh sách người của ngày -->
-@if (store.hasItems()) {
-  @if (store.items().length > 0) {
-    <!-- Số người theo tình trạng -->
-    <app-attendance-day-stats [items]="store.items()" />
-
-    <div [class.board]="view() === 'board'">
-      @for (group of groups(); track group.state) {
-        <!-- Một cột của bảng, hoặc cả danh sách -->
-        <section
-          [class.column]="group.state"
-          [class.column--empty]="group.items.length === 0"
-          [class.table]="!group.state"
-        >
-          @if (group.state; as state) {
-            <h2 class="column__title">
-              <span class="dot" [class]="'dot--' + state"></span>
-              {{ text.state[state] }}
-              <span class="column__count">
-                {{ group.items.length }}
-              </span>
-            </h2>
-          }
-
-          <div class="table__body">
-            @if (!group.state) {
-              <!-- Tên các cột, chỉ hiện khi đủ rộng để thành bảng -->
-              <div class="table__head" aria-hidden="true">
-                <span></span>
-                <span>
-                  {{ text.columns.worker }}
-                </span>
-                <span>
-                  {{ text.columns.task }}
-                </span>
-                <span>
-                  {{ text.columns.place }}
-                </span>
-                <span>
-                  {{ text.columns.dates }}
-                </span>
-                <span>
-                  {{ text.columns.times }}
-                </span>
-                <span>
-                  {{ text.columns.state }}
-                </span>
-              </div>
-            }
-
-            <ul class="list" [class]="group.state ? 'column__list' : 'table__rows'">
-              @for (item of group.items; track item.id) {
-                <!-- Một người -->
-                <li class="card table__row person" [class]="'person--' + stateOf(item)">
-                  <app-attendance-day-row
-                    [item]="item"
-                    [showState]="!group.state"
-                    [isToday]="store.isToday()"
-                    [isPast]="isPast()"
-                    [canCreate]="canCreate()"
-                    [canUpdate]="canUpdate()"
-                    [canSeeMoney]="canSeeMoney()"
-                    [isBusy]="isBusy()"
-                    (checkedIn)="store.checkIn(item)"
-                    (checkedOut)="store.checkOut([item])"
-                    (doneChanged)="setDone(item, $event)"
-                    (timeOpened)="openTimeForm(item, $event)"
-                  />
-
-                  <!-- Hỏi phân thuốc đã dùng trước khi báo xong -->
-                  @if (finishing(); as open) {
-                    @if (open.itemId === item.id) {
-                      <app-finish-box
-                        [question]="open.question"
-                        [isBusy]="isBusy()"
-                        [error]="actionError()"
-                        (finished)="finish(item.id, $event)"
-                        (closed)="finishing.set(undefined)"
-                      />
-                    }
-                  }
-
-                  <!-- Ô nhập giờ của người này -->
-                  @if (openTime(); as open) {
-                    @if (open.itemId === item.id) {
-                      <app-attendance-time-form
-                        [date]="store.date()"
-                        [entry]="open.entry"
-                        [canDelete]="canDelete()"
-                        [isBusy]="isBusy()"
-                        [error]="actionError()"
-                        (saved)="saveTime(open, $event)"
-                        (deleted)="deleteTime(open.entry)"
-                        (closed)="openTime.set(undefined)"
-                      />
-                    }
-                  }
-                </li>
-              } @empty {
-                <!-- Cột không có ai -->
-                <li class="hint column__empty">
-                  {{ text.noOne }}
-                </li>
-              }
-            </ul>
-          </div>
-        </section>
+<!-- Thợ khoán -->
+<section class="part">
+  <header class="part__header">
+    <h2>
+      {{ text.jobsTitle }}
+      @if (jobs().length > 0) {
+        ({{ jobs().length }})
       }
-    </div>
-  } @else {
-    <!-- Trạng thái chưa có ai -->
-    <app-empty-state icon="labor" [title]="text.emptyTitle" [description]="text.emptyDescription" />
+    </h2>
+    <p class="hint">
+      {{ jobCounts() }}
+    </p>
+  </header>
+
+  <!-- Lượt chấm chưa gửi được -->
+  @if (store.waitingCount() > 0) {
+    <p class="notice" role="status">{{ store.waitingCount() }} {{ text.pending }}</p>
   }
-} @else if (store.day.isLoading()) {
-  <p>
-    {{ common.loading }}
+
+  <!-- Lượt chấm BE không nhận -->
+  @if (store.rejected().length > 0) {
+    <div class="notice" role="alert">
+      <p>
+        {{ text.rejected }}
+      </p>
+      @for (message of store.rejected(); track $index) {
+        <p>
+          {{ message }}
+        </p>
+      }
+      <div class="actions">
+        <button class="button" type="button" (click)="store.rejected.set([])">
+          {{ text.dismiss }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Lỗi khi đổi trạng thái. Đang hỏi phân thuốc thì lỗi hiện ở đó -->
+  @if (!finishing() && actionError(); as message) {
+    <p class="notice" role="alert">
+      {{ message }}
+    </p>
+  }
+
+  <!-- Không tải được danh sách -->
+  @if (loadError(); as message) {
+    <p class="notice" role="alert">
+      {{ store.hasItems() ? text.offline : message }}
+    </p>
+  }
+
+  @if (store.hasItems()) {
+    <ul class="list people">
+      @for (job of jobs(); track job.item.id) {
+        <!-- Một thợ khoán -->
+        <li class="people__item">
+          <app-attendance-job-row
+            [view]="job"
+            [amount]="amountOf(job.item.id)"
+            [canCreate]="canCreate()"
+            [canUpdate]="canUpdate()"
+            [isBusy]="isBusy()"
+            (started)="store.checkIn(job.item)"
+            (startUndone)="undoStart(job.item)"
+            (doneChanged)="setDone(job.item, $event)"
+          />
+
+          <!-- Hỏi phân thuốc đã dùng trước khi báo xong -->
+          @if (finishing(); as open) {
+            @if (open.itemId === job.item.id) {
+              <app-finish-box
+                [question]="open.question"
+                [isBusy]="isBusy()"
+                [error]="actionError()"
+                (finished)="finish(job.item.id, $event)"
+                (closed)="finishing.set(undefined)"
+              />
+            }
+          }
+        </li>
+      } @empty {
+        <!-- Chưa có ai làm khoán -->
+        <li class="people__item hint">
+          {{ text.emptyDescription }}
+        </li>
+      }
+    </ul>
+  } @else if (store.day.isLoading()) {
+    <p>
+      {{ common.loading }}
+    </p>
+  }
+
+  <!-- Vì sao không có giờ về, và chỗ sửa tên thợ -->
+  <p class="tip">
+    {{ text.jobTip }}
+    @if (canUpdate()) {
+      <a routerLink="/labor/attendance/workers">{{ text.workersTitle }}</a>
+    }
   </p>
-}
+</section>

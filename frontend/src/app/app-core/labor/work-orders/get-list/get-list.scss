@@ -1,9 +1,43 @@
-// Ô chữ cái, người, việc, ở đâu, ngày, tiền, tình trạng, nút
-.table {
-  --columns: 2.25rem minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 9rem minmax(0, 1.3fr)
-    minmax(0, 1.4fr) 21.5rem;
+app-work-orders-due-card {
+  display: block;
+}
+
+// Người làm, việc, hạn, số tiền, nút
+.wages {
+  --columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 8.5rem 10.5rem;
+
+  container: wages / inline-size;
+}
+
+.head {
+  display: none;
+}
+
+@container wages (min-width: 52rem) {
+  .head {
+    display: grid;
+    grid-template-columns: var(--columns);
+    gap: 0.875rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .head__amount {
+    text-align: right;
+  }
 }
 
 .paging {
   margin-top: 1rem;
+}
+
+.tip {
+  margin-top: 0.75rem;
+
+  a {
+    margin-right: 0.5rem;
+  }
 }

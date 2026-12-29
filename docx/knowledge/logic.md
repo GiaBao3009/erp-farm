@@ -1,7 +1,7 @@
 # Ngữ cảnh và luồng logic của app
 
 **Liên quan:** toàn bộ `backend/src/modules/`, `frontend/src/app/app-core/`
-**Cập nhật:** 2026-12-29
+**Cập nhật:** 2026-12-30
 
 > Đọc file này trước khi viết code nghiệp vụ. Đây là bản tóm tắt những gì Hy đã chốt và các phần nối với nhau ra sao. Chi tiết từng phần nằm ở file riêng ghi trong mục 6. **Cách tính tiền nằm ở [finance.md](finance.md).**
 > Đổi một luật ở đây thì phải hỏi Hy trước, rồi sửa file này cùng lúc với code.
@@ -20,7 +20,7 @@
 |---|---|---|
 | Hy (nhóm Quản trị) | Tất cả | |
 | Quản lý | Những màn hình Hy tick trong Cài đặt. Quản lý vườn chấm công cho nhân sự | Lương và Tài chính, trừ khi Hy cho |
-| Tổ trưởng | Chấm công: danh sách ngày | **Mọi số tiền** |
+| Tổ trưởng | Chấm công: chỉ phần thợ khoán, chỉ thêm được thợ khoán | **Mọi số tiền** |
 | Cổ đông (nhóm "Cổ đông góp vốn" có sẵn) | Tài chính, chỉ xem, xem hết mọi khoản | Các menu còn lại |
 
 Quyền chặn ở BE. API không trả tiền cho người không có quyền, không chỉ ẩn trên màn hình.
@@ -32,13 +32,14 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết. Góc trên có 3 nút mở pop-up: Thông báo, Lịch sử, Cài đặt |
 | Đồi canh tác | Các đồi (có sổ cây, nút mở Cẩm nang của đồi), Nhật ký canh tác |
 | Kho | Vật tư, nhập, xuất, sổ kho |
-| Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
-| Chi phí | Chi phí, Nhân công, Vật tư |
+| Chấm công | **Một trang**, không trả tiền: người làm tháng ở trên, thợ khoán ở dưới. Hy chốt 30/12/2026 |
+| Chi phí | Ba thẻ: Chi phí, Tiền công (tiền khoán và lương), Vật tư. Hy chốt 30/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan (số chính), Sổ ghi (mọi tiền vào, tiền ra theo ngày), Nợ (khoản vay, còn phải trả, tiền trả hộ). Hy chốt 29/12/2026 |
 | Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
 | AI Cẩm nang | Hai thẻ: Cẩm nang (mở trước, có ô hỏi AI), Sâu bệnh (chụp ảnh, lịch sử). Nằm cuối menu. Hy chốt gộp 29/12/2026 |
 
 - Thời tiết không có trong menu.
+- Tiền công, Lương, Nhân công chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `labor/work-orders`, `labor/salaries`, `finance/labor-costs`. Trang Lương từng tháng và Nhân công theo thợ mở bằng chữ ở cuối thẻ Tiền công; ai chỉ có quyền một trong các trang đó thì trang đó tự hiện thành thẻ (`mergedInto` trong `router.ts`).
 - Cẩm nang chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `farm/guides`. Mục menu đang mở tìm theo module (`findArea` trong `app-core/router.ts`), không theo phần đầu của đường dẫn.
 - **Nói AI** là nút riêng màu xanh, không phải một mục menu.
 - Điện thoại: dưới đáy chỉ có 4 nút Tổng quan, Đồi, Chấm công, Thêm. Các mục còn lại nằm trong trang Thêm. Hy đã cho **bỏ nút dấu cộng**, đừng thêm lại.
@@ -47,11 +48,11 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 
 ```mermaid
 flowchart LR
-  CC[Chấm công: thêm người, loại việc, đồi] --> TK[Tiền khoán: điền tiền, xong việc, trả tiền]
+  CC[Chấm công, thợ khoán: người, việc, đồi, hạn, giá] --> TK[Tiền công: ghi giá, đưa trước, trả tiền]
   CC -- hôm nay ai đang làm gì --> DOI[Đồi canh tác: thẻ từng đồi]
   NS -- hôm nay ở đồi nào, làm gì --> DOI
   CC -- người cuối xong việc, tự ghi --> NK
-  NS[Nhân sự: chấm cả ngày, nửa ngày, nghỉ] -- ngày công --> LG[Lương: đặt mức, trả lương]
+  NS[Chấm công, người làm tháng: cả ngày, nửa ngày, nghỉ, ngày vào, ngày nghỉ hẳn] -- ngày công --> LG[Tiền công, phần lương: đặt mức, trả lương]
   LG -- lương đã trả, theo ngày trả --> CP
   LG -. trả rồi thì khóa tháng .-> NS
   NK[Nhật ký canh tác] -- tự trừ kho --> KHO[Kho]
@@ -76,12 +77,30 @@ Chi phí **không chép** tiền công, lương và tiền vật tư sang bảng
 ### Tiền khoán (27/12/2026)
 
 - Mỗi việc là của một thợ, có tiền riêng. Tổ trưởng ghi người và việc trước, giám đốc điền tiền sau.
-- 29/12/2026: người có quyền Sửa ở Tiền khoán thì nhập tiền luôn khi thêm người, **mỗi người một ô riêng**, kiểu trọn gói. Chưa chốt giá thì để trống. Tổ trưởng không thấy ô này, máy chủ cũng chặn. Giao lại thì không chép tiền.
+- 29/12/2026: người có quyền Sửa ở Tiền công thì nhập tiền luôn khi thêm người, **mỗi người một ô riêng**, kiểu trọn gói. Chưa chốt giá thì để trống. Tổ trưởng không thấy ô này, máy chủ cũng chặn. Giao lại thì không chép tiền.
 - Thành tiền: trọn gói là số nhập vào; theo số lượng hoặc diện tích là khối lượng x đơn giá.
 - Trạng thái: chưa xong ⇄ đã xong → đã trả. Trả hết rồi thì khóa. Trả nhiều đợt được, xem phần Chi phí và Tài chính.
-- Thực trả = thành tiền - số trừ. Số trừ và lý do do người trả tự nhập, app không tự trừ.
+- Thực trả = thành tiền - số trừ. Số trừ và lý do do người trả tự nhập, app không tự trừ, kể cả khi trễ hạn.
+- 30/12/2026: thẻ **Tiền công** gộp tiền khoán và lương. "Cần trả" là của mọi tháng, không chọn tháng. Ai không có quyền Lương thì tổng này không gồm lương. Công thức ở mục 2 của [finance.md](finance.md).
 
-### Nhân sự và Lương (28/12/2026)
+### Thợ khoán theo hạn việc (30/12/2026)
+
+Hy: khoán là đã tính công cho cả việc, "tôi ko quan tâm là đã về hay chưa".
+
+- Mỗi việc có từ ngày, đến ngày, tiền khoán. Số ngày tính cả ngày đầu và ngày cuối.
+- Chỉ có hai lần bấm: **Vào làm**, rồi **Xong việc**. Bấm nhầm thì có "Bấm nhầm, chưa vào làm" và "Mở lại". Không còn nút Về, giờ vào, giờ về.
+
+| Tình trạng | Khi nào |
+|---|---|
+| Chưa vào làm | Chưa bấm Vào làm. Qua ngày hẹn vào làm thì ghi trễ mấy ngày |
+| Đang làm | Đã vào làm, còn hạn. Hiện "Hôm nay là ngày 2/3" |
+| Quá hạn N ngày | Qua đến ngày mà chưa bấm Xong việc, kể cả chưa vào làm. Đứng đầu danh sách |
+| Đã xong | Xong hôm nay thì còn hiện, qua hôm sau nằm ở Tiền công |
+
+- **Một nút Thêm người** cho cả hai loại người. Tổ trưởng chỉ thêm được thợ khoán và không thấy tiền.
+- Giờ vào, giờ về đã chấm trước 30/12/2026 vẫn còn trong database, app không hiện nữa.
+
+### Người làm tháng và Lương (28/12/2026)
 
 Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm không đủ ngày). Không lẫn với thợ khoán.
 
@@ -93,7 +112,9 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 |---|---|
 | Lương tháng | Đúng số Hy đặt. **Nghỉ không trừ** |
 | Lương ngày | Số ngày công x tiền một ngày |
+| Lương tháng, vào hoặc nghỉ hẳn giữa tháng (Hy chốt 30/12/2026) | Lương tháng ÷ số ngày trong tháng x số ngày từ lúc vào tới lúc nghỉ, tính cả hai đầu |
 
+- **Nghỉ hẳn** thì không xóa: ngày công, lương cũ còn nguyên, lương chưa trả vẫn nằm ở Tiền công, bấm tên để làm lại. Không chấm được ngày trước khi vào làm hoặc sau khi nghỉ hẳn.
 - Trả mỗi tháng một lần. Trả rồi thì khóa chấm công tháng đó và giữ nguyên số tiền, kể cả khi đổi mức lương. Bấm nhầm thì hủy lần trả.
 
 ### Kho (28/12/2026)
@@ -128,7 +149,7 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Giai đoạn do app chọn thì bắt đầu từ ngày 1 của tháng cây vào tuổi đó.
 - Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
 - Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
-- **Hỏi AI trong Cẩm nang (Hy chốt 30/12/2026)**, đã viết code, **chưa đưa vào app đang chạy**:
+- **Hỏi AI trong Cẩm nang (Hy chốt 30/12/2026)**:
   - Menu tên **AI Cẩm nang**, hai thẻ: Cẩm nang (mở trước), Sâu bệnh. Không có thẻ AI Tư vấn riêng, Hy cho gộp vào Cẩm nang.
   - Đầu trang Cẩm nang có một ô hỏi. **Hỏi một câu, AI trả lời cho mọi đồi đang canh tác** (số đồi lấy theo dữ liệu, gọi AI một lần cho cả vườn). Bên dưới vẫn là Cẩm nang từng đồi, dùng được khi chưa có khóa Gemini.
   - Mỗi đồi một việc nên làm nhất: vì sao, khi nào, nguồn "Theo Cẩm nang" hoặc "AI gợi ý, chưa kiểm chứng". **Nguồn do máy chủ quyết định:** việc phải có thật trong giai đoạn của đồi đó mới ghi "Theo Cẩm nang".
@@ -216,7 +237,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A[Giao việc: ai, loại việc, đồi, ngày] --> B[Vào làm, Về: thẻ đồi hiện tình trạng]
+  A[Giao việc: ai, loại việc, đồi, ngày] --> B[Vào làm: thẻ đồi hiện tình trạng]
   B --> C{Bấm Xong việc}
   C -- còn người khác chưa xong --> D[Chỉ đánh dấu người này xong]
   C -- người cuối, việc không dùng phân thuốc --> F[Ghi 1 dòng nhật ký, có tên mọi người]
@@ -230,7 +251,7 @@ flowchart TD
 - Giao việc phải chọn loại việc, cùng 7 loại với nhật ký.
 - Nhiều người chung một việc thì **một dòng nhật ký, ghi khi người cuối xong**. Chung một việc nghĩa là cùng loại, cùng tên việc, cùng đồi, cùng ngày bắt đầu.
 - Việc có phân thuốc thì người bấm Xong việc cuối cùng nhập lượng đã dùng. App không tự đoán lượng.
-- Ngày trong nhật ký là ngày người cuối xong. Bấm Về cuối ngày thì chưa ghi.
+- Ngày trong nhật ký là ngày người cuối xong.
 - Quản lý vườn, kỹ thuật: chấm Cả ngày hoặc Nửa ngày xong thì chọn thêm đồi và việc, một ngày ghi được nhiều đồi. Phần này chỉ để xem ai ở đâu: **không** đổi ngày công, lương và **không** tự ghi nhật ký.
 
 ### Tất cả các đồi (29/12/2026)
@@ -367,9 +388,9 @@ flowchart LR
 | Đồi | [doi-va-lo.md](doi-va-lo.md) | `farm/plots` | `farm/plots` |
 | Nhật ký canh tác | [nhat-ky-canh-tac.md](nhat-ky-canh-tac.md) | `farm/farm_logs` | `farm/farm-logs` |
 | Kho | [kho-vat-tu.md](kho-vat-tu.md) | `warehouse/stock` | `warehouse/stock` |
-| Danh sách ngày | [danh-sach-ngay.md](danh-sach-ngay.md) | `labor/attendance` | `labor/attendance` |
-| Tiền khoán | [viec-khoan.md](viec-khoan.md) | `labor/work_orders` | `labor/work-orders` |
-| Nhân sự, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `labor/staff`, `labor/salaries` |
+| Chấm công, thợ khoán | [danh-sach-ngay.md](danh-sach-ngay.md) | `labor/attendance` | `labor/attendance` |
+| Tiền công | [viec-khoan.md](viec-khoan.md) | `labor/work_orders` | `labor/work-orders` |
+| Người làm tháng, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `shared/staff-days`, `labor/staff`, `shared/salaries`, `labor/salaries` |
 | Chi phí, Nhân công, Vật tư | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
 | Tài chính: Tổng quan, Sổ ghi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/overview`, `capital/ledger` |
 | Tài chính: Nợ | như trên | `capital/payables` | `capital/payables` |
@@ -390,9 +411,13 @@ flowchart LR
 | Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |
 | Nút bật, tắt tin trên máy | `services/push.service.ts`, `shared/push-toggle` | `push.service.spec.ts` |
 | Số cây cần dặm, chỗ nào chưa dặm | View `tree_missing` (đổi thì tạo migration mới), `add_tree_change` trong `farm/plots/service.rs` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
-| Cách tính lương, trừ ngày nghỉ | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
+| Tình trạng thợ khoán: chưa vào làm, quá hạn, ngày 2/3 | `attendance.view.ts`, `shared/day-state.ts`; việc nào hiện: `list_assignments` trong `labor/attendance/repo.rs` | `attendance.view.spec.ts`, `labor_attendance.rs`, `labor-attendance.spec.ts` |
+| Tổng Cần trả ở Tiền công | `wages` trong `labor/work_orders/service.rs` | `labor_work_orders.rs`, `labor-work-orders.spec.ts` |
+| Nút Thêm người, nghỉ hẳn, làm lại | `shared/add-person`, `shared/staff-days`; BE: `labor/staff/service.rs` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Trang nào gộp vào thẻ nào | `mergedInto` trong `app-core/router.ts` | `app-core.spec.ts` |
+| Cách tính lương, trừ ngày nghỉ, chia theo số ngày | `salary_amount` trong `labor/salaries/service.rs` | `backend/tests/labor_staff.rs` |
 | Nửa ngày tính bao nhiêu công | Câu SQL `list` trong `labor/staff/repo.rs` | `backend/tests/labor_staff.rs` |
-| Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Thêm loại ngày công (ví dụ nghỉ phép) | `DayStatus` trong `labor/staff/model.rs`, `CHECK` của `staff_days` (migration mới), `shared/staff-days/staff.type.ts`, `VI.staff.status` | `labor_staff.rs`, `labor-staff.spec.ts` |
 | Khi nào tự ghi nhật ký, ai chung một việc | `log_finished` trong `labor/work_orders/service.rs`, `lock_group` trong `repo.rs` | `backend/tests/labor_farm_logs.rs` |
 | Việc nào phải hỏi phân thuốc | `needs_supplies` trong `farm/farm_logs/model.rs` | `backend/tests/labor_farm_logs.rs` |
 | Ô hỏi phân thuốc khi xong việc | `shared/finish-box`, `shared/supplies-used` (form nhật ký cũng dùng) | `labor-attendance.spec.ts`, `farm-logs.spec.ts` |
@@ -400,7 +425,7 @@ flowchart LR
 | Việc cho tất cả các đồi | FE: `shared/hill-pipe.ts`, `isAtHill` trong `overview/dashboard/dashboard.view.ts`. BE: các câu SQL có `plot_id IS NULL` trong `farm/farm_logs/repo.rs`, `farm/guides/repo.rs` | `medicine_groups.rs`, `labor_staff.rs`, `labor-attendance.spec.ts` |
 | Ô tiền khoán khi thêm người | `set_first_amount` trong `labor/work_orders/service.rs`, `attendance/module/worker-picker` | `labor_attendance.rs`, `labor-attendance.spec.ts` |
 | Thẻ đồi hiện hôm nay ai làm gì | `hillToday` trong `farm/plots/plots.view.ts` | `plots.view.spec.ts`, `farm-plots.spec.ts` |
-| Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `staff/module/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
+| Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `shared/staff-days/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
 | Thêm loại việc trên đồi | `FarmLogKind` (BE), `shared/farm-work.ts`, `VI.farmLogs.kinds`, `CHECK` của `farm_logs`, `work_orders`, `staff_day_works` (migration mới) | `farm_logs.rs`, `labor_farm_logs.rs` |
 | Tổng chi phí gồm những gì | `summary` trong `finance/expenses/service.rs` | `backend/tests/finance.rs` |
 | Tiền còn trong quỹ, loại nào là vào, là ra | `is_income` trong `capital/ledger/model.rs`, `summary_until` trong `service.rs`; FE: `ledger.type.ts`. Thêm loại thì thêm `CHECK` của `capital_entries` (migration mới) | `backend/tests/finance.rs`, `finance.spec.ts` |

@@ -31,7 +31,6 @@
   // Trạng thái trong ngày, luôn đi kèm chữ: xám, nắng, trời, cỏ
   --color-waiting: #7c8876;
   --color-working: #c47a00;
-  --color-left: #2b7fc4;
   --color-done: #2a8f3c;
   --color-left-soft: #dcebf8;
   --color-left-text: #1b5587;
@@ -525,6 +524,10 @@ input[type='radio'] {
   font-size: var(--text-note);
   font-style: italic;
   font-weight: 400;
+
+  a:not(.button) {
+    color: var(--color-primary);
+  }
 }
 
 .list {
@@ -664,6 +667,111 @@ input[type='radio'] {
   }
 }
 
+// Danh sách người (Chấm công, Tiền công): mỗi người một dòng, tên bên trái, nút bên phải.
+// Điện thoại thì nút xuống dòng dưới tên
+.people {
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+
+  @media (max-width: 47.99rem) {
+    padding: 0 0.875rem;
+  }
+}
+
+.people__item {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-block: 0.875rem;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.people__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.people__who {
+  display: flex;
+  flex: 1 1 15rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  strong {
+    margin-right: 0.375rem;
+  }
+
+  small {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-note);
+  }
+}
+
+button.people__who {
+  cursor: pointer;
+}
+
+.people__act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+
+  .segmented__item {
+    padding: 0 0.75rem;
+  }
+}
+
+.people__box {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border-radius: var(--radius-small);
+  background: var(--color-bg);
+}
+
+.people__gone {
+  align-items: center;
+  margin: 0.75rem 0 0;
+}
+
+// Nhóm nút chọn một trong form, có tên nhóm ở trên
+.group {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0 0 0.375rem;
+    font-weight: 600;
+  }
+
+  .chips {
+    margin: 0;
+  }
+}
+
 // Ô vuông chữ cái đầu của tên
 .avatar {
   display: grid;
@@ -738,10 +846,6 @@ input[type='radio'] {
 
 .dot--working {
   background: var(--color-working);
-}
-
-.dot--left {
-  background: var(--color-left);
 }
 
 .dot--done {

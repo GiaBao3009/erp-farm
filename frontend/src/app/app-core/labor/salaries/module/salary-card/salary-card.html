@@ -36,6 +36,12 @@
         {{ text.days }}
       }
     </p>
+    @if (partText(); as part) {
+      <!-- Vào làm hoặc nghỉ hẳn giữa tháng: lương chia theo số ngày -->
+      <p class="hint">
+        {{ part }}
+      </p>
+    }
   } @else {
     <p class="hint">
       {{ text.noRate }}
@@ -51,39 +57,10 @@
       <p>
         {{ text.cancelConfirm }}
       </p>
-    } @else {
-      <!-- Ngày trả, hỏi lại trước khi trả -->
-      <label class="field">
-        {{ text.paidOn }}
-        <input
-          #day
-          type="date"
-          [min]="firstDay()"
-          [max]="today"
-          [value]="paidOn()"
-          (change)="paidOn.set(day.value)"
-        />
-        @if (!isDateValid()) {
-          <span class="error" role="alert">
-            {{ text.dateInvalid }}
-          </span>
-        }
-      </label>
-
-      <!-- Tiền từ đâu -->
-      <app-money-source [field]="source" />
-      <p class="tip">
-        {{ text.payTip }}
-      </p>
-      <p>
-        {{ isMonthOpen() ? text.payEarlyConfirm : text.payConfirm }}
-      </p>
-    }
-    <div class="actions">
-      <button class="button" type="button" (click)="isConfirming.set(false)">
-        {{ text.no }}
-      </button>
-      @if (salary().paidOn) {
+      <div class="actions">
+        <button class="button" type="button" (click)="isConfirming.set(false)">
+          {{ text.no }}
+        </button>
         <button
           class="button button--danger"
           type="button"
@@ -92,17 +69,17 @@
         >
           {{ text.cancelYes }}
         </button>
-      } @else {
-        <button
-          class="button button--primary"
-          type="button"
-          [disabled]="isBusy()"
-          (click)="confirmPay()"
-        >
-          {{ text.payYes }}
-        </button>
-      }
-    </div>
+      </div>
+    } @else {
+      <!-- Ngày trả, tiền từ đâu, hỏi lại trước khi trả -->
+      <app-salary-pay-box
+        [month]="month()"
+        [amount]="salary().amount ?? '0'"
+        [isBusy]="isBusy()"
+        (paid)="paid.emit($event)"
+        (closed)="isConfirming.set(false)"
+      />
+    }
   } @else {
     <!-- Nút đặt mức lương, trả lương hoặc hủy -->
     <div class="actions">

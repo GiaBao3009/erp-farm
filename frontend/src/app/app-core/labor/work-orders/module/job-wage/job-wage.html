@@ -1,0 +1,88 @@
+<app-work-orders-wage-row
+  [name]="order().workerName"
+  [tag]="text.job"
+  badge="badge--neutral"
+  [work]="work()"
+  [note]="note()"
+  [term]="term()"
+  [late]="late()"
+  [amount]="amount()"
+>
+  @if (isEditable()) {
+    <!-- Một nút chính theo tình trạng: ghi giá, trả tiền hoặc đưa trước -->
+    @if (!order().amount) {
+      <a class="button button--primary" [routerLink]="processUrl()">
+        {{ text.enterAmount }}
+      </a>
+    } @else if (order().status === 'done') {
+      <button
+        class="button button--primary"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="open.set('pay')"
+      >
+        {{ text.pay }}
+      </button>
+    } @else {
+      <a class="button" [routerLink]="processUrl()">
+        {{ text.payPartShort }}
+      </a>
+    }
+    <button
+      class="button button--icon"
+      type="button"
+      [attr.aria-label]="common.moreActions + ' ' + order().workerName"
+      [attr.aria-expanded]="open() === 'menu'"
+      (click)="toggleMenu()"
+    >
+      …
+    </button>
+  }
+</app-work-orders-wage-row>
+
+@if (isEditable() && open() === 'menu') {
+  <!-- Việc ít dùng -->
+  <div class="actions">
+    @if (order().status === 'in_progress') {
+      <button
+        class="button"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="change({ status: 'done' })"
+      >
+        {{ text.finish }}
+      </button>
+    } @else {
+      <button
+        class="button"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="change({ status: 'in_progress' })"
+      >
+        {{ text.reopen }}
+      </button>
+    }
+    @if (order().amount) {
+      @if (order().status === 'done') {
+        <a class="button" [routerLink]="processUrl()">
+          {{ text.payPart }}
+        </a>
+      }
+      <a class="button" [routerLink]="processUrl()">
+        {{ text.editAmount }}
+      </a>
+    }
+  </div>
+}
+
+@if (isEditable() && open() === 'pay') {
+  <!-- Khối trả tiền -->
+  <div class="people__box">
+    <app-work-orders-pay-box
+      [order]="order()"
+      [isBusy]="isBusy()"
+      (paid)="change($event)"
+      (closed)="open.set(undefined)"
+    />
+  </div>
+}

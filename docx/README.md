@@ -19,9 +19,9 @@
 | [knowledge/frontend-khung.md](knowledge/frontend-khung.md) | Khung FE: menu, chữ, màu, khối giao diện dùng chung, 3 cỡ màn hình, PWA, proxy | Thêm màn hình, sửa giao diện chung |
 | [knowledge/backend-khung.md](knowledge/backend-khung.md) | Khung BE: cấu hình, DB dev, lỗi, API kiểm tra | Thêm module BE, chạy BE, deploy |
 | [knowledge/dang-nhap-phan-quyen.md](knowledge/dang-nhap-phan-quyen.md) | Đăng nhập, phiên, nhóm quyền, `x-screen-code` | Thêm màn hình/API, sửa quyền |
-| [knowledge/danh-sach-ngay.md](knowledge/danh-sach-ngay.md) | Danh sách người làm mỗi ngày, giờ vào và về, lưu tạm khi mất sóng | Sửa Chấm công, làm lưu tạm cho màn hình khác |
-| [knowledge/viec-khoan.md](knowledge/viec-khoan.md) | Tiền khoán từng người: công thức, trễ hạn, trừ tiền, trạng thái | Sửa Tiền khoán, làm Chi phí |
-| [knowledge/nhan-su-luong.md](knowledge/nhan-su-luong.md) | Nhân sự làm thường xuyên: chấm công theo ngày, mức lương, trả lương, khóa tháng | Sửa thẻ Nhân sự, Lương |
+| [knowledge/danh-sach-ngay.md](knowledge/danh-sach-ngay.md) | Chấm công, phần thợ khoán: vào làm, xong việc, quá hạn, lưu tạm khi mất sóng | Sửa Chấm công, làm lưu tạm cho màn hình khác |
+| [knowledge/viec-khoan.md](knowledge/viec-khoan.md) | Thẻ Tiền công: công thức tiền khoán, trễ hạn, trừ tiền, trạng thái | Sửa Tiền công, làm Chi phí |
+| [knowledge/nhan-su-luong.md](knowledge/nhan-su-luong.md) | Người làm tháng: chấm công theo ngày, mức lương, trả lương, khóa tháng, nghỉ hẳn | Sửa Người làm tháng, Lương |
 | [knowledge/tong-quan-thoi-tiet.md](knowledge/tong-quan-thoi-tiet.md) | Màn hình Tổng quan, bản đồ vườn, thời tiết, cách đếm từng con số | Sửa Tổng quan, Thời tiết, bản đồ |
 | [knowledge/nhat-ky-canh-tac.md](knowledge/nhat-ky-canh-tac.md) | Nhật ký canh tác: tự trừ kho, ngày cách ly thuốc | Sửa nhật ký, làm lịch việc |
 | [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |

@@ -3,16 +3,17 @@ import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { FinishQuestion, SuppliesUsed } from '~/shared/farm-work';
+import { asScreen } from '~/shared/screen-code';
 
 import {
   AssignmentDetail,
-  AttendanceEntry,
   AttendanceOptions,
   CreateInput,
   DayItem,
+  OpenAmount,
   QueuedTick,
+  SavedStart,
   TaskInput,
-  TimeInput,
   Worker,
 } from './attendance.type';
 
@@ -31,8 +32,18 @@ export class AttendanceService {
   private readonly http = inject(HttpClient);
 
   // Các hàm get... gọi trong lúc khởi tạo component
-  getDay(date: () => string) {
-    return httpResource<DayItem[]>(() => ({ url: URL, params: { date: date() } }));
+  // Mọi việc chưa xong và việc xong hôm nay
+  getDay() {
+    return httpResource<DayItem[]>(() => URL);
+  }
+
+  // Tiền khoán hiện cạnh từng người. API của Chấm công không trả tiền nên phải hỏi mục Tiền công
+  getOpenAmounts(isAllowed: () => boolean) {
+    return httpResource<OpenAmount[]>(() =>
+      isAllowed()
+        ? { url: '/api/labor/work-orders/open-amounts', headers: asScreen('labor.work-orders') }
+        : undefined,
+    );
   }
 
   getAssignment(id: () => string | undefined) {
@@ -70,34 +81,17 @@ export class AttendanceService {
     await firstValueFrom(this.http.put(`${URL}/${id}/done`, { isDone, suppliesUsed }));
   }
 
-  // Gửi một lượt chấm đang chờ, trả về các lượt BE đã lưu
-  async sendTick(tick: QueuedTick): Promise<AttendanceEntry[]> {
-    const options = { timeout: TICK_TIMEOUT };
-    if (tick.type === 'checkOut') {
-      const { ids, checkOutAt } = tick;
-      return firstValueFrom(
-        this.http.put<AttendanceEntry[]>(`${URL}/entries/check-out`, { ids, checkOutAt }, options),
-      );
-    }
-    const { id, workOrderId, checkInAt } = tick;
-    const entry = await firstValueFrom(
-      this.http.post<AttendanceEntry>(`${URL}/entries`, { id, workOrderId, checkInAt }, options),
+  // Gửi một lượt Vào làm đang chờ
+  async sendTick({ id, workOrderId, checkInAt }: QueuedTick): Promise<SavedStart> {
+    const body = { id, workOrderId, checkInAt };
+    return firstValueFrom(
+      this.http.post<SavedStart>(`${URL}/entries`, body, { timeout: TICK_TIMEOUT }),
     );
-    return [entry];
   }
 
-  // Ghi bù giờ cho người quên điểm danh
-  async addEntry(id: string, workOrderId: string, time: TimeInput): Promise<void> {
-    const body = { id, workOrderId, ...time, isManual: true };
-    await firstValueFrom(this.http.post(`${URL}/entries`, body));
-  }
-
-  async updateEntry(id: string, time: TimeInput): Promise<void> {
-    await firstValueFrom(this.http.put(`${URL}/entries/${id}`, time));
-  }
-
-  async deleteEntry(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete(`${URL}/entries/${id}`));
+  // Bấm nhầm Vào làm: về lại chưa vào làm
+  async undoStart(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`${URL}/${id}/start`));
   }
 
   async updateWorker(worker: Worker): Promise<void> {

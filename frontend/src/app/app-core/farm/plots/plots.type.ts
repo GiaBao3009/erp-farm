@@ -77,7 +77,8 @@ export interface WorkerToday {
   plotId: string | null;
   status: 'in_progress' | 'done' | 'paid';
   isLate: boolean;
-  entries: { checkOutAt: string | null }[];
+  // Ngày bấm Vào làm, null là chưa vào làm
+  startedOn: string | null;
 }
 
 // Quản lý vườn, kỹ thuật đã ghi hôm nay ở đồi này

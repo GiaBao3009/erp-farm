@@ -7,8 +7,17 @@ import { VI } from '~/shared/i18n/vi';
 
 import { GetList } from './get-list';
 
-describe('GetList (Tiền khoán)', () => {
-  it('chưa có việc thì hiện trạng thái rỗng, bấm lọc thì tải lại việc chưa có tiền', async () => {
+const URL = '/api/labor/work-orders';
+const WAGES = {
+  dueTotal: '0',
+  jobs: { dueAmount: '0', dueCount: 0, lateCount: 0, unpricedCount: 2, doingCount: 1 },
+  salaryDueAmount: null,
+  salaries: null,
+  paidThisMonth: '0',
+};
+
+describe('GetList (Tiền công)', () => {
+  it('mở ra là việc cần trả, bấm lọc thì tải việc chưa có giá, không có quyền lương thì không nhắc lương', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -16,16 +25,18 @@ describe('GetList (Tiền khoán)', () => {
     const element = fixture.nativeElement as HTMLElement;
     const http = TestBed.inject(HttpTestingController);
     TestBed.tick();
-    http.expectOne('/api/labor/work-orders?page=1').flush({ items: [], hasMore: false });
+    http.expectOne(`${URL}?page=1&status=done&priced=true`).flush({ items: [], hasMore: false });
+    http.expectOne(`${URL}/wages`).flush(WAGES);
     await fixture.whenStable();
-    expect(element.textContent).toContain(VI.workOrders.emptyTitle);
+    expect(element.textContent).toContain(VI.workOrders.empty);
+    expect(element.textContent).not.toContain(VI.workOrders.salariesPart);
 
     const filter = [...element.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes(VI.workOrders.unpriced),
+      button.textContent?.includes(`${VI.workOrders.filters.unpriced} (2)`),
     );
     filter?.click();
     TestBed.tick();
-    http.expectOne('/api/labor/work-orders?page=1&unpriced=true');
+    http.expectOne(`${URL}?page=1&unpriced=true`);
     expect(filter?.getAttribute('aria-pressed')).toBe('true');
   });
 });

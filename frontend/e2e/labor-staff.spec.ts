@@ -8,6 +8,8 @@ const PERSON = {
   name: 'Người A',
   position: 'Kỹ thuật',
   isActive: true,
+  startedOn: null as string | null,
+  endedOn: null as string | null,
   workedDays: '1.5',
   offDays: 1,
   isLocked: false,
@@ -26,6 +28,7 @@ const DAILY = {
   payRate: '300000.00',
   amount: '450000',
   paidOn: null as string | null,
+  part: null,
 };
 
 test.beforeEach(({ page }) => page.clock.setFixedTime('2026-12-28T03:00:00Z'));
@@ -35,27 +38,34 @@ async function expectAccessible(page: Page): Promise<void> {
   expect(await horizontalOverflow(page)).toBe(0);
 }
 
-test('Nhân sự: chấm hôm nay, chấm bù ngày khác, bấm lại là bỏ chấm', async ({ page }) => {
+test('Người làm tháng: chấm hôm nay ngay trên dòng, chấm bù trong lịch', async ({ page }) => {
   await mockSession(page);
-  await page.route('**/api/labor/staff?*', (route) => route.fulfill({ json: [PERSON] }));
+  await page.route('**/api/labor/staff?*', (route) =>
+    route.fulfill({ json: [{ ...PERSON, startedOn: '2026-12-02' }] }),
+  );
   const sent: object[] = [];
   await page.route('**/api/labor/staff/staff-1/days', (route) => {
+    expect(route.request().headers()['x-screen-code']).toBe('labor.staff');
     sent.push(route.request().postDataJSON() as object);
     return route.fulfill({ status: 204 });
   });
-  await page.goto('/labor/staff/get-list');
+  // Trang Chấm công có cả người làm tháng lẫn thợ khoán
+  await page.goto('/labor/attendance/get-list');
 
-  const card = page.locator('app-staff-staff-card');
-  await expect(card).toContainText('1,5');
-  await expect(card.getByRole('button', { name: 'Ngày 2: Nửa ngày', exact: true })).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Ngày 29: Chưa chấm' })).toBeDisabled();
-  await expectAccessible(page);
-
-  // Mở ra là chọn sẵn hôm nay
-  await card.getByRole('button', { name: 'Cả ngày', exact: true }).click();
+  const list = page.locator('app-staff-days');
+  await expect(list).toContainText('Kỹ thuật, vào làm từ 02/12, 1,5 ngày công');
+  await list.getByRole('button', { name: 'Cả ngày', exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
-  await card.getByRole('button', { name: 'Ngày 3: Nghỉ' }).click();
-  await card.getByRole('button', { name: 'Nghỉ', exact: true }).click();
+
+  // Mở lịch: ngày trước khi vào làm và ngày chưa tới thì không chấm được
+  await list.getByRole('button', { name: /^Người A/ }).click();
+  const calendar = page.locator('app-staff-days-calendar');
+  await expect(calendar.getByRole('button', { name: 'Ngày 2: Nửa ngày' })).toBeVisible();
+  await expect(calendar.getByRole('button', { name: 'Ngày 1: Cả ngày' })).toBeDisabled();
+  await expect(calendar.getByRole('button', { name: 'Ngày 29: Chưa chấm' })).toBeDisabled();
+  await expectAccessible(page);
+  await calendar.getByRole('button', { name: 'Ngày 3: Nghỉ' }).click();
+  await calendar.getByRole('button', { name: 'Nghỉ', exact: true }).click();
   await expect.poll(() => sent.length).toBe(2);
   expect(sent).toEqual([
     { date: '2026-12-28', status: 'full' },
@@ -63,11 +73,69 @@ test('Nhân sự: chấm hôm nay, chấm bù ngày khác, bấm lại là bỏ 
   ]);
 
   const previous = page.waitForRequest(/labor\/staff\?month=2026-11-01/);
-  await page.getByRole('button', { name: 'Kỳ trước' }).click();
+  await calendar.getByRole('button', { name: 'Kỳ trước' }).click();
   await previous;
 });
 
-test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) => {
+test('Người làm tháng: nghỉ hẳn phải hỏi lại, bấm tên để cho làm lại', async ({ page }) => {
+  await mockSession(page);
+  let person = PERSON;
+  await page.route('**/api/labor/staff?*', (route) => route.fulfill({ json: [person] }));
+  const sent: object[] = [];
+  await page.route('**/api/labor/staff/staff-1/left', (route) => {
+    const body = route.request().postDataJSON() as { isLeft: boolean };
+    sent.push(body);
+    person = { ...PERSON, isActive: !body.isLeft };
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/labor/attendance/get-list');
+
+  await page.getByRole('button', { name: 'Việc khác của Người A' }).click();
+  await expect(page.getByRole('link', { name: 'Mức lương' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nghỉ hẳn' }).click();
+  await expect(page.getByText('Lương chưa trả vẫn nằm ở Tiền công')).toBeVisible();
+  expect(sent).toEqual([]);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Đúng, nghỉ hẳn' }).click();
+
+  await page.getByRole('button', { name: 'Người A, làm lại' }).click();
+  await expect(page.getByRole('button', { name: 'Cả ngày', exact: true })).toBeVisible();
+  expect(sent).toEqual([{ isLeft: true }, { isLeft: false }]);
+});
+
+test('một nút Thêm người: chọn Người làm tháng, ghi ngày vào làm và mức lương', async ({
+  page,
+}) => {
+  await mockSession(page);
+  const options = { workers: [], plots: [], tasks: [], supplies: [], lastSprays: [] };
+  await page.route('**/api/labor/attendance/options', (route) => route.fulfill({ json: options }));
+  let sent: object | undefined;
+  await page.route('**/api/labor/staff', (route) => {
+    sent = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+  await page.goto('/labor/attendance/get-list');
+  await page.getByRole('link', { name: 'Thêm người' }).click();
+  await page.getByRole('link', { name: 'Người làm tháng' }).click();
+  await expect(page).toHaveURL('/labor/staff/process');
+
+  await page.getByLabel('Tên', { exact: true }).fill('Người B');
+  await page.getByLabel('Công việc').fill('Kỹ thuật');
+  await expect(page.getByLabel('Vào làm từ ngày')).toHaveValue('2026-12-28');
+  await page.getByLabel('Vào làm từ ngày').fill('2026-12-16');
+  await page.getByLabel('Tiền một tháng').fill('9.000.000');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/labor/attendance/get-list');
+  expect(sent).toEqual({
+    name: 'Người B',
+    position: 'Kỹ thuật',
+    startedOn: '2026-12-16',
+    rate: { payMethod: 'monthly', payRate: '9000000' },
+  });
+});
+
+test('Người làm tháng: ghi trong ngày ở đồi nào, làm gì', async ({ page }) => {
   await mockSession(page);
   const today = { date: '2026-12-28', status: 'full', works: [] as object[] };
   await page.route('**/api/labor/staff?*', (route) =>
@@ -89,6 +157,7 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
     return route.fulfill({ status: 204 });
   });
   await page.goto('/labor/staff/get-list');
+  await page.getByRole('button', { name: /^Người A/ }).click();
 
   const works = page.getByRole('region', { name: 'Ở đồi nào, làm gì Người A' });
   await works.getByRole('combobox', { name: /^Đồi/ }).selectOption('plot-1');
@@ -120,12 +189,13 @@ test('Nhân sự: ghi trong ngày ở đồi nào, làm gì', async ({ page }) =
   await expect(works).toHaveCount(0);
 });
 
-test('Nhân sự: tháng đã trả lương thì khóa', async ({ page }) => {
+test('Người làm tháng: tháng đã trả lương thì khóa', async ({ page }) => {
   await mockSession(page);
   await page.route('**/api/labor/staff?*', (route) =>
     route.fulfill({ json: [{ ...PERSON, isLocked: true }] }),
   );
   await page.goto('/labor/staff/get-list');
+  await page.getByRole('button', { name: /^Người A/ }).click();
 
   await expect(page.getByText('Tháng này đã trả lương')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cả ngày', exact: true })).toHaveCount(0);
@@ -208,8 +278,11 @@ test('quản lý vườn chấm công được nhưng không thấy lương', as
   await mockSession(page, { ...ADMIN, permissions });
   await page.goto('/labor/staff/get-list');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Nhân sự' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Người làm tháng' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Lương', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Thêm người' }).click();
+  await expect(page.getByLabel('Tên', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Tiền một tháng')).toHaveCount(0);
   await page.goto('/labor/salaries/get-list');
   await expect(page).not.toHaveURL(/salaries/);
 });

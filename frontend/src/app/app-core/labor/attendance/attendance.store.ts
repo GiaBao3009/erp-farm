@@ -1,14 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  linkedSignal,
-  Service,
-  signal,
-  untracked,
-} from '@angular/core';
+import { computed, DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
@@ -16,7 +7,7 @@ import { createRequestId } from '~/shared/request-id';
 import { vnDate, vnToday } from '~/shared/vn-time';
 
 import { AttendanceService } from './attendance.service';
-import { AttendanceEntry, DayItem, QueuedTick } from './attendance.type';
+import { DayItem, QueuedTick, SavedStart } from './attendance.type';
 
 const RETRY_EVERY = 20_000;
 
@@ -25,7 +16,7 @@ interface SavedDay {
   items: DayItem[];
 }
 
-// Danh sách của một ngày và hàng chờ các lượt chấm. Ngoài vườn hay mất sóng nên mỗi lượt chấm
+// Thợ khoán đang có việc và hàng chờ các lượt Vào làm. Ngoài vườn hay mất sóng nên mỗi lượt bấm
 // được lưu vào máy trước, kèm giờ lúc bấm, rồi mới gửi. Gửi không được thì giữ lại và tự gửi lại.
 // Khai báo ở `providers` của màn hình, nên chỉ chạy khi màn hình đang mở.
 @Service({ autoProvided: false })
@@ -37,21 +28,21 @@ export class AttendanceStore {
   private readonly savedDayKey = `attendance-day:${this.userId}`;
 
   readonly today = signal(vnToday());
-  // Để app mở qua đêm thì sáng ra tự nhảy sang ngày mới
-  readonly date = linkedSignal(() => this.today());
-  readonly isToday = computed(() => this.date() === this.today());
-  readonly day = this.attendanceService.getDay(this.date);
+  readonly day = this.attendanceService.getDay();
 
-  private readonly queue = signal<QueuedTick[]>(readJson<QueuedTick[]>(this.queueKey) ?? []);
+  // Bản app cũ còn để lại lượt Về trong máy thì bỏ qua, khoán không còn giờ về
+  private readonly queue = signal<QueuedTick[]>(
+    (readJson<QueuedTick[]>(this.queueKey) ?? []).filter(({ type }) => type === 'checkIn'),
+  );
   readonly waitingCount = computed(() => this.queue().length);
   // Lượt chấm BE từ chối, phải cho tổ trưởng biết để nhập lại
   readonly rejected = signal<string[]>([]);
 
   // Chưa tải được thì dùng danh sách lưu lần trước
   private readonly savedItems = computed(() =>
-    this.day.hasValue() ? this.day.value() : this.readSavedDay(this.date(), this.today()),
+    this.day.hasValue() ? this.day.value() : this.readSavedDay(this.today()),
   );
-  readonly items = computed(() => applyQueue(this.savedItems() ?? [], this.queue(), this.date()));
+  readonly items = computed(() => applyQueue(this.savedItems() ?? [], this.queue()));
   readonly hasItems = computed(() => this.savedItems() !== undefined);
 
   private isSending = false;
@@ -61,14 +52,17 @@ export class AttendanceStore {
     // Tải xong (hoặc lỗi) thì lưu lại danh sách hôm nay và gửi các lượt đang chờ
     effect(() => {
       if (this.day.isLoading()) return;
-      if (this.day.hasValue() && this.isToday()) {
-        writeJson(this.savedDayKey, { date: this.date(), items: this.day.value() });
+      if (this.day.hasValue()) {
+        writeJson(this.savedDayKey, { date: untracked(this.today), items: this.day.value() });
       }
       untracked(() => void this.sendQueue());
     });
 
     const retry = () => {
-      this.today.set(vnToday());
+      const today = vnToday();
+      // Để app mở qua đêm thì sáng ra tải lại, việc xong hôm qua tự ẩn
+      if (today !== this.today()) this.day.reload();
+      this.today.set(today);
       void this.sendQueue();
     };
     // Mở lại app từ nền: tải lại để thấy việc người khác vừa nhập
@@ -98,12 +92,6 @@ export class AttendanceStore {
     });
   }
 
-  checkOut(items: readonly DayItem[]): void {
-    const ids = items.flatMap((item) => openEntry(item)?.id ?? []);
-    if (ids.length === 0) return;
-    this.addToQueue({ type: 'checkOut', ids, checkOutAt: new Date().toISOString() });
-  }
-
   private addToQueue(tick: QueuedTick): void {
     this.setQueue([...this.queue(), tick]);
     void this.sendQueue();
@@ -123,19 +111,19 @@ export class AttendanceStore {
       for (let tick = this.queue()[0]; tick; tick = this.queue()[0]) {
         try {
           // Bước 1: Gửi, ghi kết quả vào danh sách đang hiện
-          const entries = await this.attendanceService.sendTick(tick);
+          const saved = await this.attendanceService.sendTick(tick);
           // Đã rời màn hình thì để nguyên hàng chờ, lần mở sau gửi lại không bị trùng
           if (this.isDestroyed) return;
           if (this.day.hasValue()) {
-            this.day.update((items) => mergeEntries(items ?? [], entries, this.date()));
+            this.day.update((items) => mergeStart(items ?? [], saved));
           } else {
             needsReload = true;
           }
         } catch (error) {
           // Bước 2: Mất mạng, máy chủ lỗi, hết phiên thì giữ lại. BE từ chối thì báo và bỏ ra
           if (this.isDestroyed || !isRejected(error)) return;
-          const name = tick.type === 'checkIn' ? `${tick.workerName}: ` : '';
-          this.rejected.update((list) => [...list, name + apiErrorMessage(error)]);
+          const message = `${tick.workerName}: ${apiErrorMessage(error)}`;
+          this.rejected.update((list) => [...list, message]);
           needsReload = true;
         }
         // Bước 3: Lấy lượt này ra khỏi hàng chờ
@@ -147,68 +135,29 @@ export class AttendanceStore {
     }
   }
 
-  private readSavedDay(date: string, today: string): DayItem[] | undefined {
+  private readSavedDay(today: string): DayItem[] | undefined {
     const saved = readJson<SavedDay>(this.savedDayKey);
-    if (saved?.date === date) return saved.items;
-    if (!saved || date !== today) return undefined;
-    // Danh sách lưu từ hôm trước: việc chưa xong vẫn làm tiếp hôm nay
+    if (!saved || saved.date === today) return saved?.items;
+    // Danh sách lưu từ hôm trước: việc chưa xong vẫn còn, tính lại đã quá hạn chưa
     return saved.items
       .filter((item) => item.status === 'in_progress')
-      .map((item) => ({ ...item, isLate: item.endDate < date, entries: [] }));
+      .map((item) => ({ ...item, isLate: item.endDate < today }));
   }
 }
 
-export function openEntry(item: DayItem): AttendanceEntry | undefined {
-  return item.entries.find((entry) => entry.checkOutAt === null);
-}
-
 // Hiện ngay lượt vừa bấm, không chờ BE trả lời
-export function applyQueue(
-  items: readonly DayItem[],
-  queue: readonly QueuedTick[],
-  date: string,
-): DayItem[] {
+export function applyQueue(items: readonly DayItem[], queue: readonly QueuedTick[]): DayItem[] {
   return items.map((item) => {
-    const entries = [...item.entries];
-    for (const tick of queue) {
-      if (tick.type === 'checkIn') {
-        const isNew = !entries.some((entry) => entry.id === tick.id);
-        if (tick.workOrderId === item.id && vnDate(tick.checkInAt) === date && isNew) {
-          entries.push({
-            id: tick.id,
-            workOrderId: item.id,
-            workDate: date,
-            checkInAt: tick.checkInAt,
-            checkOutAt: null,
-            isTimeEdited: false,
-            isWaiting: true,
-          });
-        }
-        continue;
-      }
-      entries.forEach((entry, index) => {
-        if (entry.checkOutAt === null && tick.ids.includes(entry.id)) {
-          entries[index] = { ...entry, checkOutAt: tick.checkOutAt, isWaiting: true };
-        }
-      });
-    }
-    return { ...item, entries };
+    const tick = queue.find(({ workOrderId }) => workOrderId === item.id);
+    if (!tick) return item;
+    return { ...item, startedOn: item.startedOn ?? vnDate(tick.checkInAt), isWaiting: true };
   });
 }
 
-// Thay lượt chờ gửi bằng lượt BE đã lưu. Bỏ qua lượt của ngày khác ngày đang xem
-function mergeEntries(
-  items: readonly DayItem[],
-  saved: readonly AttendanceEntry[],
-  date: string,
-): DayItem[] {
-  return items.map((item) => {
-    const own = saved.filter((entry) => entry.workOrderId === item.id && entry.workDate === date);
-    const kept = item.entries.filter((entry) => !own.some(({ id }) => id === entry.id));
-    const entries = [...kept, ...own];
-    entries.sort((a, b) => a.checkInAt.localeCompare(b.checkInAt));
-    return { ...item, entries };
-  });
+function mergeStart(items: readonly DayItem[], saved: SavedStart): DayItem[] {
+  return items.map((item) =>
+    item.id === saved.workOrderId ? { ...item, startedOn: item.startedOn ?? saved.workDate } : item,
+  );
 }
 
 function isRejected(error: unknown): boolean {

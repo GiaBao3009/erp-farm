@@ -3,34 +3,22 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
-import { DAY_STATES, dayState } from '~/shared/day-state';
-import { EmptyState } from '~/shared/empty-state/empty-state';
 import { FinishQuestion, SuppliesUsed } from '~/shared/farm-work';
 import { FinishBox } from '~/shared/finish-box/finish-box';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
-import { createRequestId } from '~/shared/request-id';
-import { addDays, longDate } from '~/shared/vn-time';
+import { StaffDays } from '~/shared/staff-days/staff-days';
+import { longDate } from '~/shared/vn-time';
 
 import { AttendanceService } from '../attendance.service';
-import { AttendanceStore, openEntry } from '../attendance.store';
-import { AttendanceEntry, DayItem, TimeInput } from '../attendance.type';
-import { DayRow } from '../module/day-row/day-row';
-import { DayStats } from '../module/day-stats/day-stats';
-import { TimeForm } from '../module/time-form/time-form';
+import { AttendanceStore } from '../attendance.store';
+import { DayItem } from '../attendance.type';
+import { countText, jobViews } from '../attendance.view';
+import { JobRow } from '../module/job-row/job-row';
 
-type View = 'board' | 'list';
-const VIEW_KEY = 'attendance-view';
-
-// Ô nhập giờ đang mở. entry trống là ghi bù, dùng newId để gửi lại không bị trùng
-interface OpenTime {
-  itemId: string;
-  newId: string;
-  entry: AttendanceEntry | undefined;
-}
-
+// Trang Chấm công: người làm tháng ở trên, thợ khoán ở dưới. Trả tiền thì ở Chi phí, thẻ Tiền công
 @Component({
-  imports: [DayRow, DayStats, EmptyState, FinishBox, Icon, RouterLink, TimeForm],
+  imports: [FinishBox, Icon, JobRow, RouterLink, StaffDays],
   providers: [AttendanceStore],
   selector: 'app-attendance-get-list',
   styleUrl: './get-list.scss',
@@ -42,98 +30,50 @@ export class GetList {
   protected readonly store = inject(AttendanceStore);
 
   protected readonly text = VI.attendance;
-  protected readonly stateOf = dayState;
   protected readonly common = VI.common;
   protected readonly canCreate = computed(() => this.auth.can('labor.attendance', 'create'));
   protected readonly canUpdate = computed(() => this.auth.can('labor.attendance', 'update'));
-  protected readonly canDelete = computed(() => this.auth.can('labor.attendance', 'delete'));
   protected readonly canSeeMoney = computed(() => this.auth.can('labor.work-orders', 'view'));
-
-  protected readonly isPast = computed(() => this.store.date() < this.store.today());
-  protected readonly dateText = computed(() => longDate(this.store.date()));
-
-  protected readonly views: readonly View[] = ['board', 'list'];
-  protected readonly view = signal<View>(savedView());
-  // Người trễ hạn lên đầu
-  private readonly sortedItems = computed(() =>
-    [...this.store.items()].sort((a, b) => Number(b.isLate) - Number(a.isLate)),
-  );
-  // Bảng: mỗi tình trạng một cột. Danh sách: một nhóm, bấm vào làm không làm dòng đổi chỗ
-  protected readonly groups = computed(() => {
-    const items = this.sortedItems();
-    if (this.view() === 'list') return [{ state: undefined, items }];
-    return DAY_STATES.map((state) => ({
-      state,
-      items: items.filter((item) => dayState(item) === state),
-    }));
+  protected readonly canSeeStaff = computed(() => this.auth.can('labor.staff', 'view'));
+  // Một nút Thêm người, vào trong rồi chọn thợ khoán hay người làm tháng
+  protected readonly addLink = computed(() => {
+    if (this.canCreate()) return '/labor/attendance/process';
+    return this.auth.can('labor.staff', 'create') ? '/labor/staff/process' : undefined;
   });
-  protected readonly workingItems = computed(() =>
-    this.store.items().filter((item) => openEntry(item) !== undefined),
-  );
+
+  protected readonly dateText = computed(() => longDate(this.store.today()));
+  protected readonly jobs = computed(() => jobViews(this.store.items(), this.store.today()));
+  protected readonly jobCounts = computed(() => countText(this.jobs()));
   protected readonly loadError = computed(() => {
     const error = this.store.day.error();
     return error ? apiErrorMessage(error) : undefined;
   });
 
-  protected readonly canCheckOutAll = computed(
-    () => this.store.isToday() && this.canUpdate() && this.workingItems().length > 1,
+  private readonly openAmounts = this.attendanceService.getOpenAmounts(this.canSeeMoney);
+  private readonly amounts = computed(
+    () =>
+      new Map(
+        (this.openAmounts.hasValue() ? this.openAmounts.value() : []).map(({ id, amount }) => [
+          id,
+          amount,
+        ]),
+      ),
   );
-  protected readonly isConfirmingAll = signal(false);
+
   protected readonly isBusy = signal(false);
   protected readonly actionError = signal<string | undefined>(undefined);
-  protected readonly openTime = signal<OpenTime | undefined>(undefined);
   // Người đang hỏi phân thuốc đã dùng trước khi báo xong
   protected readonly finishing = signal<{ itemId: string; question: FinishQuestion } | undefined>(
     undefined,
   );
 
-  protected setView(view: View): void {
-    this.view.set(view);
-    localStorage.setItem(VIEW_KEY, view);
-  }
-
-  protected moveDate(days: number): void {
-    this.goToDate(addDays(this.store.date(), days));
-  }
-
-  protected goToDate(date: string): void {
-    if (!date) return;
-    this.closeForms();
-    this.isConfirmingAll.set(false);
-    this.store.date.set(date);
-  }
-
-  protected checkOutAll(): void {
-    this.isConfirmingAll.set(false);
-    this.store.checkOut(this.workingItems());
-  }
-
-  protected openTimeForm(item: DayItem, entry: AttendanceEntry | undefined): void {
-    this.actionError.set(undefined);
-    this.finishing.set(undefined);
-    this.openTime.set({ itemId: item.id, newId: createRequestId(), entry });
-  }
-
-  protected saveTime(open: OpenTime, time: TimeInput): Promise<void> {
-    return this.run(async () => {
-      await (open.entry
-        ? this.attendanceService.updateEntry(open.entry.id, time)
-        : this.attendanceService.addEntry(open.newId, open.itemId, time));
-      this.closeForms();
-      this.store.day.reload();
-    });
-  }
-
-  protected deleteTime(entry: AttendanceEntry | undefined): Promise<void> {
-    return this.run(async () => {
-      if (entry) await this.attendanceService.deleteEntry(entry.id);
-      this.closeForms();
-      this.store.day.reload();
-    });
+  // undefined là không được xem tiền hoặc chưa tải được
+  protected amountOf(id: string): string | null | undefined {
+    return this.amounts().get(id);
   }
 
   protected setDone(item: DayItem, isDone: boolean): Promise<void> {
-    this.closeForms();
+    this.finishing.set(undefined);
     return this.run(async () => {
       // Người cuối của việc có phân thuốc thì phải nhập lượng đã dùng trước
       const question = isDone ? await this.attendanceService.askFinish(item.id) : undefined;
@@ -146,17 +86,19 @@ export class GetList {
     });
   }
 
-  protected finish(id: string, used: SuppliesUsed): Promise<void> {
+  protected undoStart(item: DayItem): Promise<void> {
     return this.run(async () => {
-      await this.attendanceService.setDone(id, true, used);
-      this.closeForms();
+      await this.attendanceService.undoStart(item.id);
       this.store.day.reload();
     });
   }
 
-  private closeForms(): void {
-    this.openTime.set(undefined);
-    this.finishing.set(undefined);
+  protected finish(id: string, used: SuppliesUsed): Promise<void> {
+    return this.run(async () => {
+      await this.attendanceService.setDone(id, true, used);
+      this.finishing.set(undefined);
+      this.store.day.reload();
+    });
   }
 
   private async run(action: () => Promise<void>): Promise<void> {
@@ -174,11 +116,4 @@ export class GetList {
       this.isBusy.set(false);
     }
   }
-}
-
-// Lần đầu mở: màn hình rộng thì xem bảng, điện thoại thì xem danh sách
-function savedView(): View {
-  const saved = localStorage.getItem(VIEW_KEY);
-  if (saved === 'board' || saved === 'list') return saved;
-  return window.matchMedia('(min-width: 48rem)').matches ? 'board' : 'list';
 }

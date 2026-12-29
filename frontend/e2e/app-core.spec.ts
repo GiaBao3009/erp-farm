@@ -7,7 +7,7 @@ const SCREENS = [
   { path: '/overview/dashboard/main', link: 'Tổng quan', heading: 'Tổng quan' },
   { path: '/farm/plots/get-list', link: 'Đồi canh tác', heading: 'Đồi canh tác' },
   { path: '/warehouse/stock/get-list', link: 'Kho', heading: 'Kho' },
-  { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Danh sách ngày' },
+  { path: '/labor/attendance/get-list', link: 'Chấm công', heading: 'Chấm công' },
   { path: '/finance/expenses/get-list', link: 'Chi phí', heading: 'Chi phí' },
   { path: '/incidents/reports/get-list', link: 'Sự cố', heading: 'Sự cố' },
   { path: '/farm/guides/get-list', link: 'AI Cẩm nang', heading: 'Cẩm nang' },

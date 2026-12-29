@@ -1,29 +1,33 @@
-# Chấm công: tiền khoán
+# Chi phí: thẻ Tiền công
 
 **Liên quan:** `frontend/src/app/app-core/labor/work-orders/`, `backend/src/modules/labor/work_orders/`, `backend/migrations/20261227130100_create_work_orders.sql`, `20261227140100_change_work_orders_to_one_worker.sql`, `frontend/e2e/labor-work-orders.spec.ts`, `backend/tests/labor_work_orders.rs`
 **Sơ đồ:** [archify/viec-khoan.html](../archify/viec-khoan.html)
-**Xem thêm:** [danh-sach-ngay.md](danh-sach-ngay.md) (thêm người, chấm giờ)
-**Cập nhật:** 2026-12-29
+**Xem thêm:** [danh-sach-ngay.md](danh-sach-ngay.md) (thêm người, vào làm, xong việc), [nhan-su-luong.md](nhan-su-luong.md) (lương)
+**Cập nhật:** 2026-12-30
 
 > 28/12/2026: việc có thêm vật tư dự kiến (`work_order_supplies`) và một ảnh, ghi lúc giao việc ở Chấm công. Chỉ trừ kho khi bấm Xong việc. Luật ở mục 5 của [logic.md](logic.md).
 
 ## 1. Mục đích
 
-Màn hình của giám đốc: điền tiền khoán cho từng người, xem việc nào trễ, trả tiền. Mỗi việc khoán là của **một thợ**, có tiền riêng.
+Màn hình của giám đốc: xem đang cần trả bao nhiêu, ghi giá, đưa trước, trả tiền khoán và trả lương. Nằm trong menu Chi phí từ 30/12/2026, đường dẫn và mã quyền vẫn là `labor/work-orders`. Mỗi việc khoán là của **một thợ**, có tiền riêng.
 
 ## 2. Cấu trúc file
 
 | File | Vai trò |
 |---|---|
-| `get-list/` | Danh sách, lọc "Chưa có tiền" và theo trạng thái |
+| `get-list/` | Khối Cần trả, bộ lọc Cần trả, Chưa có giá, Đang làm, Đã trả, danh sách |
+| `module/due-card/` | Tổng cần trả, tách tiền khoán và lương |
+| `module/wage-row/` | Khung một dòng, dùng cho cả khoán và lương |
+| `module/salary-wage/` | Dòng lương; ô hỏi lại trước khi trả nằm ở `shared/salaries/salary-pay-box` |
 | `process/` | Điền tiền, có thể ghi cùng số cho những người làm giống việc đó |
-| `module/work-order-card/` | Một thẻ việc khoán |
+| `module/job-wage/` | Dòng tiền khoán |
+| `module/payments/` | Các lần đưa trước |
 | `module/pay-box/` | Hỏi lại trước khi trả, nhập số trừ và lý do |
 | `backend/.../service.rs` | Tính thành tiền, luật chuyển trạng thái, tạo và sửa việc cho module `attendance` |
 
 ## 3. Luồng hoạt động
 
-Tổ trưởng thêm người ở Danh sách ngày → giám đốc điền tiền → xong việc → trả tiền.
+Tổ trưởng thêm người ở Chấm công → giám đốc điền tiền → xong việc → trả tiền.
 
 **Trạng thái:** Chưa xong ⇄ Chưa thanh toán (đã xong) → Đã thanh toán (khóa). Chưa có tiền thì chưa trả được.
 
@@ -45,6 +49,9 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 
 ## 4. Lưu ý cho người sau
 
+- `GET .../wages` trả tổng cần trả và các dòng lương. Người không có quyền Lương thì `salaries` là `null`, tổng cũng không gồm lương.
+- `GET .../open-amounts` trả tiền của việc đang hiện ở Chấm công. Chỉ màn hình Chấm công gọi, với `x-screen-code` là `labor.work-orders`, nên tổ trưởng không gọi được và API Chấm công vẫn không trả tiền.
+- Trả lương từ trang này gọi API Lương với mã `labor.salaries` (`asScreen` trong `shared/screen-code.ts`).
 - Tiền nhập lúc thêm người (`amount` của từng người trong `POST /api/labor/attendance`) đi qua `set_first_amount`, đòi quyền Sửa của màn hình này. Gửi lại cùng số tiền thì bỏ qua, khác thì báo lỗi.
 - Module này không tạo việc. Thêm, sửa, xóa việc nằm ở `attendance`, module đó gọi `work_orders::service`.
 - `isLate` tính theo lúc **bấm** xong. Xong đúng hạn mà hôm sau mới bấm thì vẫn báo trễ.
@@ -56,5 +63,5 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 
 ## Trả nhiều đợt (29/12/2026)
 
-- Mỗi lần trả là một dòng trong `work_order_payments`: ngày, số tiền, tiền từ đâu. Ghi ở nút "Ứng, trả bớt".
+- Mỗi lần trả là một dòng trong `work_order_payments`: ngày, số tiền, tiền từ đâu. Ghi ở nút **…**, "Đưa trước".
 - Luồng ở mục 5 của [logic.md](logic.md), cách tính còn phải trả và còn nợ ở [finance.md](finance.md) mục 2.

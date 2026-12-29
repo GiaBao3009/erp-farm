@@ -1,13 +1,7 @@
-.head {
-  display: flex;
-  align-items: center;
+:host {
+  display: grid;
   gap: 0.75rem;
-}
-
-.head__name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 40rem;
 }
 
 .totals {

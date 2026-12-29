@@ -1,0 +1,46 @@
+<section class="card">
+  <!-- Tên khối -->
+  <h2 class="card-title">
+    <span class="tile tile--danger">
+      <app-icon name="finance" />
+    </span>
+    {{ text.due }}
+  </h2>
+
+  <!-- Số tổng, chữ to nhất trang, và số đã trả trong tháng -->
+  <div>
+    <p class="total">
+      {{ wages().dueTotal | vnd }}
+    </p>
+    <p class="hint">
+      {{ note() }}
+    </p>
+  </div>
+
+  <!-- Thanh màu chia phần, chỉ để nhìn -->
+  @if (bars().length > 0) {
+    <div class="bar" aria-hidden="true">
+      @for (part of bars(); track part.key) {
+        <span [class]="'color--' + part.key" [style.flex-grow]="part.amount"></span>
+      }
+    </div>
+  }
+
+  <!-- Tiền khoán, lương -->
+  <dl class="parts">
+    @for (part of parts(); track part.key) {
+      <div>
+        <dt>
+          <span class="dot" [class]="'color--' + part.key" aria-hidden="true"></span>
+          {{ part.label }}
+        </dt>
+        <dd class="part__amount">
+          {{ part.amount | vnd }}
+        </dd>
+        <dd class="hint">
+          {{ part.note }}
+        </dd>
+      </div>
+    }
+  </dl>
+</section>

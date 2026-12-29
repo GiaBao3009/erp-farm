@@ -6,9 +6,9 @@
 
 ## Đang làm
 
-- **30/12/2026:** Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai ở nút chuông, đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**. Nhánh `feat/ai-cam-nang`, hai migration `20261230100000`, `20261230101000`. **Chưa đưa vào app đang chạy:** ghép với phần Chấm công, Hy duyệt bản mẫu tổng thể rồi mới đưa. Chưa có khóa thì chưa thử được với Gemini thật. Xem `knowledge/cam-nang.md`.
-- **30/12/2026:** Luật thiết kế gom vào `knowledge/design.md`. Chấm công và Chi phí kiểu mới còn ở bản mẫu, **chờ Hy duyệt**, chưa có trong app.
-- **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Sâu bệnh**, hai thẻ, thẻ đồi có nút mở Cẩm nang. **Hy đã duyệt.**
+- **30/12/2026:** Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai ở nút chuông, đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**. Hai migration `20261230100000`, `20261230101000`. Ghép chung với Chấm công ở nhánh `feat/cham-cong-ai-cam-nang`. Chưa có khóa thì chưa thử được với Gemini thật. Xem `knowledge/cam-nang.md`.
+- **30/12/2026:** Chấm công còn một trang, thợ khoán theo hạn việc, một nút Thêm người; tiền khoán và lương chuyển sang Chi phí, thẻ Tiền công; lương tháng chia theo số ngày khi vào hoặc nghỉ hẳn giữa tháng. Migration `20261230090000`. Nhóm quyền cũ muốn cho nghỉ hẳn thì tick thêm Xóa ở "người làm tháng". Luật: mục 5 của `knowledge/logic.md`, mục 8 của `knowledge/design.md`. **Chưa đẩy GitHub.**
+- **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Cẩm nang**, hai thẻ, thẻ đồi có nút mở Cẩm nang. **Hy đã duyệt.**
 - **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
 - **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**
 - **29/12/2026:** Nút **Nạp Excel** trong Tài chính: xem trước từng dòng rồi mới lưu, nạp lại cả file không bị tính hai lần. Migration `20261229150000`. Đã thử với file thật, tổng khớp bảng cân đối. **Hy đã duyệt 29/12/2026.**
@@ -26,8 +26,8 @@
 - Vừa đưa giao diện mới (Mẫu 3) vào app: menu trắng bên trái, màn hình Tổng quan có bản đồ vườn, thời tiết thật từ MET Norway (`knowledge/tong-quan-thoi-tiet.md`). **Chờ Hy xem.** Máy nào chạy BE thì phải điền tọa độ vườn vào `backend/.env` mới có thời tiết.
 - Vừa thêm menu **Kho** (`knowledge/kho-vat-tu.md`) và đổi tên menu Vườn thành **Đồi canh tác**. **Chờ Hy xem.**
 - Vừa thêm **Nhật ký canh tác** trong menu Đồi canh tác (`knowledge/nhat-ky-canh-tac.md`), ghi xong tự trừ kho. **Chờ Hy xem.**
-- Vừa thêm menu **AI Sâu bệnh** (chưa nối AI), menu **Chi phí** có 3 thẻ Chi phí, Nhân công, Tài chính. Thời tiết bỏ khỏi menu, mở từ Tổng quan. **Chờ Hy xem.**
-- Vừa thêm thẻ **Nhân sự** và **Lương** trong Chấm công (`knowledge/nhan-su-luong.md`), lương đã trả cộng vào Chi phí. Cấp quyền cho quản lý vườn thì tick "Chấm công: nhân sự", đừng tick "lương". **Chờ Hy xem.**
+- Vừa thêm thẻ **Sâu bệnh** (chưa nối AI), menu **Chi phí** có 3 thẻ Chi phí, Nhân công, Tài chính. Thời tiết bỏ khỏi menu, mở từ Tổng quan. **Chờ Hy xem.**
+- Vừa thêm thẻ **Nhân sự** và **Lương** trong Chấm công (`knowledge/nhan-su-luong.md`), lương đã trả cộng vào Chi phí. Cấp quyền cho quản lý vườn thì tick "Chấm công: người làm tháng", đừng tick "lương". **Chờ Hy xem.**
 - Đã **bỏ phần lô** khỏi mọi màn hình, chỉ còn đồi (Hy yêu cầu 28/12/2026). Database vẫn giữ một lô ngầm cho mỗi đồi, xem `knowledge/doi-va-lo.md`.
 - Vừa nối **Chấm công với Đồi canh tác**: thẻ mỗi đồi hiện hôm nay ai làm gì, người cuối xong việc thì tự ghi nhật ký và trừ kho, nhân sự ghi thêm đồi và việc. Luồng ở mục 5 của `knowledge/logic.md`. **Chờ Hy xem.**
 - Đã đối chiếu code với `knowledge/logic.md`: Kho, Nhật ký canh tác và phần "ở đồi nào" của Nhân sự nay cũng ghi `audit_logs` (`stock_movements`, `farm_logs`, `staff_day_works`). Đã chạy thử cả luồng trên app thật với số liệu mẫu.
@@ -56,7 +56,7 @@
 ## Vướng mắc / cần user quyết
 
 - Xem mục 9 của `knowledge/ke-hoach-san-pham.md`.
-- Cấp quyền cho tổ trưởng thì chỉ tick "Chấm công: danh sách ngày". Tick "Chấm công: tiền khoán" là thấy tiền và trả tiền được.
+- Cấp quyền cho tổ trưởng thì chỉ tick "Chấm công: thợ khoán". Tick "Tiền công" là thấy tiền và trả tiền được.
 - Hỏi Hy cho xóa 2 cột cũ không dùng nữa trong `work_orders`: `leader_id`, `worker_count`.
 - Hy cần nhập tên thật và diện tích của 5 đồi.
 - Cần Hy cho ngưỡng gió, mưa để làm gợi ý phun, tưới.

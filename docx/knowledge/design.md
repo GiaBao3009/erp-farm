@@ -116,45 +116,21 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 | Tổng quan | Nền bản đồ chọn ảnh vệ tinh hoặc hình vẽ trong Cài đặt | 29/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan, Sổ ghi, Nợ. Sổ ghi xếp theo ngày như nhật ký. Khoản trả xong gấp lại | 29/12/2026 |
 | AI Cẩm nang (trước là AI Sâu bệnh) | Hai thẻ: Cẩm nang mở trước, Sâu bệnh. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
+| Chấm công | Một trang, không trả tiền. Người làm tháng ở trên, thợ khoán ở dưới | 30/12/2026 |
+| Chi phí | Ba thẻ: Chi phí, Tiền công, Vật tư. Lương và tiền khoán nằm ở Tiền công | 30/12/2026 |
 
-## 9. Chấm công và Chi phí: hướng mới, CHƯA vào app
+### Chấm công (Hy chốt 30/12/2026)
 
-App vẫn theo cách cũ. Duyệt xong thì chuyển các dòng này lên mục 8, ghi ngày chốt và sửa `logic.md`.
+- **Người làm tháng:** mỗi người một dòng, ba nút liền nhau Cả ngày, Nửa ngày, Nghỉ. Bấm tên thì mở lịch tháng ngay dưới dòng đó, bấm lại thì đóng.
+- **Thợ khoán:** tên và nhãn tình trạng, việc và đồi, thanh hạn việc, dòng ngày. Mỗi dòng một nút tiếp theo: Vào làm, rồi Xong việc. Việc khác nằm trong nút **…**. Quá hạn đứng đầu.
+- Nhãn: Chưa vào làm xám, Đang làm xanh dương, Quá hạn đỏ, Đã xong xanh lá. Tình trạng tính thế nào xem mục 5 của [logic.md](logic.md).
+- **Một nút Thêm người** ở góc phải trên. Form mở ra có hai ô lớn: Thợ khoán (chọn sẵn), Người làm tháng. Tổ trưởng không thấy hai ô này.
+- Đổi người: **…** → Nghỉ hẳn (hỏi lại), rồi Thêm người. Người đã nghỉ hẳn nằm thành viên thuốc dưới danh sách, bấm để làm lại.
+- Điện thoại: nút xuống dòng dưới, nằm bên phải; số tiền đứng cạnh nút. Lịch tháng vẫn đủ 7 cột.
 
-### Ý Hy đã nói (30/12/2026)
+### Tiền công (Hy chốt 30/12/2026)
 
-- Tiền lương và tiền khoán nằm ở mục **Chi phí**, không nằm ở Chấm công.
-- Thợ khoán tính theo **cả việc**: chọn từ ngày, đến ngày và số tiền khoán.
-- Chỉ cần biết ba điều: đã vào làm chưa, đã xong chưa, có **quá hạn** không. Không cần biết thợ đã về hay chưa.
-- **Một nút thêm** dùng cho cả thợ khoán lẫn người làm tháng, vì có lúc có người mới hoặc đổi người.
-
-### Đề xuất trong bản mẫu, chờ Hy duyệt
-
-**Chấm công:** một trang, không trả tiền ở đây.
-
-- Người làm tháng ở trên: Cả ngày, Nửa ngày, Nghỉ. Bấm tên thì mở lịch tháng.
-- Thợ khoán ở dưới, bỏ nút Về, Tất cả về, giờ vào, giờ về. Mỗi việc một nút tiếp theo: Vào làm, rồi Xong việc. Quá hạn nằm trên cùng.
-
-| Tình trạng | Khi nào |
-|---|---|
-| Chưa vào làm | Chưa bấm Vào làm. Qua ngày hẹn thì ghi thêm trễ mấy ngày |
-| Đang làm | Đã vào làm, còn hạn. Hiện "Hôm nay là ngày 2/3" |
-| Quá hạn N ngày | Qua đến ngày mà chưa bấm Xong việc |
-| Đã xong | Ghi đúng hạn, hoặc trễ mấy ngày |
-
-**Nút "Thêm người":** mở ra chọn Thợ khoán (chọn sẵn, vì hay dùng nhất) hoặc Người làm tháng.
-
-- Thợ khoán: tên, việc, đồi, từ ngày, đến ngày, tiền khoán. App hiện "Khoán 3 ngày" (tính cả ngày đầu và ngày cuối). Thợ đã từng làm thì bấm tên có sẵn.
-- Người làm tháng: tên, công việc, lương tháng hay lương ngày, vào làm từ ngày, mức lương.
-- Đổi người: nút **…** ở dòng người cũ, bấm **Nghỉ hẳn**, rồi Thêm người mới. Không xóa, ngày công và lương cũ còn nguyên, làm lại được.
-- Tổ trưởng chỉ thêm được thợ khoán và không thấy tiền.
-- Người lương tháng vào hoặc nghỉ hẳn giữa tháng (Hy chốt 30/12/2026, **chia theo số ngày**): lương tháng ÷ số ngày trong tháng × số ngày từ lúc vào tới lúc nghỉ, tính cả hai ngày đó. Làm tròn tới đồng. Ngày nghỉ lẻ trong thời gian đó vẫn không trừ. Tiền công ghi rõ, ví dụ "16/31 ngày, vào làm 16/12".
-
-**Chi phí:** ba thẻ Chi phí, Tiền công, Vật tư. Trên điện thoại mở từ trang Thêm.
-
-- **Tiền công** gộp Tiền khoán, Lương, Nhân công. Khối tổng "Cần trả" ở trên, bộ lọc Cần trả, Chưa có giá, Đang làm, Đã trả.
-- Bảng trên máy tính: Người làm, Việc, Hạn (kèm trễ mấy ngày), Số tiền, nút trả.
-- "Ứng trước hoặc trả bớt" đổi tên thành **Đưa trước**, bấm mới hiện ô nhập.
-- Lương chỉ Hy thấy. Ai không có quyền Lương thì tổng Cần trả không gồm lương.
-- Trễ hạn chỉ báo, app không tự trừ tiền.
-- Chuyển menu nhưng giữ đường dẫn và mã quyền cũ (`labor/work-orders`, `labor/salaries`).
+- Khối tổng Cần trả ở trên, tách Tiền khoán (xanh lá) và Lương (xanh dương). Bộ lọc: Cần trả, Chưa có giá, Đang làm, Đã trả.
+- Máy tính: bảng Người làm, Việc, Hạn, Số tiền, nút trả. Điện thoại: mỗi dòng xếp dọc, số tiền và nút ở dòng cuối.
+- Trả tiền, trả lương đều hỏi lại ngay dưới dòng đó, không mở cửa sổ khác.
+- "Đưa trước" nằm trong nút **…**.

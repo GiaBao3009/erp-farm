@@ -24,7 +24,7 @@ function worker(values: Partial<WorkerToday>): WorkerToday {
     plotId: 'plot-1',
     status: 'in_progress',
     isLate: false,
-    entries: [],
+    startedOn: null,
     ...values,
   };
 }
@@ -33,7 +33,7 @@ describe('hillToday', () => {
   it('gom người theo việc, bỏ người ở đồi khác', () => {
     const today: PlotsToday = {
       workers: [
-        worker({ entries: [{ checkOutAt: null }] }),
+        worker({ startedOn: '2026-12-30' }),
         worker({ id: 'work-2', workerName: 'Bình', taskName: 'cắt cỏ', isLate: true }),
         worker({ id: 'work-3', workerName: 'Cường', plotId: 'plot-9' }),
       ],
@@ -64,9 +64,9 @@ describe('hillToday', () => {
     expect(hillToday(forest, today)).toEqual([]);
   });
 
-  it('báo xong rồi thì là Đã xong dù quên bấm Về', () => {
+  it('báo xong rồi thì là Đã xong', () => {
     const today = {
-      workers: [worker({ status: 'done', isLate: true, entries: [{ checkOutAt: null }] })],
+      workers: [worker({ status: 'done', isLate: true, startedOn: '2026-12-30' })],
       staff: [],
     };
 

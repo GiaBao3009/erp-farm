@@ -1,7 +1,12 @@
 <!-- Tiêu đề -->
 <h1>
-  {{ id() ? text.edit : text.add }}
+  {{ id() ? text.editTitle : text.addButton }}
 </h1>
+
+@if (!id()) {
+  <!-- Đổi qua thợ khoán -->
+  <app-add-person-kind />
+}
 
 @if (loadError(); as message) {
   <!-- Không tải được dữ liệu -->
@@ -34,12 +39,39 @@
       <app-field-error [field]="staffForm.position" />
     </label>
 
-    <!-- Còn làm hay đã nghỉ hẳn, chỉ khi sửa -->
-    @if (id()) {
-      <label class="check">
-        <input type="checkbox" [formField]="staffForm.isActive" />
-        {{ text.isActive }}
+    <!-- Vào làm từ ngày nào, để chia lương tháng đầu -->
+    <label class="field">
+      {{ text.startedOn }}
+      <input type="date" [formField]="staffForm.startedOn" />
+      <app-field-error [field]="staffForm.startedOn" />
+    </label>
+    <p class="hint">
+      {{ text.startedOnHint }}
+    </p>
+
+    <!-- Mức lương, chỉ khi thêm mới và chỉ người đặt được lương mới thấy -->
+    @if (canSetRate()) {
+      <fieldset class="group">
+        <legend>
+          {{ salaryText.method }}
+        </legend>
+        <div class="chips">
+          @for (method of methods; track method) {
+            <label class="chip">
+              <input type="radio" [value]="method" [formField]="staffForm.payMethod" />
+              {{ salaryText.methods[method] }}
+            </label>
+          }
+        </div>
+      </fieldset>
+      <label class="field">
+        {{ salaryText.rateLabels[staffForm.payMethod().value()] }}
+        <input type="text" inputmode="numeric" autocomplete="off" [formField]="staffForm.payRate" />
+        <app-field-error [field]="staffForm.payRate" />
       </label>
+      <p class="tip">
+        {{ text.rateTip }}
+      </p>
     }
 
     <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
@@ -49,7 +81,7 @@
       </p>
     }
     <div class="actions">
-      <a class="button" routerLink="/labor/staff/get-list">
+      <a class="button" [routerLink]="listUrl">
         {{ common.back }}
       </a>
       <button class="button button--primary" type="submit" [disabled]="staffForm().submitting()">

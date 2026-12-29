@@ -7,6 +7,11 @@
   }
 </h1>
 
+@if (!id() && !fromId()) {
+  <!-- Đổi qua người làm tháng -->
+  <app-add-person-kind />
+}
+
 @if (loadError(); as message) {
   <!-- Không tải được dữ liệu -->
   <p class="notice" role="alert">
@@ -127,7 +132,7 @@
           </label>
         </div>
         <p class="hint">
-          {{ text.endDateHint }}
+          {{ termHint() }}
         </p>
 
         <!-- Vật tư mang theo và lượng dự kiến, xong việc mới trừ kho -->

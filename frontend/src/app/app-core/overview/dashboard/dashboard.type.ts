@@ -22,7 +22,8 @@ export interface DayWork {
   endDate: string;
   status: 'in_progress' | 'done' | 'paid';
   isLate: boolean;
-  entries: { checkOutAt: string | null }[];
+  // Ngày bấm Vào làm, null là chưa vào làm
+  startedOn: string | null;
 }
 
 export interface PayrollSummary {

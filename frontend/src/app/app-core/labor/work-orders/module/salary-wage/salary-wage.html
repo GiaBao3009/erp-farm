@@ -1,0 +1,77 @@
+<app-work-orders-wage-row
+  [name]="salary().name"
+  [tag]="text.salary"
+  badge="badge--info"
+  [work]="work()"
+  [note]="note()"
+  [term]="term()"
+  [amount]="salary().amount"
+>
+  @if (salary().paidOn) {
+    <!-- Đã trả: chỉ còn hủy lần trả bấm nhầm -->
+    @if (canCancel()) {
+      <button class="button" type="button" (click)="open.set('ask')">
+        {{ salaryText.cancel }}
+      </button>
+    }
+  } @else {
+    @if (canPay() && hasAmount()) {
+      <button class="button button--primary" type="button" (click)="open.set('ask')">
+        {{ salaryText.pay }}
+      </button>
+    }
+    @if (canSetRate()) {
+      <button
+        class="button button--icon"
+        type="button"
+        [attr.aria-label]="common.moreActions + ' ' + salary().name"
+        [attr.aria-expanded]="open() === 'menu'"
+        (click)="open.set(open() === 'menu' ? undefined : 'menu')"
+      >
+        …
+      </button>
+    }
+  }
+</app-work-orders-wage-row>
+
+@if (open() === 'menu') {
+  <!-- Việc ít dùng -->
+  <div class="actions">
+    <a class="button" [routerLink]="['/labor/salaries/process', salary().staffId]">
+      {{ salaryText.setRate }}
+    </a>
+  </div>
+}
+
+@if (open() === 'ask') {
+  <div class="people__box">
+    @if (salary().paidOn) {
+      <!-- Hỏi lại trước khi hủy lần trả -->
+      <p>
+        {{ salaryText.cancelConfirm }}
+      </p>
+      <div class="actions">
+        <button class="button" type="button" (click)="open.set(undefined)">
+          {{ salaryText.no }}
+        </button>
+        <button
+          class="button button--danger"
+          type="button"
+          [disabled]="isBusy()"
+          (click)="cancelled.emit()"
+        >
+          {{ salaryText.cancelYes }}
+        </button>
+      </div>
+    } @else {
+      <!-- Ngày trả, tiền từ đâu, hỏi lại trước khi trả -->
+      <app-salary-pay-box
+        [month]="salary().month"
+        [amount]="salary().amount ?? '0'"
+        [isBusy]="isBusy()"
+        (paid)="paid.emit($event)"
+        (closed)="open.set(undefined)"
+      />
+    }
+  </div>
+}

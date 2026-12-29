@@ -44,8 +44,9 @@ export class AppCore {
 
   // Các màn hình của mảng đang mở, chỉ hiện khi người dùng xem được từ 2 màn hình
   protected readonly tabs = computed(() => {
-    const modules = this.area()?.modules.filter(({ screenCode }) =>
-      this.auth.can(screenCode, 'view'),
+    const modules = this.area()?.modules.filter(
+      ({ screenCode, mergedInto }) =>
+        this.auth.can(screenCode, 'view') && !(mergedInto && this.auth.can(mergedInto, 'view')),
     );
     return modules && modules.length > 1 ? modules : [];
   });

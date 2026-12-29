@@ -3,43 +3,47 @@
   {{ text.title }}
 </h1>
 
-<!-- Lọc: chưa có tiền, theo trạng thái -->
+<!-- Còn phải trả bao nhiêu -->
+@if (wages.hasValue()) {
+  <app-work-orders-due-card [wages]="wages.value()" />
+}
+
+<!-- Lọc: cần trả, chưa có giá, đang làm, đã trả -->
 <div class="chips" role="group" [attr.aria-label]="text.filterLabel">
-  @for (filter of filters; track filter.label) {
+  @for (option of filters(); track option.filter) {
     <button
       class="chip"
       type="button"
-      [attr.aria-pressed]="query().filter === filter.filter"
-      (click)="filterBy(filter.filter)"
+      [attr.aria-pressed]="query().filter === option.filter"
+      (click)="filterBy(option.filter)"
     >
-      {{ filter.label }}
+      {{ option.label }}
     </button>
   }
 </div>
 
-<!-- Lỗi khi đổi trạng thái. Đang hỏi phân thuốc thì lỗi hiện ở đó -->
+<!-- Lỗi khi lưu. Đang hỏi phân thuốc thì lỗi hiện ở đó -->
 @if (!finishing() && actionError(); as message) {
   <p class="notice" role="alert">
     {{ message }}
   </p>
 }
 
-<!-- Danh sách việc khoán -->
+<!-- Danh sách tiền công -->
 @if (errorMessage(); as message) {
   <p class="notice" role="alert">
     {{ message }}
   </p>
-} @else if (orders.status() === 'loading') {
+} @else if (orders.status() === 'loading' || !wages.hasValue()) {
   <p>
     {{ common.loading }}
   </p>
 } @else {
-  <div class="table">
-    <div class="table__body">
-      @if (orders.value().items.length > 0) {
-        <!-- Tên các cột, chỉ hiện khi đủ rộng để thành bảng -->
-        <div class="table__head" aria-hidden="true">
-          <span></span>
+  <div class="wages">
+    <div class="people">
+      @if (!isEmpty()) {
+        <!-- Tên các cột, chỉ hiện trên máy tính -->
+        <div class="head" aria-hidden="true">
           <span>
             {{ text.columns.worker }}
           </span>
@@ -47,25 +51,56 @@
             {{ text.columns.task }}
           </span>
           <span>
-            {{ text.columns.place }}
+            {{ text.columns.term }}
           </span>
-          <span>
-            {{ text.columns.dates }}
-          </span>
-          <span>
+          <span class="head__amount">
             {{ text.columns.amount }}
-          </span>
-          <span>
-            {{ text.columns.status }}
           </span>
         </div>
       }
 
-      <ul class="list table__rows">
+      <ul class="list">
+        @for (salary of monthSalaries(); track salary.staffId + salary.month) {
+          <!-- Lương một tháng của một người -->
+          <li class="people__item">
+            <app-work-orders-salary-wage
+              [salary]="salary"
+              [canPay]="canPaySalary()"
+              [canSetRate]="canSetRate()"
+              [canCancel]="canCancelSalary()"
+              [isBusy]="isBusy()"
+              (paid)="paySalary(salary.staffId, $event)"
+              (cancelled)="cancelSalary(salary)"
+            />
+          </li>
+        }
+
+        @for (person of unrated(); track person.staffId) {
+          <!-- Người làm tháng chưa đặt mức lương -->
+          <li class="people__item">
+            <app-work-orders-wage-row
+              [name]="person.name"
+              [tag]="text.salary"
+              badge="badge--info"
+              [work]="person.position"
+              [term]="text.unrated"
+            >
+              @if (canSetRate()) {
+                <a
+                  class="button button--primary"
+                  [routerLink]="['/labor/salaries/process', person.staffId]"
+                >
+                  {{ salaryText.setRate }}
+                </a>
+              }
+            </app-work-orders-wage-row>
+          </li>
+        }
+
         @for (order of orders.value().items; track order.id) {
-          <!-- Một việc khoán -->
-          <li class="card table__row">
-            <app-work-orders-work-order-card
+          <!-- Tiền khoán của một việc -->
+          <li class="people__item">
+            <app-work-orders-job-wage
               [order]="order"
               [canUpdate]="canUpdate()"
               [isBusy]="isBusy()"
@@ -85,14 +120,12 @@
               }
             }
           </li>
-        } @empty {
+        }
+
+        @if (isEmpty()) {
           <!-- Trạng thái chưa có dữ liệu -->
-          <li class="table__empty">
-            <app-empty-state
-              icon="labor"
-              [title]="text.emptyTitle"
-              [description]="text.emptyDescription"
-            />
+          <li class="people__item hint">
+            {{ text.empty }}
           </li>
         }
       </ul>
@@ -121,3 +154,14 @@
     </nav>
   }
 }
+
+<!-- Nhắc không ghi hai lần, lối vào hai báo cáo -->
+<p class="tip">
+  {{ text.tip }}
+  @if (canSeeByWorker()) {
+    <a routerLink="/finance/labor-costs">{{ text.byWorker }}</a>
+  }
+  @if (canSeeSalaries()) {
+    <a routerLink="/labor/salaries">{{ text.byMonth }}</a>
+  }
+</p>

@@ -1,4 +1,5 @@
 import { FarmLogKind } from '~/shared/farm-work';
+import { RateInput } from '~/shared/salaries/salaries.type';
 
 export type DayStatus = 'full' | 'half' | 'off';
 
@@ -37,6 +38,10 @@ export interface StaffMonth {
   name: string;
   position: string;
   isActive: boolean;
+  // Trống là làm từ trước khi có app
+  startedOn: string | null;
+  // Ngày nghỉ hẳn, trống là còn làm
+  endedOn: string | null;
   // Do BE cộng, nửa ngày tính 0,5
   workedDays: string;
   offDays: number;
@@ -48,7 +53,9 @@ export interface StaffMonth {
 export interface StaffInput {
   name: string;
   position: string;
-  isActive: boolean;
+  startedOn: string | null;
+  // Chỉ gửi khi thêm người, và chỉ người đặt được mức lương
+  rate?: RateInput;
 }
 
 // status trống là bỏ chấm ngày đó

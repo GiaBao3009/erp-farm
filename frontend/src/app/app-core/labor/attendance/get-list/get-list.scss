@@ -1,168 +1,24 @@
-.date-text::first-letter {
-  text-transform: uppercase;
+.part {
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin-bottom: 0.625rem;
+  }
 }
 
-.toolbar {
+.part__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-bottom: 0.625rem;
 
-.day-step {
-  width: var(--control);
-  padding: 0;
-}
-
-.day-input {
-  min-width: 0;
-  padding: 0 0.25rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: none;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-// Điện thoại: nút đổi cách xem chỉ còn biểu tượng để nằm cùng hàng với ô ngày
-@media (max-width: 47.99rem) {
-  .day-input {
-    width: 8.25rem;
-    padding: 0;
-  }
-
-  .segmented__item:has(.view-name) {
-    width: var(--control);
-    padding: 0;
-  }
-
-  .view-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  h2 {
+    margin: 0;
   }
 }
 
-.check-out-all {
-  margin-left: auto;
-}
-
-.column__list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-// Vạch màu bên trái cho biết tình trạng: xám, nắng, trời, cỏ
-.person {
-  --strip-color: var(--color-waiting);
-
-  position: relative;
-  padding-left: 1.75rem;
-  background: var(--color-surface-strong);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 1rem;
-    bottom: 1rem;
-    left: 0.75rem;
-    width: 0.25rem;
-    border-radius: var(--radius-pill);
-    background: var(--strip-color);
-  }
-}
-
-.person--working {
-  --strip-color: var(--color-working);
-}
-
-.person--left {
-  --strip-color: var(--color-left);
-}
-
-.person--done {
-  --strip-color: var(--color-done);
-}
-
-// Ô chữ cái, người, việc, ở đâu, ngày, giờ, tình trạng, tiền khoán, nút
-.table {
-  --columns: 2.25rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 9rem 11rem minmax(0, 1.5fr)
-    2.25rem 13.5rem;
-}
-
-@container table (min-width: 70rem) {
-  .person {
-    padding-left: 0;
-    background: none;
-
-    &::before {
-      content: none;
-    }
-  }
-}
-
-// Theo cột. Điện thoại: các cột xếp dọc, ẩn cột trống
-.board {
-  display: grid;
-  align-items: start;
-  gap: 1rem;
-}
-
-.column {
-  min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow);
-
-  .person {
-    border-radius: 0.875rem;
-    box-shadow: var(--shadow-raised);
-  }
-}
-
-.column--empty {
-  display: none;
-}
-
-.column__title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.375rem 0.75rem;
-  font-size: 0.9375rem;
-}
-
-.column__count {
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-.column__empty {
-  padding: 1.5rem 0.5rem;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: 0.875rem;
-  text-align: center;
-}
-
-// Máy tính bảng: 2 cột
-@media (min-width: 48rem) {
-  .board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .column--empty {
-    display: block;
-  }
-}
-
-// Máy tính: đủ 4 cột
-@media (min-width: 80rem) {
-  .board {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.tip {
+  margin-top: 0.625rem;
 }

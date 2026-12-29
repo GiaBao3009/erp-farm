@@ -1,0 +1,150 @@
+<div class="people__top">
+  <!-- Ô chữ cái, tên, tình trạng, việc và đồi -->
+  <div class="people__who">
+    <span class="avatar" aria-hidden="true">
+      {{ item().workerName | initial }}
+    </span>
+    <span>
+      <strong>
+        {{ item().workerName }}
+      </strong>
+      <span class="badge" [class]="view().badge">
+        {{ view().tag }}
+      </span>
+      <small> {{ item().taskName }}, {{ item().hillName | hill }} </small>
+    </span>
+  </div>
+
+  <!-- Tiền khoán, nút bước tiếp theo, nút mở việc khác -->
+  <div class="people__act">
+    @if (amount() !== undefined) {
+      <strong class="money">
+        @if (amount(); as amount) {
+          {{ amount | vnd }}
+        } @else {
+          {{ text.noAmount }}
+        }
+      </strong>
+    }
+    @if (isOpenJob()) {
+      @if (item().startedOn) {
+        @if (canUpdate()) {
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="isBusy() || item().isWaiting"
+            (click)="doneChanged.emit(true)"
+          >
+            {{ text.finish }}
+          </button>
+        }
+      } @else if (canCreate()) {
+        <button class="button button--primary" type="button" (click)="started.emit()">
+          {{ text.checkIn }}
+        </button>
+      }
+    }
+    @if (isEditable() || canCreate()) {
+      <button
+        class="button button--icon"
+        type="button"
+        [attr.aria-label]="common.moreActions + ' ' + item().workerName"
+        [attr.aria-expanded]="isMenuOpen()"
+        (click)="isMenuOpen.set(!isMenuOpen())"
+      >
+        …
+      </button>
+    }
+  </div>
+</div>
+
+<!-- Thanh hạn: đã tới ngày thứ mấy, quá hạn thì đỏ -->
+<div class="term" [class.term--late]="view().group === 'late'">
+  <div class="term__track" aria-hidden="true">
+    <div [style.width.%]="view().percent"></div>
+  </div>
+  <p>
+    {{ view().term }}
+    @if (item().isWaiting) {
+      <span class="term__waiting"> ({{ text.waiting }}) </span>
+    }
+  </p>
+</div>
+
+<!-- Ghi chú -->
+@if (item().note; as note) {
+  <p class="hint note">
+    {{ note }}
+  </p>
+}
+
+<!-- Vật tư mang theo có ảnh từng loại, ảnh kèm theo việc -->
+@if (item().supplies.length > 0 || item().photoId) {
+  <ul class="list extras">
+    @for (supply of item().supplies; track supply.supplyId) {
+      <li class="extras__item">
+        <app-photo [url]="supplyPhotoUrl(supply.supplyId, supply.photoAt)" />
+        <span>
+          <strong>{{ supply.quantity | quantity }} {{ supply.unit }}</strong>
+          {{ supply.name }}
+        </span>
+      </li>
+    }
+    @if (photoUrl(); as url) {
+      <!-- Ảnh kèm theo việc, bấm để xem lớn -->
+      <li>
+        <button
+          class="extras__photo"
+          type="button"
+          [attr.aria-expanded]="isPhotoOpen()"
+          [attr.aria-label]="text.taskPhoto"
+          (click)="isPhotoOpen.set(!isPhotoOpen())"
+        >
+          <app-photo [url]="url" icon="camera" />
+        </button>
+      </li>
+      @if (isPhotoOpen()) {
+        <li class="extras__large">
+          <app-photo [url]="largePhotoUrl()" [alt]="text.taskPhoto" icon="camera" />
+        </li>
+      }
+    }
+  </ul>
+}
+
+@if (isMenuOpen()) {
+  <!-- Việc ít dùng -->
+  <div class="actions">
+    @if (isEditable() && isOpenJob() && item().startedOn && !item().isWaiting) {
+      <button class="button" type="button" [disabled]="isBusy()" (click)="undoStart()">
+        {{ text.undoStart }}
+      </button>
+    }
+    @if (isEditable() && !isOpenJob()) {
+      <button class="button" type="button" [disabled]="isBusy()" (click)="reopen()">
+        {{ text.reopen }}
+      </button>
+    }
+    <!-- Việc đã xong: giao lại y như cũ, chỉ đổi ngày -->
+    @if (canCreate() && !isOpenJob()) {
+      <a
+        class="button"
+        routerLink="/labor/attendance/process"
+        [queryParams]="{ fromId: item().id }"
+      >
+        {{ text.repeat }}
+      </a>
+    }
+    @if (isEditable()) {
+      <a class="button" [routerLink]="['/labor/attendance/process', item().id]">
+        {{ text.editTask }}
+      </a>
+    }
+    <!-- Sang màn hình tiền, chỉ người có quyền mới thấy -->
+    @if (amount() !== undefined) {
+      <a class="button" [routerLink]="['/labor/work-orders/process', item().id]">
+        {{ text.money }}
+      </a>
+    }
+  </div>
+}

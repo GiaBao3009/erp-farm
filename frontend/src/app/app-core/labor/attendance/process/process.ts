@@ -12,6 +12,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
+import { AddPersonKind } from '~/shared/add-person/add-person-kind';
 import { apiErrorMessage } from '~/shared/api-error';
 import { DeleteBox } from '~/shared/delete-box/delete-box';
 import { DraftStore, TaskDraft } from '~/shared/draft-store';
@@ -19,6 +20,7 @@ import { FARM_LOG_KINDS, FarmLogKind, SupplyUse } from '~/shared/farm-work';
 import { FieldError } from '~/shared/field-error/field-error';
 import { ALL_HILLS, toPlotId } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
+import { termDays } from '~/shared/job-term';
 import { decimalInputText, MONEY_PATTERN, parseMoney } from '~/shared/number-input';
 import { Photo } from '~/shared/photo/photo';
 import { PhotoPicker } from '~/shared/photo-picker/photo-picker';
@@ -30,7 +32,7 @@ import {
   SuppliesUsedField,
   toSuppliesUsed,
 } from '~/shared/supplies-used/supplies-used';
-import { vnToday } from '~/shared/vn-time';
+import { shortDate, vnToday } from '~/shared/vn-time';
 
 import { AttendanceService, taskPhotoUrl } from '../attendance.service';
 import {
@@ -57,6 +59,7 @@ interface TaskForm {
 
 @Component({
   imports: [
+    AddPersonKind,
     DeleteBox,
     FieldError,
     FormField,
@@ -177,6 +180,15 @@ export class Process {
       : lastSprays.filter((spray) => spray.plotId === plotId);
   });
 
+  // "Khoán 3 ngày, quá ngày 01/01 chưa xong là quá hạn."
+  protected readonly termHint = computed(() => {
+    const { startDate, endDate } = this.taskForm().value();
+    if (!startDate || !endDate || endDate < startDate) return VI.attendance.termEmpty;
+    return VI.attendance.termHint
+      .replace('{days}', String(termDays(startDate, endDate)))
+      .replace('{date}', shortDate(endDate));
+  });
+
   // Ảnh kèm theo việc: undefined là giữ ảnh cũ, null là bỏ ảnh
   protected readonly newPhoto = signal<ShrunkPhoto | null | undefined>(undefined);
   protected readonly newPhotoUrl = computed(() => {
@@ -237,7 +249,7 @@ export class Process {
         })),
       });
     }
-    // Bước 3: Về danh sách ngày
+    // Bước 3: Về trang Chấm công
     await this.router.navigateByUrl(LIST_URL);
   }
 }

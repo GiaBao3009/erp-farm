@@ -1,0 +1,36 @@
+<div class="pay-box">
+  <!-- Ngày trả, hỏi lại trước khi trả -->
+  <label class="field">
+    {{ text.paidOn }}
+    <input
+      #day
+      type="date"
+      [min]="firstDay()"
+      [max]="today"
+      [value]="paidOn()"
+      (change)="paidOn.set(day.value)"
+    />
+    @if (!isDateValid()) {
+      <span class="error" role="alert">
+        {{ text.dateInvalid }}
+      </span>
+    }
+  </label>
+
+  <!-- Tiền từ đâu -->
+  <app-money-source [field]="source" />
+  <p class="tip">
+    {{ text.payTip }}
+  </p>
+  <p>
+    {{ isMonthOpen() ? text.payEarlyConfirm : text.payConfirm }}
+  </p>
+  <div class="actions">
+    <button class="button" type="button" (click)="closed.emit()">
+      {{ text.no }}
+    </button>
+    <button class="button button--primary" type="button" [disabled]="isBusy()" (click)="confirm()">
+      {{ text.payYes }}
+    </button>
+  </div>
+</div>

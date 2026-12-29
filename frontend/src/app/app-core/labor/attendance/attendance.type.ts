@@ -16,6 +16,8 @@ export interface Assignment {
   endDate: string;
   status: AssignmentStatus;
   isLate: boolean;
+  // Ngày bấm Vào làm lần đầu, null là chưa vào làm
+  startedOn: string | null;
   note: string;
   // null là không có ảnh. Mọi người làm chung việc dùng một ảnh
   photoId: string | null;
@@ -28,23 +30,23 @@ export interface AssignmentDetail extends Assignment {
   coworkers: { id: string; name: string }[];
 }
 
-// Một lần vào làm rồi về
-export interface AttendanceEntry {
+// Lượt vào làm BE đã lưu
+export interface SavedStart {
   id: string;
   workOrderId: string;
   workDate: string;
-  checkInAt: string;
-  // null là chưa về
-  checkOutAt: string | null;
-  // Giờ do người nhập tay
-  isTimeEdited: boolean;
-  // Chỉ có trên máy: chưa gửi được lên BE
+}
+
+// Một dòng thợ khoán ở trang Chấm công
+export interface DayItem extends Assignment {
+  // Chỉ có trên máy: lượt vào làm chưa gửi được lên BE
   isWaiting?: boolean;
 }
 
-// Một dòng trong danh sách ngày
-export interface DayItem extends Assignment {
-  entries: AttendanceEntry[];
+// Tiền khoán của việc chưa xong. Chỉ người có quyền xem Tiền công mới gọi được
+export interface OpenAmount {
+  id: string;
+  amount: string | null;
 }
 
 export interface TaskInput {
@@ -72,11 +74,6 @@ export interface SelectedWorker {
 
 export interface CreateInput extends TaskInput {
   workers: (Omit<SelectedWorker, 'amount'> & { amount: string | null })[];
-}
-
-export interface TimeInput {
-  checkInAt: string;
-  checkOutAt: string | null;
 }
 
 export interface Worker {
@@ -109,7 +106,11 @@ export interface AttendanceOptions {
   lastSprays: LastSpray[];
 }
 
-// Lượt chấm nằm chờ gửi trên máy
-export type QueuedTick =
-  | { type: 'checkIn'; id: string; workOrderId: string; checkInAt: string; workerName: string }
-  | { type: 'checkOut'; ids: string[]; checkOutAt: string };
+// Lượt Vào làm nằm chờ gửi trên máy
+export interface QueuedTick {
+  type: 'checkIn';
+  id: string;
+  workOrderId: string;
+  checkInAt: string;
+  workerName: string;
+}

@@ -16,11 +16,11 @@ const WORK = {
   status: 'in_progress',
   isLate: true,
   note: '',
-  entries: [{ checkOutAt: null }],
+  startedOn: '2026-12-15',
 };
 const TODAY = [
   WORK,
-  { ...WORK, id: 'work-2', workerName: 'An', entries: [] },
+  { ...WORK, id: 'work-2', workerName: 'An', startedOn: null },
   {
     ...WORK,
     id: 'work-3',
@@ -30,7 +30,7 @@ const TODAY = [
     hillName: 'Đồi 2',
     endDate: '2026-12-27',
     isLate: false,
-    entries: [],
+    startedOn: null,
   },
 ];
 const FORECAST = {

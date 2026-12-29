@@ -135,9 +135,9 @@ test('mỗi đồi hiện hôm nay ai đang làm gì', async ({ page }) => {
             id: 'w1',
             workerName: 'An',
             taskName: 'Cắt cỏ',
-            entries: [{ checkOutAt: null }],
+            startedOn: '2026-12-15',
           },
-          { ...work, id: 'w2', workerName: 'Bình', taskName: 'Cắt cỏ', entries: [] },
+          { ...work, id: 'w2', workerName: 'Bình', taskName: 'Cắt cỏ', startedOn: null },
         ],
         staff: [
           { id: 's1', name: 'Người A', plotId: 'plot-1', kind: 'other', note: 'Sửa máy bơm' },

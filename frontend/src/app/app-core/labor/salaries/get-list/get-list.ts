@@ -11,8 +11,8 @@ import { VndPipe } from '~/shared/vnd-pipe';
 import { vnToday } from '~/shared/vn-time';
 
 import { SalaryCard } from '../module/salary-card/salary-card';
-import { SalariesService } from '../salaries.service';
-import { PayInput } from '../salaries.type';
+import { SalariesService } from '~/shared/salaries/salaries.service';
+import { PayInput } from '~/shared/salaries/salaries.type';
 
 // Lương nhân sự theo tháng: xem, trả lương, hủy lần trả bấm nhầm
 @Component({

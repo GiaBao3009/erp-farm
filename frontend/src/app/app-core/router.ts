@@ -11,6 +11,8 @@ export interface MenuModule {
   // Chữ trên thanh chuyển màn hình, chỉ cần khi mảng có từ 2 module
   title?: string;
   screenCode: ScreenCode;
+  // Có quyền này thì không cần mục này nữa: nội dung đã nằm trong mục kia
+  mergedInto?: ScreenCode;
 }
 
 export interface MenuArea {
@@ -67,14 +69,14 @@ export const MENU: readonly MenuArea[] = [
         screenCode: 'labor.attendance',
       },
       {
-        link: '/labor/work-orders',
-        title: VI.workOrders.title,
-        screenCode: 'labor.work-orders',
+        link: '/labor/staff',
+        title: VI.staff.title,
+        screenCode: 'labor.staff',
+        mergedInto: 'labor.attendance',
       },
-      { link: '/labor/staff', title: VI.staff.title, screenCode: 'labor.staff' },
-      { link: '/labor/salaries', title: VI.salaries.title, screenCode: 'labor.salaries' },
     ],
   },
+  // Hy chốt 30/12/2026: tiền công nằm ở Chi phí. Đường dẫn và mã quyền vẫn là labor/work-orders
   {
     icon: 'finance',
     title: VI.nav.finance,
@@ -83,9 +85,21 @@ export const MENU: readonly MenuArea[] = [
     modules: [
       { link: '/finance/expenses', title: VI.expenses.title, screenCode: 'finance.expenses' },
       {
+        link: '/labor/work-orders',
+        title: VI.workOrders.title,
+        screenCode: 'labor.work-orders',
+      },
+      {
+        link: '/labor/salaries',
+        title: VI.salaries.title,
+        screenCode: 'labor.salaries',
+        mergedInto: 'labor.work-orders',
+      },
+      {
         link: '/finance/labor-costs',
         title: VI.laborCosts.title,
         screenCode: 'finance.labor-costs',
+        mergedInto: 'labor.work-orders',
       },
       {
         link: '/finance/supply-costs',
