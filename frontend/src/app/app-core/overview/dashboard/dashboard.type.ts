@@ -69,6 +69,17 @@ export interface Dashboard {
   openIncidents: OpenIncident[] | null;
   // Đồi đang cách ly thuốc
   quarantines: Quarantine[] | null;
+  // Khoản vay, khoản hẹn trả còn trong 30 ngày hoặc đã quá hạn
+  loansDue: MoneyDue[] | null;
+  payablesDue: MoneyDue[] | null;
+}
+
+export interface MoneyDue {
+  id: string;
+  party: string;
+  left: string;
+  // Số âm là quá hạn
+  daysLeft: number;
 }
 
 export interface OpenIncident {

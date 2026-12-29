@@ -1,0 +1,76 @@
+app-stat-cards {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+app-period-picker + .hint {
+  margin-bottom: 1rem;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.125rem 1rem;
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  li:first-child {
+    border-top: 0;
+  }
+
+  strong:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    justify-self: end;
+  }
+}
+
+.rows__amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.used-title {
+  margin: 1.5rem 0 0.75rem;
+}
+
+// Điện thoại 1 cột, màn hình rộng thêm cột
+.hills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+
+  .card {
+    margin: 0;
+  }
+}
+
+.hill__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h3 {
+    font-size: 1.0625rem;
+  }
+}
+
+.hill__amount {
+  color: var(--color-danger);
+  font-size: var(--text-item);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

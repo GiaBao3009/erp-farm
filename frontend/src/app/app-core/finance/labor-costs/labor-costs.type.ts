@@ -7,6 +7,8 @@ export interface WorkerReport {
   paidAmount: string;
   // Cộng dồn cả các tháng trước
   unpaidAmount: string;
+  // Đã ứng cho việc chưa xong, cộng dồn
+  advanceAmount: string;
   // Việc đã xong mà chưa ghi tiền khoán
   unpricedCount: number;
   // Còn việc đã xong mà chưa trả, kể cả việc chưa ghi tiền
@@ -19,6 +21,8 @@ export interface LaborReport {
   doneAmount: string;
   paidAmount: string;
   unpaidAmount: string;
+  // Đã ứng cho việc chưa xong, cộng dồn
+  advanceAmount: string;
   unpricedCount: number;
   workers: WorkerReport[];
 }

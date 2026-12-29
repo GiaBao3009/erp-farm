@@ -51,6 +51,17 @@ async fn set_work(db: &PgPool, name: &str, amount: &str, deduction: &str, done: 
     .execute(db)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO work_order_payments (work_order_id, paid_on, amount, created_by)
+         SELECT o.id, (o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, o.amount - o.deduction,
+                o.created_by
+         FROM work_orders o JOIN workers k ON k.id = o.worker_id
+         WHERE k.name = $1 AND o.paid_at IS NOT NULL",
+    )
+    .bind(name)
+    .execute(db)
+    .await
+    .unwrap();
 }
 
 #[sqlx::test]
@@ -208,8 +219,8 @@ async fn debt_to_workers_is_carried_over_from_earlier_months(db: PgPool) {
 #[sqlx::test]
 async fn capital_totals_and_what_is_left(db: PgPool) {
     let app = TestApp::new(db);
-    let caller = app.admin().await.on("finance.capital");
-    let uri = "/api/finance/capital";
+    let caller = app.admin().await.on("capital.ledger");
+    let uri = "/api/capital/ledger";
     for (number, kind, amount) in [
         (1, "contribution", "9000000"),
         (2, "loan", "5000000"),
@@ -220,14 +231,52 @@ async fn capital_totals_and_what_is_left(db: PgPool) {
         (7, "deposit_withdrawal", "500000"),
         (8, "advance", "700000"),
         (9, "advance_return", "100000"),
-        (10, "investment", "4000000"),
+        (10, "land_purchase", "3000000"),
         (11, "deposit_interest", "20000"),
+        (12, "asset_purchase", "1000000"),
+        (13, "member_advance", "90000"),
+        (14, "member_advance_return", "40000"),
+        (15, "other_income", "30000"),
     ] {
         let status = post(&app, uri, &caller, entry(number, kind, amount)).await;
         assert_eq!(status, StatusCode::CREATED, "{kind}");
     }
 
+    // Góp vốn viết khác chữ hoa thường vẫn là một người, chi phí vườn cũng trừ vào quỹ
+    let mut november = entry(16, "contribution", "500000");
+    november["enteredOn"] = json!("2026-11-20");
+    november["party"] = json!("người a");
+    assert_eq!(
+        post(&app, uri, &caller, november).await,
+        StatusCode::CREATED
+    );
+    let expenses = caller.on("finance.expenses");
+    let spent = expense(17, "2026-12-06", "1000000");
+    let status = post(&app, "/api/finance/expenses", &expenses, spent).await;
+    assert_eq!(status, StatusCode::CREATED);
+    // Loại cũ không còn dùng
+    let old = post(&app, uri, &caller, entry(18, "investment", "1000")).await;
+    assert!(old.is_client_error());
+
+    // Tháng 12: vào 15.740.000, ra 7.840.000 và 1.000.000 chi phí vườn
+    let month = read(&app, &format!("{uri}/month?{DECEMBER}"), &caller).await;
+    assert_eq!(month["opening"], "500000.00");
+    assert_eq!(month["income"], "15740000.00");
+    assert_eq!(month["spending"], "8840000.00");
+    assert_eq!(month["closing"], "7400000.00");
+    assert_eq!(month["farmCost"], "1000000.00");
+
     let summary = read(&app, &format!("{uri}/summary"), &caller).await;
+    assert_eq!(summary["fundLeft"], "7400000.00");
+    assert_eq!(summary["memberAdvanceLeft"], "50000.00");
+    let members = summary["members"].as_array().unwrap();
+    assert_eq!(members.len(), 1);
+    assert_eq!(members[0]["amount"], "9500000.00");
+    let lender = json!({
+        "name": "Người A", "borrowed": "6000000.00", "repaid": "2000000.00",
+        "left": "4000000.00", "interest": "300000.00",
+    });
+    assert_eq!(summary["lenders"], json!([lender]));
     assert_eq!(summary["loanLeft"], "4000000.00");
     assert_eq!(summary["depositLeft"], "300000.00");
     assert_eq!(summary["advanceLeft"], "600000.00");
@@ -250,7 +299,7 @@ async fn invalid_input_is_rejected(db: PgPool) {
     let app = TestApp::new(db);
     let admin = app.admin().await;
     let expenses = admin.on("finance.expenses");
-    let capital = admin.on("finance.capital");
+    let capital = admin.on("capital.ledger");
 
     for (field, value) in [
         ("amount", json!("0")),
@@ -265,7 +314,7 @@ async fn invalid_input_is_rejected(db: PgPool) {
     for (field, value) in [("amount", json!("-1")), ("party", json!(" "))] {
         let mut body = entry(1, "loan", "1000");
         body[field] = value;
-        let status = post(&app, "/api/finance/capital", &capital, body).await;
+        let status = post(&app, "/api/capital/ledger", &capital, body).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{field}");
     }
     let reversed = "/api/finance/expenses/summary?from=2026-12-02&to=2026-12-01";
@@ -295,10 +344,12 @@ async fn shareholders_only_view_capital(db: PgPool) {
     let shareholder = app.caller("0900000002").await;
     let manager = app.caller("0900000003").await;
 
-    let capital = "/api/finance/capital";
-    let caller = shareholder.on("finance.capital");
+    let capital = "/api/capital/ledger";
+    let caller = shareholder.on("capital.ledger");
     read(&app, capital, &caller).await;
     read(&app, &format!("{capital}/summary"), &caller).await;
+    let export = format!("{capital}/export?{DECEMBER}");
+    assert_eq!(app.get(&export, &caller).await.status, StatusCode::OK);
     let status = post(&app, capital, &caller, entry(1, "loan", "1000")).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let one = format!("{capital}/{}", test_id(1));
@@ -311,8 +362,9 @@ async fn shareholders_only_view_capital(db: PgPool) {
     for (uri, caller) in [
         (&expenses, shareholder.on("finance.expenses")),
         (&labor, shareholder.on("finance.labor-costs")),
-        (&capital.to_string(), manager.on("finance.capital")),
+        (&capital.to_string(), manager.on("capital.ledger")),
         (&capital.to_string(), manager.on("finance.expenses")),
+        (&export, manager.on("capital.ledger")),
     ] {
         let status = app.get(uri, &caller).await.status;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
@@ -323,4 +375,75 @@ async fn shareholders_only_view_capital(db: PgPool) {
             .status,
         StatusCode::OK
     );
+}
+
+#[sqlx::test]
+async fn supplies_are_costed_first_in_first_out_for_each_hill(db: PgPool) {
+    let app = TestApp::new(db);
+    let caller = app.admin().await.on("finance.supply-costs");
+    // Nhập 10 giá 100, 10 giá 200, 5 chưa ghi giá. Tháng 11 đồi A dùng 4, tháng 12 đồi A dùng 8,
+    // đồi B dùng 2, dùng chung 8 (ăn sang phần chưa ghi giá), một phiếu 5 đã hủy
+    sqlx::query(
+        "WITH author AS (SELECT id FROM users LIMIT 1),
+         hill AS (INSERT INTO hills (name) VALUES ('Khu A'), ('Khu B') RETURNING id, name),
+         plot AS (
+             INSERT INTO plots (hill_id, name) SELECT id, name FROM hill RETURNING id, name
+         ), supply AS (
+             INSERT INTO supplies (name, category, unit) VALUES ('Phân A', 'fertilizer', 'kg')
+             RETURNING id
+         ), moves AS (
+             INSERT INTO stock_movements
+                 (supply_id, kind, quantity, unit_price, moved_on, plot_id, note, created_by)
+             SELECT supply.id, v.kind, v.quantity, v.price, v.moved_on, plot.id, v.note, author.id
+             FROM supply CROSS JOIN author CROSS JOIN (VALUES
+                 ('receipt', 10, 100, DATE '2026-11-01', '', ''),
+                 ('receipt', 10, 200, DATE '2026-12-01', '', ''),
+                 ('receipt', 5, NULL, DATE '2026-12-02', '', ''),
+                 ('issue', 4, NULL, DATE '2026-11-10', 'Khu A', ''),
+                 ('issue', 8, NULL, DATE '2026-12-10', 'Khu A', ''),
+                 ('issue', 5, NULL, DATE '2026-12-11', 'Khu B', 'hủy'),
+                 ('issue', 2, NULL, DATE '2026-12-12', 'Khu B', ''),
+                 ('issue', 8, NULL, DATE '2026-12-13', '', '')
+             ) AS v (kind, quantity, price, moved_on, plot, note)
+             LEFT JOIN plot ON plot.name = v.plot
+             RETURNING id, supply_id, note
+         )
+         INSERT INTO stock_movements (supply_id, kind, quantity, moved_on, reverses_id, created_by)
+         SELECT m.supply_id, 'reversal', 5, DATE '2026-12-11', m.id, author.id
+         FROM moves m, author WHERE m.note = 'hủy'",
+    )
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let uri = format!("/api/finance/supply-costs?{DECEMBER}");
+    let report = read(&app, &uri, &caller).await;
+    let number = |value: &Value| value.as_str().unwrap().parse::<f64>().unwrap();
+    assert_eq!(number(&report["boughtAmount"]), 2000.0);
+    assert_eq!(number(&report["bought"][0]["quantity"]), 15.0);
+    assert_eq!(report["bought"][0]["unpricedCount"], 1);
+
+    let hills: Vec<_> = report["hills"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|hill| {
+            let supply = &hill["supplies"][0];
+            (
+                hill["hillName"].as_str(),
+                number(&supply["quantity"]),
+                number(&hill["amount"]),
+                supply["hasUnpriced"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        hills,
+        [
+            (Some("Khu A"), 8.0, 1000.0, false), // 6 x 100 + 2 x 200
+            (Some("Khu B"), 2.0, 400.0, false),
+            (None, 8.0, 1200.0, true), // 6 x 200, còn 2 chưa có giá
+        ]
+    );
+    assert_eq!(number(&report["usedAmount"]), 2600.0);
 }

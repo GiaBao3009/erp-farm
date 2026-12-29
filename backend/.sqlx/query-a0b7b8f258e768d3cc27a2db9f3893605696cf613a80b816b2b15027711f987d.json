@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH bounds AS (\n               SELECT $1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS start_at,\n                      ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS end_at\n           ), paid AS (\n               SELECT work_order_id, SUM(amount) AS until_end,\n                      SUM(amount) FILTER (WHERE paid_on >= $1) AS in_period\n               FROM work_order_payments WHERE paid_on <= $2\n               GROUP BY work_order_id\n           ), jobs AS (\n               SELECT o.worker_id, o.amount, p.in_period, COALESCE(p.until_end, 0) AS until_end,\n                      COALESCE(o.done_at < b.end_at, false) AS is_finished,\n                      COALESCE(o.done_at >= b.start_at AND o.done_at < b.end_at, false) AS is_done,\n                      o.paid_at IS NULL OR o.paid_at >= b.end_at AS is_open\n               FROM work_orders o\n               CROSS JOIN bounds b\n               LEFT JOIN paid p ON p.work_order_id = o.id\n           ), flags AS (\n               SELECT *, is_finished AND is_open AND (amount IS NULL OR amount > until_end)\n                             AS is_unpaid\n               FROM jobs\n           )\n           SELECT f.worker_id, k.name AS worker_name,\n                  COUNT(*) FILTER (WHERE f.is_done) AS \"done_count!\",\n                  COALESCE(SUM(f.amount) FILTER (WHERE f.is_done), 0) AS \"done_amount!\",\n                  COALESCE(SUM(f.in_period), 0) AS \"paid_amount!\",\n                  COALESCE(SUM(f.amount - f.until_end) FILTER (WHERE f.is_unpaid), 0)\n                      AS \"unpaid_amount!\",\n                  COALESCE(SUM(f.until_end) FILTER (WHERE NOT f.is_finished), 0)\n                      AS \"advance_amount!\",\n                  COUNT(*) FILTER (WHERE f.is_unpaid AND f.amount IS NULL) AS \"unpriced_count!\",\n                  BOOL_OR(f.is_unpaid) AS \"is_unpaid!\"\n           FROM flags f\n           JOIN workers k ON k.id = f.worker_id\n           WHERE f.is_done OR f.in_period > 0 OR f.is_unpaid\n              OR (NOT f.is_finished AND f.until_end > 0)\n           GROUP BY f.worker_id, k.name\n           ORDER BY lower(k.name), f.worker_id\n           LIMIT 2000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "worker_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_orders",
+            "name": "worker_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "worker_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "done_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "done_amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "paid_amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "unpaid_amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "advance_amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "unpriced_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "is_unpaid!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a0b7b8f258e768d3cc27a2db9f3893605696cf613a80b816b2b15027711f987d"
+}

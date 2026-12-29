@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod capital;
 pub mod farm;
 pub mod finance;
 pub mod incidents;
@@ -17,6 +18,7 @@ use crate::state::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         .merge(ai::router())
+        .merge(capital::router())
         .merge(farm::router())
         .merge(finance::router())
         .merge(incidents::router())

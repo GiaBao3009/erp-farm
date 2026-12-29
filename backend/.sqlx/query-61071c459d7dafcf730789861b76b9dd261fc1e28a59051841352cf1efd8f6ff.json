@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.party, l.entered_on, l.amount, l.note, l.due_on, l.annual_rate,\n                  r.repaid AS \"repaid!\", l.amount - r.repaid AS \"left!\",\n                  l.due_on - (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS days_left\n           FROM capital_entries l\n           CROSS JOIN LATERAL (\n               SELECT COALESCE(SUM(p.amount), 0) AS repaid\n               FROM capital_entries p WHERE p.loan_id = l.id\n           ) r\n           WHERE l.kind = 'loan'\n           ORDER BY l.amount <= r.repaid, l.due_on NULLS LAST, l.entered_on DESC, l.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "party",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "party"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "entered_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "entered_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "due_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "annual_rate",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "annual_rate"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "repaid!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "left!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "days_left",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "61071c459d7dafcf730789861b76b9dd261fc1e28a59051841352cf1efd8f6ff"
+}

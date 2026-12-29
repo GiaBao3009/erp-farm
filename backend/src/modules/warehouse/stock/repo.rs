@@ -4,10 +4,10 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    BoughtTotal, DayCounts, MoaIngredient, Movement, MovementKind, MovementRecord, PlotOption,
-    Supply, SupplyCategory, SupplyInput, SupplyValue,
+    BoughtSupply, BoughtTotal, DayCounts, MoaIngredient, Movement, MovementKind, MovementRecord,
+    PlotOption, Supply, SupplyCategory, SupplyInput, SupplyValue, UsedRow,
 };
-use crate::shared::period::Period;
+use crate::shared::{money_source::PaidFrom, period::Period};
 
 pub async fn today(db: impl PgExecutor<'_>) -> sqlx::Result<NaiveDate> {
     sqlx::query_scalar!(r#"SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS "today!""#)
@@ -246,8 +246,9 @@ pub async fn insert_movement(
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "INSERT INTO stock_movements
-             (request_id, supply_id, kind, quantity, unit_price, moved_on, plot_id, note, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             (request_id, supply_id, kind, quantity, unit_price, moved_on, plot_id, note, created_by,
+              paid_from, payer)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (request_id) DO NOTHING
          RETURNING id",
         request_id,
@@ -258,7 +259,9 @@ pub async fn insert_movement(
         movement.moved_on,
         movement.plot_id,
         movement.note,
-        created_by
+        created_by,
+        movement.paid_from as PaidFrom,
+        movement.payer
     )
     .fetch_optional(db)
     .await
@@ -272,7 +275,7 @@ pub async fn find_by_request(
     sqlx::query_as!(
         MovementRecord,
         r#"SELECT supply_id, kind AS "kind: MovementKind", quantity, unit_price, moved_on,
-                  plot_id, note
+                  plot_id, note, paid_from AS "paid_from: PaidFrom", payer
            FROM stock_movements WHERE request_id = $1 AND created_by = $2"#,
         request_id,
         created_by
@@ -288,7 +291,7 @@ pub async fn find_movement(
     sqlx::query_as!(
         MovementRecord,
         r#"SELECT supply_id, kind AS "kind: MovementKind", quantity, unit_price, moved_on,
-                  plot_id, note
+                  plot_id, note, paid_from AS "paid_from: PaidFrom", payer
            FROM stock_movements WHERE id = $1"#,
         id
     )
@@ -409,5 +412,82 @@ pub async fn bought_total(db: impl PgExecutor<'_>, period: Period) -> sqlx::Resu
         period.to
     )
     .fetch_one(db)
+    .await
+}
+
+/// Phần mua chịu trong `bought_total`.
+pub async fn bought_on_credit(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<Decimal> {
+    sqlx::query_scalar!(
+        r#"SELECT COALESCE(SUM(ROUND(m.quantity * m.unit_price)), 0) AS "amount!"
+           FROM stock_movements m
+           WHERE m.kind = 'receipt' AND m.paid_from = 'credit' AND m.moved_on BETWEEN $1 AND $2
+             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)"#,
+        period.from,
+        period.to
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Từng vật tư mua về trong kỳ, tính tiền như `bought_total`. Tốn nhiều tiền đứng trước.
+pub async fn list_bought(
+    db: impl PgExecutor<'_>,
+    period: Period,
+) -> sqlx::Result<Vec<BoughtSupply>> {
+    sqlx::query_as!(
+        BoughtSupply,
+        r#"SELECT s.id AS supply_id, s.name, s.category AS "category: SupplyCategory", s.unit,
+                  SUM(m.quantity) AS "quantity!",
+                  COALESCE(SUM(ROUND(m.quantity * m.unit_price)), 0) AS "amount!",
+                  COUNT(*) FILTER (WHERE m.unit_price IS NULL) AS "unpriced_count!"
+           FROM stock_movements m
+           JOIN supplies s ON s.id = m.supply_id
+           WHERE m.kind = 'receipt' AND m.moved_on BETWEEN $1 AND $2
+             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)
+           GROUP BY s.id
+           ORDER BY 6 DESC, lower(s.name), s.id"#,
+        period.from,
+        period.to
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Tiền hàng đã dùng theo nhập trước xuất trước: xếp mọi phiếu nhập nối đuôi nhau, mọi phiếu
+/// xuất nối đuôi nhau, phần nào chồng lên nhau thì lấy giá của phiếu nhập đó. Bỏ phiếu đã hủy.
+/// Mỗi vật tư của mỗi đồi làm tròn tới 1 đồng.
+pub async fn list_used(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<Vec<UsedRow>> {
+    sqlx::query_as!(
+        UsedRow,
+        r#"WITH spans AS (
+               SELECT m.supply_id, m.kind, m.unit_price, m.moved_on, m.plot_id,
+                      SUM(m.quantity) OVER earlier - m.quantity AS start_at,
+                      SUM(m.quantity) OVER earlier AS end_at
+               FROM stock_movements m
+               WHERE m.kind IN ('receipt', 'issue')
+                 AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)
+               WINDOW earlier AS (PARTITION BY m.supply_id, m.kind ORDER BY m.moved_on, m.id)
+           ), parts AS (
+               SELECT i.supply_id, i.plot_id, r.unit_price,
+                      LEAST(i.end_at, r.end_at) - GREATEST(i.start_at, r.start_at) AS quantity
+               FROM spans i
+               JOIN spans r ON r.supply_id = i.supply_id AND r.kind = 'receipt'
+                           AND r.start_at < i.end_at AND r.end_at > i.start_at
+               WHERE i.kind = 'issue' AND i.moved_on BETWEEN $1 AND $2
+           )
+           SELECT h.name AS "hill_name?", s.id AS supply_id, s.name, s.unit,
+                  SUM(p.quantity) AS "quantity!",
+                  COALESCE(ROUND(SUM(p.quantity * p.unit_price)), 0) AS "amount!",
+                  BOOL_OR(p.unit_price IS NULL) AS "has_unpriced!"
+           FROM parts p
+           JOIN supplies s ON s.id = p.supply_id
+           LEFT JOIN plots l ON l.id = p.plot_id
+           LEFT JOIN hills h ON h.id = l.hill_id
+           GROUP BY h.id, h.name, s.id
+           ORDER BY h.name NULLS LAST, 6 DESC, lower(s.name), s.id"#,
+        period.from,
+        period.to
+    )
+    .fetch_all(db)
     .await
 }

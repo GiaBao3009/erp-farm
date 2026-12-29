@@ -1,0 +1,69 @@
+<!-- Ai góp bao nhiêu -->
+<section class="card">
+  <h2>
+    {{ text.members }}
+  </h2>
+  <dl class="rows">
+    @for (member of members(); track member.name) {
+      <div>
+        <dt>
+          {{ member.name }}
+        </dt>
+        <dd>
+          {{ member.amount | vnd }}
+        </dd>
+      </div>
+    }
+  </dl>
+  @if (members().length === 0) {
+    <p class="hint">
+      {{ text.membersEmpty }}
+    </p>
+  }
+  <!-- Vườn còn nợ tiền trả hộ của ai -->
+  @if (debts().length > 0) {
+    <h2>
+      {{ text.memberDebts }}
+    </h2>
+    <dl class="rows">
+      @for (debt of debts(); track debt.name) {
+        <div>
+          <dt>
+            {{ debt.name }}
+          </dt>
+          <dd>
+            {{ debt.amount | vnd }}
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+</section>
+
+<!-- Còn nợ ai: nợ gốc còn lại, dưới là đã vay và lãi đã trả -->
+<section class="card">
+  <h2>
+    {{ text.lenders }}
+  </h2>
+  <dl class="rows">
+    @for (lender of lenders(); track lender.name) {
+      <div>
+        <dt>
+          {{ lender.name }}
+        </dt>
+        <dd>
+          {{ lender.left | vnd }}
+        </dd>
+        <dd class="hint rows__detail">
+          {{ text.borrowed }} {{ lender.borrowed | vnd }} · {{ text.interest }}
+          {{ lender.interest | vnd }}
+        </dd>
+      </div>
+    }
+  </dl>
+  @if (lenders().length === 0) {
+    <p class="hint">
+      {{ text.lendersEmpty }}
+    </p>
+  }
+</section>

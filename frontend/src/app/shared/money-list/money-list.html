@@ -18,8 +18,8 @@
         {{ item.amount | vnd }}
       </strong>
 
-      <!-- Xóa khoản ghi sai, có hỏi lại -->
-      @if (canDelete()) {
+      <!-- Sửa, xóa khoản ghi sai. Xóa có hỏi lại -->
+      @if (canDelete() || item.editLink) {
         <div
           class="actions item__actions"
           [class.item__actions--asking]="confirmingId() === item.id"
@@ -40,14 +40,25 @@
               {{ common.deleteYes }}
             </button>
           } @else {
-            <button
-              class="button"
-              type="button"
-              [attr.aria-label]="text.delete + ' ' + item.title"
-              (click)="confirmingId.set(item.id)"
-            >
-              {{ text.delete }}
-            </button>
+            @if (item.editLink; as link) {
+              <a
+                class="button"
+                [routerLink]="link"
+                [attr.aria-label]="text.edit + ' ' + item.title"
+              >
+                {{ text.edit }}
+              </a>
+            }
+            @if (canDelete()) {
+              <button
+                class="button"
+                type="button"
+                [attr.aria-label]="text.delete + ' ' + item.title"
+                (click)="confirmingId.set(item.id)"
+              >
+                {{ text.delete }}
+              </button>
+            }
           }
         </div>
       }

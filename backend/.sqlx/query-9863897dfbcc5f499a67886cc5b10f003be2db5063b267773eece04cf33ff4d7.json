@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT staff_id, month, pay_method AS \"pay_method: PayMethod\", pay_rate, worked_days,\n                  amount, paid_on, paid_from AS \"paid_from: PaidFrom\", payer\n           FROM staff_payments WHERE month = $1 ORDER BY staff_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "staff_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "staff_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "month",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "month"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pay_method: PayMethod",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "pay_method"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pay_rate",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "pay_rate"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "worked_days",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "worked_days"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "paid_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "paid_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "paid_from: PaidFrom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "paid_from"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "payer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_payments",
+            "name": "payer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9863897dfbcc5f499a67886cc5b10f003be2db5063b267773eece04cf33ff4d7"
+}

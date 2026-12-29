@@ -143,4 +143,7 @@
       </div>
     </form>
   }
+
+  <!-- Các lần trả, ứng trước hoặc trả bớt -->
+  <app-work-orders-payments [order]="order" (changed)="reload()" />
 }

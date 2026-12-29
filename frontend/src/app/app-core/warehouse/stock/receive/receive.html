@@ -81,6 +81,33 @@
       </p>
     }
 
+    <!-- Trả bằng gì, hay mua chịu -->
+    @if (!receiptForm.source().hidden()) {
+      <app-money-source [field]="receiptForm.source" [options]="sources" />
+    }
+    @if (!receiptForm.seller().hidden()) {
+      <!-- Mua chịu của ai, hẹn trả ngày nào -->
+      <div class="field-row">
+        <label class="field">
+          {{ text.movement.seller }}
+          <input type="text" autocomplete="off" [formField]="receiptForm.seller" />
+          <app-field-error [field]="receiptForm.seller" />
+        </label>
+        <label class="field">
+          {{ text.movement.dueOn }}
+          <input type="date" [formField]="receiptForm.dueOn" />
+          <app-field-error [field]="receiptForm.dueOn" />
+        </label>
+      </div>
+      <p class="tip">
+        {{ text.movement.creditTip }}
+      </p>
+    } @else if (canSeePrices()) {
+      <p class="tip">
+        {{ text.movement.costTip }}
+      </p>
+    }
+
     <!-- Ngày nhập -->
     <label class="field">
       {{ text.movement.receivedOn }}

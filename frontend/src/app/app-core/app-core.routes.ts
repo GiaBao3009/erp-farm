@@ -32,6 +32,11 @@ export const appCoreRoutes: Routes = [
     loadChildren: () => import('./labor/labor.routes').then((m) => m.laborRoutes),
   },
   {
+    path: 'capital',
+    title: `${VI.nav.capital} | ${VI.appName}`,
+    loadChildren: () => import('./capital/capital.routes').then((m) => m.capitalRoutes),
+  },
+  {
     path: 'finance',
     title: `${VI.nav.finance} | ${VI.appName}`,
     loadChildren: () => import('./finance/finance.routes').then((m) => m.financeRoutes),

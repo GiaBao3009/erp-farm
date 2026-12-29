@@ -1,0 +1,101 @@
+.fund {
+  color: var(--color-primary-strong);
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fund--negative {
+  color: var(--color-danger);
+}
+
+// Điện thoại xếp dọc, máy tính hai cột
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem 2.5rem;
+}
+
+h3 {
+  margin-bottom: 0.625rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-note);
+}
+
+.parts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.part__amount {
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.part__track {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+}
+
+.part__bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.part__bar--income {
+  background: var(--color-cost-labor);
+}
+
+.part__bar--spending {
+  background: var(--color-cost-supplies);
+}
+
+// Tiền mặt, ngân hàng nằm cạnh nhau
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+
+  div {
+    flex: 1 1 9rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-small);
+    background: var(--color-bg);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-note);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--text-item);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}

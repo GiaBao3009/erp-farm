@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE expenses\n         SET spent_on = $2, amount = $3, note = $4, paid_from = $5, payer = $6\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Numeric",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2fdd8999cb1483cd16a1403b50f53eeb73666f2c033b33e55bddb955d64e8ea8"
+}

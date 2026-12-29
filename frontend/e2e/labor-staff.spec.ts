@@ -156,7 +156,13 @@ test('Lương: xem cách tính, trả lương phải hỏi lại', async ({ page
   await card.getByRole('button', { name: 'Đúng, đã trả' }).click();
   await expect
     .poll(() => sent)
-    .toEqual({ month: '2026-12-01', paidOn: '2026-12-28', amount: '450000' });
+    .toEqual({
+      month: '2026-12-01',
+      paidOn: '2026-12-28',
+      amount: '450000',
+      paidFrom: 'bank',
+      payer: '',
+    });
 });
 
 test('Lương: đặt mức lương, hủy lần trả bấm nhầm', async ({ page }) => {

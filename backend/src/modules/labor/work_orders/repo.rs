@@ -1,13 +1,14 @@
+use rust_decimal::Decimal;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Deduction, GroupMember, PaidTotal, PlannedSupply, Pricing, PricingMethod, TaskInput, WorkOrder,
-    WorkOrderFilter, WorkOrderStatus, WorkerReport,
+    Deduction, GroupMember, PaidTotal, Payment, PaymentInput, PlannedSupply, Pricing,
+    PricingMethod, TaskInput, WorkOrder, WorkOrderFilter, WorkOrderStatus, WorkerReport,
 };
 use crate::{
     modules::{farm::farm_logs::model::FarmLogKind, warehouse::stock::model::SupplyUse},
-    shared::{period::Period, photo::Photo},
+    shared::{money_source::PaidFrom, period::Period, photo::Photo},
 };
 
 pub async fn list(
@@ -26,11 +27,16 @@ pub async fn list(
                   w.status AS "status: WorkOrderStatus", w.done_at, w.paid_at, w.note,
                   (COALESCE(w.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > w.end_date
                       AS "is_late!",
-                  w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount
+                  w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount,
+                  t.paid AS "paid_so_far!", w.amount - w.deduction - t.paid AS left_amount
            FROM work_orders w
            JOIN workers k ON k.id = w.worker_id
            LEFT JOIN plots p ON p.id = w.plot_id
            LEFT JOIN hills h ON h.id = p.hill_id
+           CROSS JOIN LATERAL (
+               SELECT COALESCE(SUM(amount), 0) AS paid
+               FROM work_order_payments WHERE work_order_id = w.id
+           ) t
            WHERE ($1::text IS NULL OR w.status = $1) AND (NOT $2 OR w.amount IS NULL)
            ORDER BY w.start_date DESC, w.id DESC
            LIMIT $3 OFFSET $4"#,
@@ -54,11 +60,16 @@ pub async fn find_by_id(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Optio
                   w.status AS "status: WorkOrderStatus", w.done_at, w.paid_at, w.note,
                   (COALESCE(w.done_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date > w.end_date
                       AS "is_late!",
-                  w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount
+                  w.deduction, w.deduction_reason, w.amount - w.deduction AS paid_amount,
+                  t.paid AS "paid_so_far!", w.amount - w.deduction - t.paid AS left_amount
            FROM work_orders w
            JOIN workers k ON k.id = w.worker_id
            LEFT JOIN plots p ON p.id = w.plot_id
            LEFT JOIN hills h ON h.id = p.hill_id
+           CROSS JOIN LATERAL (
+               SELECT COALESCE(SUM(amount), 0) AS paid
+               FROM work_order_payments WHERE work_order_id = w.id
+           ) t
            WHERE w.id = $1"#,
         id
     )
@@ -377,14 +388,118 @@ pub async fn delete(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {
     Ok(())
 }
 
-/// Thực trả = tiền khoán - tiền trừ, tính vào ngày trả theo giờ Việt Nam.
+pub async fn list_payments(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Vec<Payment>> {
+    sqlx::query_as!(
+        Payment,
+        r#"SELECT id, work_order_id, paid_on, amount, note,
+                  paid_from AS "paid_from: PaidFrom", payer
+           FROM work_order_payments WHERE work_order_id = $1
+           ORDER BY paid_on, id"#,
+        id
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Trả về `None` khi `request_id` đã được ghi trước đó.
+pub async fn insert_payment(
+    db: impl PgExecutor<'_>,
+    created_by: Uuid,
+    work_order_id: Uuid,
+    input: &PaymentInput,
+) -> sqlx::Result<Option<Payment>> {
+    sqlx::query_as!(
+        Payment,
+        r#"INSERT INTO work_order_payments
+               (request_id, work_order_id, paid_on, amount, note, paid_from, payer, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (request_id) DO NOTHING
+           RETURNING id, work_order_id, paid_on, amount, note,
+                     paid_from AS "paid_from: PaidFrom", payer"#,
+        input.request_id,
+        work_order_id,
+        input.paid_on,
+        input.amount,
+        input.note,
+        input.paid_from as PaidFrom,
+        input.payer,
+        created_by
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// Lần gửi trước với cùng mã có đúng nội dung này không.
+pub async fn is_payment_saved(
+    db: impl PgExecutor<'_>,
+    work_order_id: Uuid,
+    input: &PaymentInput,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM work_order_payments
+               WHERE request_id = $1 AND work_order_id = $2 AND paid_on = $3 AND amount = $4
+                 AND note = $5 AND paid_from = $6 AND payer = $7
+           ) AS "exists!""#,
+        input.request_id,
+        work_order_id,
+        input.paid_on,
+        input.amount,
+        input.note,
+        input.paid_from as PaidFrom,
+        input.payer
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// Lần trả cuối lúc bấm Thanh toán, ngày trả là hôm nay theo giờ Việt Nam.
+pub async fn insert_last_payment(
+    db: impl PgExecutor<'_>,
+    created_by: Uuid,
+    work_order_id: Uuid,
+    amount: Decimal,
+    (paid_from, payer): (PaidFrom, &str),
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "INSERT INTO work_order_payments
+             (work_order_id, paid_on, amount, paid_from, payer, created_by)
+         VALUES ($1, (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, $2, $3, $4, $5)",
+        work_order_id,
+        amount,
+        paid_from as PaidFrom,
+        payer,
+        created_by
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn delete_payment(
+    db: impl PgExecutor<'_>,
+    work_order_id: Uuid,
+    payment_id: Uuid,
+) -> sqlx::Result<Option<Payment>> {
+    sqlx::query_as!(
+        Payment,
+        r#"DELETE FROM work_order_payments WHERE id = $1 AND work_order_id = $2
+           RETURNING id, work_order_id, paid_on, amount, note,
+                     paid_from AS "paid_from: PaidFrom", payer"#,
+        payment_id,
+        work_order_id
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// Cộng các lần trả theo ngày trả, kể cả ứng trước. Đếm số việc có trả tiền.
 pub async fn paid_total(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<PaidTotal> {
     sqlx::query_as!(
         PaidTotal,
-        r#"SELECT COALESCE(SUM(amount - deduction), 0) AS "amount!", COUNT(*) AS "count!"
-           FROM work_orders
-           WHERE paid_at >= $1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
-             AND paid_at < ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'"#,
+        r#"SELECT COALESCE(SUM(amount), 0) AS "amount!",
+                  COUNT(DISTINCT work_order_id) AS "count!"
+           FROM work_order_payments WHERE paid_on BETWEEN $1 AND $2"#,
         period.from,
         period.to
     )
@@ -393,6 +508,7 @@ pub async fn paid_total(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result
 }
 
 /// Mỗi thợ một dòng. Thợ không có việc xong, tiền trả hay tiền nợ thì không hiện.
+/// Tiền trừ chỉ có lúc thanh toán, nên trước đó tiền còn nợ chưa bớt số trừ.
 pub async fn list_worker_reports(
     db: impl PgExecutor<'_>,
     period: Period,
@@ -402,27 +518,38 @@ pub async fn list_worker_reports(
         r#"WITH bounds AS (
                SELECT $1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS start_at,
                       ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' AS end_at
-           ), flags AS (
-               SELECT o.worker_id, o.amount, o.deduction,
-                      o.done_at >= b.start_at AS is_done,
-                      o.paid_at IS NOT NULL AND o.paid_at >= b.start_at AND o.paid_at < b.end_at
-                          AS is_paid,
-                      o.paid_at IS NULL OR o.paid_at >= b.end_at AS is_unpaid
+           ), paid AS (
+               SELECT work_order_id, SUM(amount) AS until_end,
+                      SUM(amount) FILTER (WHERE paid_on >= $1) AS in_period
+               FROM work_order_payments WHERE paid_on <= $2
+               GROUP BY work_order_id
+           ), jobs AS (
+               SELECT o.worker_id, o.amount, p.in_period, COALESCE(p.until_end, 0) AS until_end,
+                      COALESCE(o.done_at < b.end_at, false) AS is_finished,
+                      COALESCE(o.done_at >= b.start_at AND o.done_at < b.end_at, false) AS is_done,
+                      o.paid_at IS NULL OR o.paid_at >= b.end_at AS is_open
                FROM work_orders o
                CROSS JOIN bounds b
-               WHERE o.done_at < b.end_at
+               LEFT JOIN paid p ON p.work_order_id = o.id
+           ), flags AS (
+               SELECT *, is_finished AND is_open AND (amount IS NULL OR amount > until_end)
+                             AS is_unpaid
+               FROM jobs
            )
            SELECT f.worker_id, k.name AS worker_name,
                   COUNT(*) FILTER (WHERE f.is_done) AS "done_count!",
                   COALESCE(SUM(f.amount) FILTER (WHERE f.is_done), 0) AS "done_amount!",
-                  COALESCE(SUM(f.amount - f.deduction) FILTER (WHERE f.is_paid), 0)
-                      AS "paid_amount!",
-                  COALESCE(SUM(f.amount) FILTER (WHERE f.is_unpaid), 0) AS "unpaid_amount!",
+                  COALESCE(SUM(f.in_period), 0) AS "paid_amount!",
+                  COALESCE(SUM(f.amount - f.until_end) FILTER (WHERE f.is_unpaid), 0)
+                      AS "unpaid_amount!",
+                  COALESCE(SUM(f.until_end) FILTER (WHERE NOT f.is_finished), 0)
+                      AS "advance_amount!",
                   COUNT(*) FILTER (WHERE f.is_unpaid AND f.amount IS NULL) AS "unpriced_count!",
                   BOOL_OR(f.is_unpaid) AS "is_unpaid!"
            FROM flags f
            JOIN workers k ON k.id = f.worker_id
-           WHERE f.is_done OR f.is_paid OR f.is_unpaid
+           WHERE f.is_done OR f.in_period > 0 OR f.is_unpaid
+              OR (NOT f.is_finished AND f.until_end > 0)
            GROUP BY f.worker_id, k.name
            ORDER BY lower(k.name), f.worker_id
            LIMIT 2000"#,

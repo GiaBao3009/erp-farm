@@ -73,6 +73,8 @@ impl TestApp {
                 latitude: 10.5,
                 longitude: 106.25,
             }),
+            // Khóa giả, chỉ để biết API có trả ra
+            arcgis_api_key: Some("khoa-gia".into()),
             // Test không gọi ra ngoài: chưa có tọa độ thì không có thời tiết
             weather: Arc::new(WeatherClient::new(None, None).unwrap()),
             ai: Arc::new(ai),

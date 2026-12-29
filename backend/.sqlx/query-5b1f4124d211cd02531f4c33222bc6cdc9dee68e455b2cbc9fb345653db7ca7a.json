@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO capital_entries\n             (request_id, kind, entered_on, amount, party, note, created_by, paid_from, payer,\n              due_on, annual_rate, loan_id, payable_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)\n         ON CONFLICT (request_id) DO NOTHING\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Date",
+        "Numeric",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Numeric",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5b1f4124d211cd02531f4c33222bc6cdc9dee68e455b2cbc9fb345653db7ca7a"
+}

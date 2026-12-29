@@ -1,0 +1,67 @@
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (payable(); as item) {
+  <!-- Tiêu đề -->
+  <h1>{{ text.payTitle }}: {{ item.party }}</h1>
+
+  <!-- Phiếu trả tiền -->
+  <form class="card form" [formRoot]="payForm">
+    <!-- Đang nợ bao nhiêu -->
+    <p>
+      {{ text.kinds[item.kind] }}, {{ text.left }}
+      <strong>
+        {{ item.left | vnd }}
+      </strong>
+    </p>
+
+    <!-- Số tiền trả, ngày trả -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.payAmount }}
+        <input type="text" inputmode="numeric" autocomplete="off" [formField]="payForm.amount" />
+        <app-field-error [field]="payForm.amount" />
+      </label>
+      <label class="field">
+        {{ text.paidOn }}
+        <input type="date" [formField]="payForm.paidOn" />
+        <app-field-error [field]="payForm.paidOn" />
+      </label>
+    </div>
+
+    <!-- Nhắc không ghi lại lần nữa ở chỗ khác -->
+    <p class="tip">
+      {{ text.payTips[item.kind] }}
+    </p>
+
+    <!-- Tiền từ đâu -->
+    <app-money-source [field]="payForm.source" />
+
+    <!-- Ghi chú -->
+    <label class="field">
+      {{ text.note }}
+      <textarea rows="2" [formField]="payForm.note"></textarea>
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/capital/payables/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="payForm().submitting()">
+        {{ text.payYes }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <p>
+    {{ common.loading }}
+  </p>
+}

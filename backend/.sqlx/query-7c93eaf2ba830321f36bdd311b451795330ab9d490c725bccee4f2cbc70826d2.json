@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT MIN(name) AS \"name!\", SUM(amount) AS \"amount!\"\n           FROM (\n               SELECT payer AS name, -amount AS amount FROM money_moves\n               WHERE paid_from = 'member' AND moved_on BETWEEN $1 AND $2\n               UNION ALL\n               SELECT party, CASE WHEN kind = 'member_advance' THEN amount ELSE -amount END\n               FROM capital_entries\n               WHERE kind IN ('member_advance', 'member_advance_return')\n                 AND entered_on BETWEEN $1 AND $2\n           ) d\n           GROUP BY lower(name)\n           HAVING SUM(amount) <> 0\n           ORDER BY SUM(amount) DESC, lower(MIN(name))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "7c93eaf2ba830321f36bdd311b451795330ab9d490c725bccee4f2cbc70826d2"
+}

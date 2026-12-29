@@ -23,7 +23,10 @@ use crate::{
         },
         warehouse::stock,
     },
-    shared::audit::{self, AuditEntry},
+    shared::{
+        audit::{self, AuditEntry},
+        money_source::PaidFrom,
+    },
 };
 
 /// Giờ Việt Nam đi trước UTC 7 tiếng, không có giờ mùa hè
@@ -157,6 +160,8 @@ pub async fn set_done(
         status,
         deduction: None,
         deduction_reason: String::new(),
+        paid_from: PaidFrom::default(),
+        payer: String::new(),
         supplies_used: input.supplies_used,
     };
     work_orders::service::change_status(db, actor, id, input).await?;

@@ -25,7 +25,10 @@ use crate::{
             model::{ReceiptInput, SupplyInput},
         },
     },
-    shared::photo::{MAX_PHOTO_BYTES, read_jpeg},
+    shared::{
+        money_source::PaidFrom,
+        photo::{MAX_PHOTO_BYTES, read_jpeg},
+    },
 };
 
 /// Một phút ghi âm: 16.000 mẫu mỗi giây, mỗi mẫu 2 byte
@@ -149,8 +152,10 @@ pub async fn save_bill(db: &PgPool, actor: &CurrentUser, input: BillInput) -> Re
                     spent_on: input.bought_on,
                     amount,
                     note: name,
+                    paid_from: PaidFrom::default(),
+                    payer: String::new(),
                 };
-                expenses::service::create_in(&mut tx, actor, expense).await?;
+                expenses::service::create_in(&mut tx, actor, expense, None).await?;
             }
             BillItemInput::Stock {
                 request_id,
@@ -181,6 +186,9 @@ pub async fn save_bill(db: &PgPool, actor: &CurrentUser, input: BillInput) -> Re
                     unit_price,
                     moved_on: input.bought_on,
                     note: String::new(),
+                    paid_from: PaidFrom::default(),
+                    payer: String::new(),
+                    credit: None,
                 };
                 stock::service::receive_in(&mut tx, actor, receipt).await?;
             }

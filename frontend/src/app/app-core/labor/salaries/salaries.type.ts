@@ -1,3 +1,5 @@
+import { MoneySource } from '~/shared/money-source/money-source';
+
 export type PayMethod = 'monthly' | 'daily';
 
 // Lương một người trong tháng. Tiền là chuỗi để không sai số, do BE tính
@@ -26,7 +28,7 @@ export interface RateInput {
   payRate: string;
 }
 
-export interface PayInput {
+export interface PayInput extends MoneySource {
   month: string;
   paidOn: string;
   // Số tiền đang hiện trên màn hình, BE so lại trước khi ghi

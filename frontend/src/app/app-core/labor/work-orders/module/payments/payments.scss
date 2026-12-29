@@ -1,0 +1,11 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+// Khoảng cách do lưới trên lo
+h2,
+.card {
+  margin: 0;
+}

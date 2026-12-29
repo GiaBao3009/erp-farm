@@ -228,8 +228,38 @@ test('nhập kho có giá, gửi lại sau khi mất sóng vẫn dùng một mã
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page).toHaveURL('/warehouse/stock/get-list');
 
-  expect(sent[1]).toMatchObject({ supplyId: 'npk', quantity: '50', unitPrice: '16000' });
+  expect(sent[1]).toMatchObject({
+    supplyId: 'npk',
+    quantity: '50',
+    unitPrice: '16000',
+    credit: null,
+  });
   expect(sent[1].requestId).toBe(sent[0].requestId);
+});
+
+test('nhập kho mua chịu thì ghi người bán, ngày hẹn', async ({ page }) => {
+  let sent: object | undefined;
+  await page.route('**/api/warehouse/stock/receipts', (route) => {
+    sent = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+  await page.goto('/warehouse/stock/get-list');
+  await page.getByRole('link', { name: 'Nhập kho' }).click();
+  await expect(page.getByRole('heading', { name: 'Nhập kho' })).toBeVisible();
+  await page.getByLabel('Vật tư').selectOption('npk');
+  await page.getByLabel('Số lượng').fill('50');
+  // Chưa ghi giá thì chưa hỏi trả bằng gì
+  await expect(page.getByLabel('Mua chịu')).toHaveCount(0);
+  await page.getByLabel('Giá mua 1 kg (đồng)').fill('16.000');
+  await page.getByLabel('Mua chịu', { exact: true }).check();
+  await page.getByLabel('Mua chịu của ai').fill('Đại lý D');
+  await page.getByLabel('Hẹn trả ngày').fill('2030-01-15');
+  await expect(page.getByText('đừng nhập kho lần nữa')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect
+    .poll(() => sent)
+    .toMatchObject({ paidFrom: 'credit', credit: { seller: 'Đại lý D', dueOn: '2030-01-15' } });
 });
 
 test('xuất dùng cho một đồi, thiếu hàng thì báo', async ({ page }) => {

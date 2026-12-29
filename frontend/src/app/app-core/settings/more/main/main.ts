@@ -17,6 +17,7 @@ interface MoreItem {
 // Màu ô biểu tượng, để liếc là nhận ra mục
 const TONES: Partial<Record<IconName, string>> = {
   finance: 'warning',
+  capital: 'success',
   alert: 'danger',
   camera: 'info',
   weather: 'info',

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { FinishQuestion } from '~/shared/farm-work';
 
 import {
+  PaymentInput,
   PricingInput,
   StatusInput,
   WorkOrderDetail,
@@ -35,6 +36,15 @@ export class WorkOrdersService {
 
   async setPricing(id: string, input: PricingInput): Promise<void> {
     await firstValueFrom(this.http.put(`${URL}/${id}/pricing`, input));
+  }
+
+  // Trả một phần hoặc ứng trước
+  async pay(id: string, input: PaymentInput): Promise<void> {
+    await firstValueFrom(this.http.post(`${URL}/${id}/payments`, input));
+  }
+
+  async removePayment(id: string, paymentId: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`${URL}/${id}/payments/${paymentId}`));
   }
 
   // Hỏi máy chủ có phải nhập phân thuốc đã dùng trước khi báo xong không

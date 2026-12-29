@@ -3,6 +3,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::shared::money_source::PaidFrom;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "TEXT", rename_all = "snake_case")]
@@ -36,6 +38,8 @@ pub struct Payment {
     pub worked_days: Decimal,
     pub amount: Decimal,
     pub paid_on: NaiveDate,
+    pub paid_from: PaidFrom,
+    pub payer: String,
 }
 
 /// Lương một người trong tháng. Tháng đã trả thì mọi số lấy từ lần trả đó.
@@ -69,4 +73,8 @@ pub struct PayInput {
     pub paid_on: NaiveDate,
     /// Số tiền người bấm đang thấy. Khác số tính lại thì không trả
     pub amount: Decimal,
+    #[serde(default)]
+    pub paid_from: PaidFrom,
+    #[serde(default)]
+    pub payer: String,
 }

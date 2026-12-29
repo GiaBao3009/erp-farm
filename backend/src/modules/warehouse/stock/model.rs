@@ -3,6 +3,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::{modules::capital::payables::model::CreditInput, shared::money_source::PaidFrom};
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "text", rename_all = "snake_case")]
@@ -12,6 +14,18 @@ pub enum SupplyCategory {
     Tool,
     #[default]
     Other,
+}
+
+impl SupplyCategory {
+    /// Tên trên file Excel, trùng với chữ trên màn hình.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Fertilizer => "Phân bón",
+            Self::Pesticide => "Thuốc",
+            Self::Tool => "Nông cụ, máy",
+            Self::Other => "Khác",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -155,6 +169,9 @@ pub struct MovementRecord {
     pub moved_on: NaiveDate,
     pub plot_id: Option<Uuid>,
     pub note: String,
+    /// Chỉ có nghĩa ở phiếu nhập
+    pub paid_from: PaidFrom,
+    pub payer: String,
 }
 
 #[derive(Default, Deserialize)]
@@ -187,6 +204,13 @@ pub struct ReceiptInput {
     pub moved_on: NaiveDate,
     #[serde(default)]
     pub note: String,
+    #[serde(default)]
+    pub paid_from: PaidFrom,
+    /// Người trả hộ, khi `paid_from` là `member`
+    #[serde(default)]
+    pub payer: String,
+    /// Bắt buộc khi mua chịu
+    pub credit: Option<CreditInput>,
 }
 
 #[derive(Deserialize)]
@@ -209,4 +233,59 @@ pub struct BoughtTotal {
     pub count: i64,
     /// Phiếu nhập chưa ghi giá, nên số tiền đang thiếu
     pub unpriced_count: i64,
+}
+
+/// Một vật tư mua về trong kỳ.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoughtSupply {
+    pub supply_id: Uuid,
+    pub name: String,
+    pub category: SupplyCategory,
+    pub unit: String,
+    pub quantity: Decimal,
+    pub amount: Decimal,
+    pub unpriced_count: i64,
+}
+
+/// Một vật tư đã dùng cho một đồi trong kỳ.
+pub struct UsedRow {
+    pub hill_name: Option<String>,
+    pub supply_id: Uuid,
+    pub name: String,
+    pub unit: String,
+    pub quantity: Decimal,
+    pub amount: Decimal,
+    pub has_unpriced: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsedSupply {
+    pub supply_id: Uuid,
+    pub name: String,
+    pub unit: String,
+    pub quantity: Decimal,
+    pub amount: Decimal,
+    /// Có phần hàng lấy từ phiếu nhập chưa ghi giá, nên số tiền đang thiếu
+    pub has_unpriced: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HillUse {
+    /// Trống là dùng chung, không ghi cho đồi nào
+    pub hill_name: Option<String>,
+    pub amount: Decimal,
+    pub supplies: Vec<UsedSupply>,
+}
+
+/// Báo cáo vật tư: mua gì, mỗi đồi dùng bao nhiêu.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupplyReport {
+    pub bought_amount: Decimal,
+    pub used_amount: Decimal,
+    pub bought: Vec<BoughtSupply>,
+    pub hills: Vec<HillUse>,
 }

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO capital_import_rows (id, created_by) VALUES ($1, $2)\n         ON CONFLICT (id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c737d4a4710378c82407caeabdc3d18e96e4687847ade0b1c028c087d0178dfd"
+}

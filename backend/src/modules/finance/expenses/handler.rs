@@ -53,3 +53,20 @@ pub async fn remove(
     service::remove(&state.db, &actor, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+pub async fn update(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+    AppJson(input): AppJson<ExpenseInput>,
+) -> Result<StatusCode, AppError> {
+    service::update(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn get_by_id(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ExpenseInput>, AppError> {
+    Ok(Json(service::get_by_id(&state.db, id).await?))
+}

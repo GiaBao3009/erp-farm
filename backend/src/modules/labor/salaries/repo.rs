@@ -3,7 +3,10 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{PayMethod, Payment, Rate, RateRow};
-use crate::{modules::labor::work_orders::model::PaidTotal, shared::period::Period};
+use crate::{
+    modules::labor::work_orders::model::PaidTotal,
+    shared::{money_source::PaidFrom, period::Period},
+};
 
 pub async fn list_rates(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<RateRow>> {
     sqlx::query_as!(
@@ -47,7 +50,7 @@ pub async fn list_payments(
     sqlx::query_as!(
         Payment,
         r#"SELECT staff_id, month, pay_method AS "pay_method: PayMethod", pay_rate, worked_days,
-                  amount, paid_on
+                  amount, paid_on, paid_from AS "paid_from: PaidFrom", payer
            FROM staff_payments WHERE month = $1 ORDER BY staff_id"#,
         month
     )
@@ -78,8 +81,9 @@ pub async fn insert_payment(
 ) -> sqlx::Result<()> {
     sqlx::query!(
         "INSERT INTO staff_payments
-             (staff_id, month, pay_method, pay_rate, worked_days, amount, paid_on, paid_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+             (staff_id, month, pay_method, pay_rate, worked_days, amount, paid_on, paid_by,
+              paid_from, payer)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
         payment.staff_id,
         payment.month,
         payment.pay_method as PayMethod,
@@ -87,7 +91,9 @@ pub async fn insert_payment(
         payment.worked_days,
         payment.amount,
         payment.paid_on,
-        paid_by
+        paid_by,
+        payment.paid_from as PaidFrom,
+        payment.payer
     )
     .execute(db)
     .await?;
@@ -103,7 +109,8 @@ pub async fn delete_payment(
         Payment,
         r#"DELETE FROM staff_payments WHERE staff_id = $1 AND month = $2
            RETURNING staff_id, month, pay_method AS "pay_method: PayMethod", pay_rate,
-                     worked_days, amount, paid_on"#,
+                     worked_days, amount, paid_on, paid_from AS "paid_from: PaidFrom",
+                     payer"#,
         staff_id,
         month
     )

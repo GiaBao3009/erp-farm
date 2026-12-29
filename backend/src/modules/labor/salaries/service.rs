@@ -14,6 +14,7 @@ use crate::{
     modules::labor::{staff, work_orders::model::PaidTotal},
     shared::{
         audit::{self, AuditEntry},
+        money_source::validate_payer,
         month::month_bounds,
         number::validate_positive,
         period::Period,
@@ -146,7 +147,8 @@ pub async fn pay(
     staff_id: Uuid,
     input: PayInput,
 ) -> Result<(), AppError> {
-    // Bước 1: Validate ngày
+    // Bước 1: Validate ngày, người trả hộ
+    let payer = validate_payer(input.paid_from, &input.payer)?;
     let (month, _) = month_bounds(input.month)?;
     let today = staff::service::today(db).await?;
     if month > today {
@@ -189,6 +191,8 @@ pub async fn pay(
         worked_days,
         amount,
         paid_on: input.paid_on,
+        paid_from: input.paid_from,
+        payer,
     };
     repo::insert_payment(&mut *tx, actor.id, &payment).await?;
     record(&mut tx, actor, "pay", staff_id, None, Some(&payment)).await?;

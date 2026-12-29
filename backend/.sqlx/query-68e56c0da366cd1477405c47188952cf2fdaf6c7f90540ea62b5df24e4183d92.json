@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE((SELECT SUM(amount) FROM capital_entries WHERE payable_id = $1), 0)\n                + COALESCE((SELECT SUM(amount) FROM expenses WHERE payable_id = $1), 0)\n                  AS \"paid!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "paid!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "68e56c0da366cd1477405c47188952cf2fdaf6c7f90540ea62b5df24e4183d92"
+}

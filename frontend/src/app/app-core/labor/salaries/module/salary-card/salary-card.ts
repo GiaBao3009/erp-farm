@@ -1,9 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 
 import { VI } from '~/shared/i18n/vi';
 import { InitialPipe } from '~/shared/initial-pipe';
+import {
+  MoneySourceField,
+  moneySourceSchema,
+  NO_SOURCE,
+  toMoneySource,
+} from '~/shared/money-source/money-source';
 import { periodOf } from '~/shared/period';
 import { QuantityPipe } from '~/shared/quantity-pipe';
 import { VndPipe } from '~/shared/vnd-pipe';
@@ -13,7 +20,7 @@ import { PayInput, Salary } from '../../salaries.type';
 
 // Lương một người trong tháng. Trả và hủy đều hỏi lại trước khi làm
 @Component({
-  imports: [DatePipe, InitialPipe, QuantityPipe, RouterLink, VndPipe],
+  imports: [DatePipe, InitialPipe, MoneySourceField, QuantityPipe, RouterLink, VndPipe],
   selector: 'app-salaries-salary-card',
   styleUrl: './salary-card.scss',
   templateUrl: './salary-card.html',
@@ -44,13 +51,17 @@ export class SalaryCard {
     computation: () => false,
   });
   protected readonly paidOn = signal(this.today);
+  protected readonly source = form(signal(NO_SOURCE), moneySourceSchema);
   protected readonly isDateValid = computed(
     () => this.paidOn() >= this.firstDay() && this.paidOn() <= this.today,
   );
 
   protected confirmPay(): void {
     const { amount } = this.salary();
-    if (amount === null || !this.isDateValid()) return;
-    this.paid.emit({ month: this.firstDay(), paidOn: this.paidOn(), amount });
+    // Chưa ghi tên người trả hộ thì hiện câu báo lỗi ở ô đó
+    this.source.payer().markAsTouched();
+    if (amount === null || !this.isDateValid() || this.source().invalid()) return;
+    const source = toMoneySource(this.source().value());
+    this.paid.emit({ month: this.firstDay(), paidOn: this.paidOn(), amount, ...source });
   }
 }

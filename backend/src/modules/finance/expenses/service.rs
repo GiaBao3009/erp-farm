@@ -13,11 +13,13 @@ use crate::{
     },
     error::AppError,
     modules::{
+        capital::payables,
         labor::{salaries, work_orders},
         warehouse::stock,
     },
     shared::{
         audit::{self, AuditEntry},
+        money_source::validate_payer,
         number::validate_positive,
         pagination::{Page, PageQuery},
         period::Period,
@@ -60,6 +62,21 @@ fn change_percent(current: Decimal, previous: Decimal) -> Option<Decimal> {
     Some((ratio * Decimal::ONE_HUNDRED).round_dp_with_strategy(0, MidpointAwayFromZero))
 }
 
+/// Cho Tài chính: mọi khoản chi của vườn, gồm cả lương. Chỉ trả số tổng, không tách lương ra.
+pub async fn farm_total(db: &PgPool, period: Period) -> Result<Decimal, AppError> {
+    let labor = work_orders::service::paid_total(db, period).await?.amount;
+    let salaries = salaries::service::paid_total(db, period).await?.amount;
+    let supplies = stock::service::bought_total(db, period).await?.amount;
+    Ok(labor + salaries + supplies + repo::total(db, period).await?.amount)
+}
+
+/// Cho file Excel: mọi khoản chi khác trong kỳ, cũ đứng trước.
+pub async fn list_all(db: &PgPool, period: Period) -> Result<Vec<Expense>, AppError> {
+    let mut rows = repo::list(db, period, i64::MAX, 0).await?;
+    rows.reverse();
+    Ok(rows)
+}
+
 async fn period_summary(
     db: &PgPool,
     actor: &CurrentUser,
@@ -87,28 +104,31 @@ async fn period_summary(
     })
 }
 
+/// Cho form sửa.
+pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<ExpenseInput, AppError> {
+    let (input, _) = repo::lock(db, id).await?.ok_or(AppError::NotFound)?;
+    Ok(input)
+}
+
 pub async fn create(db: &PgPool, actor: &CurrentUser, input: ExpenseInput) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
-    create_in(&mut tx, actor, input).await?;
+    create_in(&mut tx, actor, input, None).await?;
     tx.commit().await?;
     Ok(())
 }
 
-/// Như trên, chạy trong transaction có sẵn khi lưu cả hóa đơn.
+/// Như trên, chạy trong transaction có sẵn khi lưu cả hóa đơn, hoặc khi trả một khoản còn nợ.
 pub async fn create_in(
     connection: &mut PgConnection,
     actor: &CurrentUser,
     input: ExpenseInput,
+    payable_id: Option<Uuid>,
 ) -> Result<(), AppError> {
     // Bước 1: Validate
-    let input = ExpenseInput {
-        amount: validate_positive(input.amount, 0, "Số tiền")?,
-        note: validate_text(&input.note, 500, "Mua cái gì")?,
-        ..input
-    };
+    let input = validate(input)?;
 
     // Bước 2: Lưu. Trùng request_id thì đối chiếu với khoản đã ghi
-    let Some(id) = repo::insert(&mut *connection, actor.id, &input).await? else {
+    let Some(id) = repo::insert(&mut *connection, actor.id, &input, payable_id).await? else {
         return if repo::is_saved(&mut *connection, actor.id, &input).await? {
             Ok(())
         } else {
@@ -128,6 +148,43 @@ pub async fn create_in(
         after: audit::snapshot(&input)?,
     };
     audit::record(&mut *connection, entry).await?;
+    Ok(())
+}
+
+/// Cũng dùng khi Tài chính xem trước file Excel, để báo lỗi từng dòng.
+pub fn validate(input: ExpenseInput) -> Result<ExpenseInput, AppError> {
+    Ok(ExpenseInput {
+        amount: validate_positive(input.amount, 0, "Số tiền")?,
+        note: validate_text(&input.note, 500, "Mua cái gì")?,
+        payer: validate_payer(input.paid_from, &input.payer)?,
+        ..input
+    })
+}
+
+/// Hy chốt ngày 29/12/2026: khoản đã ghi thì sửa được. Số cũ và số mới nằm trong `audit_logs`.
+pub async fn update(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: ExpenseInput,
+) -> Result<(), AppError> {
+    let input = validate(input)?;
+    let mut tx = db.begin().await?;
+    let (before, payable_id) = repo::lock(&mut *tx, id).await?.ok_or(AppError::NotFound)?;
+    repo::update(&mut *tx, id, &input).await?;
+    if let Some(payable_id) = payable_id {
+        payables::service::check_not_overpaid(&mut tx, payable_id).await?;
+    }
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action: "update",
+        entity: ENTITY,
+        entity_id: id,
+        before: audit::snapshot(&before)?,
+        after: audit::snapshot(&input)?,
+    };
+    audit::record(&mut *tx, entry).await?;
+    tx.commit().await?;
     Ok(())
 }
 

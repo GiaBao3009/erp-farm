@@ -20,6 +20,8 @@ const EXPENSE = {
   amount: '150000.00',
   note: 'Ống béc',
   createdByName: 'Quản trị',
+  paidFrom: 'cash',
+  payer: '',
 };
 const LOAN = {
   id: 'entry-1',
@@ -28,6 +30,21 @@ const LOAN = {
   amount: '6000000.00',
   party: 'Ngân hàng A',
   note: 'Kỳ hạn 1 năm',
+  paidFrom: 'bank',
+  payer: '',
+};
+// Khoản vay còn 5 ngày tới hạn
+const OPEN_LOAN = {
+  id: 'entry-1',
+  party: 'Ngân hàng A',
+  enteredOn: '2026-12-05',
+  amount: '6000000.00',
+  note: '',
+  dueOn: '2027-01-02',
+  annualRate: '8.50',
+  repaid: '2000000.00',
+  left: '4000000.00',
+  daysLeft: 5,
 };
 
 test.beforeEach(({ page }) => page.clock.setFixedTime('2026-12-28T03:00:00Z'));
@@ -43,20 +60,46 @@ async function openExpenses(page: Page): Promise<void> {
 }
 
 async function openCapital(page: Page): Promise<void> {
-  await page.route('**/api/finance/capital?*', (route) =>
+  await page.route('**/api/capital/ledger?*', (route) =>
     route.fulfill({ json: { items: [LOAN], hasMore: false } }),
   );
-  await page.route('**/api/finance/capital/summary', (route) =>
+  await page.route('**/api/capital/ledger/summary', (route) =>
     route.fulfill({
       json: {
-        totals: [{ kind: 'loan', amount: '6000000.00' }],
+        totals: [
+          { kind: 'loan', amount: '6000000.00' },
+          { kind: 'contribution', amount: '9000000.00' },
+          { kind: 'loan_repayment', amount: '2000000.00' },
+        ],
+        fundLeft: '12000000.00',
+        cashLeft: '2000000.00',
+        bankLeft: '10000000.00',
+        farmCost: '1000000.00',
         loanLeft: '4000000.00',
         depositLeft: '0',
         advanceLeft: '0',
+        memberAdvanceLeft: '0',
+        memberDebts: [{ name: 'Người B', amount: '700000.00' }],
+        members: [{ name: 'Người A', amount: '9000000.00' }],
+        lenders: [
+          {
+            name: 'Ngân hàng A',
+            borrowed: '6000000.00',
+            repaid: '2000000.00',
+            left: '4000000.00',
+            interest: '300000.00',
+          },
+        ],
       },
     }),
   );
-  await page.goto('/finance/capital/get-list');
+  await page.route('**/api/capital/ledger/month?*', (route) =>
+    route.fulfill({
+      json: { opening: '5000000', income: '8000000', spending: '1000000', closing: '12000000' },
+    }),
+  );
+  await page.route('**/api/capital/ledger/loans', (route) => route.fulfill({ json: [OPEN_LOAN] }));
+  await page.goto('/capital/ledger/get-list');
 }
 
 async function expectAccessible(page: Page): Promise<void> {
@@ -168,6 +211,7 @@ test('Nhân công: tổng đã trả, còn nợ, lọc từng thợ', async ({ p
             paidAmount: '4000000.00',
             unpaidAmount: '2000000.00',
             unpricedCount: 1,
+            advanceAmount: '500000.00',
             isUnpaid: true,
           },
           {
@@ -178,6 +222,7 @@ test('Nhân công: tổng đã trả, còn nợ, lọc từng thợ', async ({ p
             paidAmount: '1000000.00',
             unpaidAmount: '0.00',
             unpricedCount: 0,
+            advanceAmount: '0',
             isUnpaid: false,
           },
         ],
@@ -198,6 +243,7 @@ test('Nhân công: tổng đã trả, còn nợ, lọc từng thợ', async ({ p
   await expect(row).toContainText('Thợ A');
   await expect(row).toContainText('2.000.000');
   await expect(row).toContainText('1 việc chưa ghi tiền');
+  await expect(row).toContainText('Đã ứng 500.000');
 
   await page.getByRole('button', { name: 'Đã trả hết (1)' }).click();
   await expect(row).toHaveCount(1);
@@ -210,15 +256,23 @@ test('Tài chính: nợ còn lại, tổng từng loại, lọc, ghi khoản m�
   await openCapital(page);
 
   await expect(page.locator('app-stat-cards')).toContainText('4.000.000');
-  await expect(page.locator('.totals')).toContainText('Rút tiết kiệm');
+  // Mục đang bằng 0 thì không có thẻ
+  await expect(page.locator('app-stat-cards')).not.toContainText('tạm ứng');
+  const fund = page.locator('app-ledger-fund-summary');
+  await expect(fund).toContainText('12.000.000');
+  await expect(fund).toContainText(/Góp vốn.*9\.000\.000/s);
+  await expect(fund).toContainText(/Chi phí vườn.*1\.000\.000/s);
+  await expect(page.locator('app-ledger-parties')).toContainText('Người A');
+  await expect(page.locator('app-ledger-parties')).toContainText('300.000');
+  await expect(page.locator('.flow')).toContainText('Hiện còn');
   await expect(page.locator('app-money-list')).toContainText('Vay tiền: Ngân hàng A');
   await expectAccessible(page);
-  const filtered = page.waitForRequest(/capital\?.*kind=loan$/);
+  const filtered = page.waitForRequest(/ledger\?.*kind=loan$/);
   await page.getByLabel('Loại').selectOption('Vay tiền');
   await filtered;
 
   let sent: object | undefined;
-  await page.route('**/api/finance/capital', (route) => {
+  await page.route('**/api/capital/ledger', (route) => {
     sent = route.request().postDataJSON();
     return route.fulfill({ status: 201 });
   });
@@ -228,12 +282,72 @@ test('Tài chính: nợ còn lại, tổng từng loại, lọc, ghi khoản m�
   await page.getByLabel('Số tiền').fill('300000');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Lưu' }).click();
-  await expect(page).toHaveURL('/finance/capital/get-list');
+  await expect(page).toHaveURL('/capital/ledger/get-list');
   expect(sent).toMatchObject({ kind: 'loan_interest', party: 'Ngân hàng A', amount: '300000' });
 });
 
+test('Tài chính: xuất Excel đúng tháng đang chọn', async ({ page }) => {
+  await mockSession(page);
+  await openCapital(page);
+  await page.route('**/api/capital/ledger/export?*', (route) =>
+    route.fulfill({ body: 'file', contentType: 'application/octet-stream' }),
+  );
+
+  await page.getByRole('button', { name: 'Kỳ trước' }).click();
+  await expect(page.locator('.flow')).toContainText('Cuối tháng còn');
+  const sent = page.waitForRequest(/export\?from=2026-11-01&to=2026-11-30/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Xuất Excel' }).click();
+  await sent;
+  expect((await download).suggestedFilename()).toBe('Tai-chinh-2026-11.xlsx');
+});
+
+test('Vật tư: đã mua, đã dùng theo đồi', async ({ page }) => {
+  await mockSession(page);
+  const supply = { supplyId: 'supply-1', name: 'Phân A', unit: 'kg' };
+  await page.route('**/api/finance/supply-costs?*', (route) =>
+    route.fulfill({
+      json: {
+        boughtAmount: '2000000',
+        usedAmount: '1600000',
+        bought: [
+          {
+            ...supply,
+            category: 'fertilizer',
+            quantity: '15',
+            amount: '2000000',
+            unpricedCount: 1,
+          },
+        ],
+        hills: [
+          {
+            hillName: 'Đồi 1',
+            amount: '1000000',
+            supplies: [{ ...supply, quantity: '8.5', amount: '1000000', hasUnpriced: false }],
+          },
+          {
+            hillName: null,
+            amount: '600000',
+            supplies: [{ ...supply, quantity: '3', amount: '600000', hasUnpriced: true }],
+          },
+        ],
+      },
+    }),
+  );
+  await openExpenses(page);
+  const month = page.waitForRequest(/supply-costs\?from=2026-12-01&to=2026-12-31/);
+  await page.getByRole('link', { name: 'Vật tư', exact: true }).click();
+  await month;
+
+  await expect(page.locator('app-stat-cards')).toContainText('2.000.000');
+  await expect(page.locator('.hills')).toContainText(/Đồi 1.*8,5 kg/s);
+  await expect(page.locator('.hills')).toContainText('Dùng chung cả vườn');
+  await expect(page.getByText('chưa ghi giá')).toHaveCount(2);
+  await expectAccessible(page);
+});
+
 test('cổ đông chỉ thấy Tài chính, không có nút ghi và xóa', async ({ page }) => {
-  await mockSession(page, { ...ADMIN, permissions: { 'finance.capital': VIEW } });
+  await mockSession(page, { ...ADMIN, permissions: { 'capital.ledger': VIEW } });
   await openCapital(page);
 
   await expect(page.locator('app-money-list')).toContainText('Ngân hàng A');
@@ -242,4 +356,215 @@ test('cổ đông chỉ thấy Tài chính, không có nút ghi và xóa', async
   await expect(page.getByRole('link', { name: 'Nhân công' })).toBeHidden();
   await page.goto('/finance/expenses/get-list');
   await expect(page).toHaveURL('/settings/menu/main');
+});
+
+test('sửa chi phí khác đã ghi, đổi sang người trả hộ', async ({ page }) => {
+  await mockSession(page);
+  await openExpenses(page);
+  await expect(page.locator('app-money-list')).toContainText('Tiền mặt · Quản trị');
+  let sent: object | undefined;
+  await page.route('**/api/finance/expenses/expense-1', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: EXPENSE });
+    sent = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.getByRole('link', { name: 'Sửa Ống béc' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sửa chi phí khác');
+  await expect(page.getByLabel('Số tiền')).toHaveValue('150.000');
+  // Ghi chú nhỏ, nghiêng, nhắc không ghi trùng
+  await expect(page.locator('.tip').first()).toHaveCSS('font-style', 'italic');
+  await page.getByLabel('Số tiền').fill('180.000');
+  await page.getByLabel('Người trả hộ').check();
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Không được để trống')).toBeVisible();
+  await page.getByLabel('Ai trả hộ').fill('Người B');
+  await expect(page.getByText('Đừng ghi thêm Ứng tiền túi')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/finance/expenses/get-list');
+  expect(sent).toMatchObject({ amount: '180000', paidFrom: 'member', payer: 'Người B' });
+});
+
+test('Tài chính: hai chỗ để tiền, hạn vay, bấm Trả gốc thì điền sẵn', async ({ page }) => {
+  await mockSession(page);
+  await openCapital(page);
+  await expect(page.locator('.places')).toContainText(/Tiền mặt.*2\.000\.000/s);
+  await expect(page.locator('.places')).toContainText(/Ngân hàng.*10\.000\.000/s);
+  await expect(page.locator('app-ledger-parties')).toContainText(/Người B.*700\.000/s);
+  const loans = page.locator('app-ledger-loans');
+  await expect(loans).toContainText('Còn 5 ngày');
+  await expect(loans).toContainText('8,5% một năm');
+
+  let sent: object | undefined;
+  await page.route('**/api/capital/ledger', (route) => {
+    sent = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+  await loans.getByRole('link', { name: 'Trả gốc Ngân hàng A' }).click();
+  await expect(page.getByLabel('Loại khoản')).toHaveValue('loan_repayment');
+  await expect(page.getByLabel('Trả cho khoản vay nào')).toHaveValue('entry-1');
+  await expect(page.getByText('Chỉ ghi tiền gốc')).toBeVisible();
+  await page.getByLabel('Số tiền').fill('1.000.000');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/capital/ledger/get-list');
+  expect(sent).toMatchObject({ loanId: 'entry-1', party: 'Ngân hàng A', amount: '1000000' });
+});
+
+test('Tài chính: vay mới có ngày đáo hạn, rút tiền không hỏi tên', async ({ page }) => {
+  await mockSession(page);
+  const sent: object[] = [];
+  await page.route('**/api/capital/ledger', (route) => {
+    sent.push(route.request().postDataJSON() as object);
+    return route.fulfill({ status: 201 });
+  });
+
+  await page.goto('/capital/ledger/process');
+  await page.getByLabel('Loại khoản').selectOption('Vay tiền');
+  await page.getByLabel('Tên người hoặc ngân hàng').fill('Ngân hàng C');
+  await page.getByLabel('Số tiền').fill('5.000.000');
+  await page.getByLabel('Ngày đáo hạn').fill('2027-12-28');
+  await page.getByLabel('Lãi suất').fill('8,5');
+  await expect(page.getByText('Tiền vào đâu')).toBeVisible();
+  await expect(page.getByLabel('Người trả hộ')).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/capital/ledger/get-list');
+
+  await page.goto('/capital/ledger/process');
+  await page.getByLabel('Loại khoản').selectOption('Rút ngân hàng ra tiền mặt');
+  await expect(page.getByLabel('Tên người hoặc ngân hàng')).toHaveCount(0);
+  await expect(page.getByText('Tiền từ đâu')).toHaveCount(0);
+  await page.getByLabel('Số tiền').fill('200.000');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/capital/ledger/get-list');
+
+  expect(sent[0]).toMatchObject({ dueOn: '2027-12-28', annualRate: '8.5', loanId: null });
+  expect(sent[1]).toMatchObject({ kind: 'cash_withdrawal', party: '', dueOn: null });
+});
+
+test('Còn phải trả: xem, ghi khoản mới, trả một phần', async ({ page }) => {
+  await mockSession(page);
+  const land = {
+    id: 'pay-1',
+    kind: 'land',
+    party: 'Người C',
+    amount: '9000000.00',
+    paid: '4000000.00',
+    left: '5000000.00',
+    incurredOn: '2026-11-01',
+    dueOn: '2026-12-25',
+    daysLeft: -3,
+    note: '',
+  };
+  const supply = { ...land, id: 'pay-2', kind: 'supply', party: 'Đại lý D', paid: '0' };
+  let created: object | undefined;
+  await page.route('**/api/capital/payables', (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        json: { left: '14000000.00', items: [land, { ...supply, left: '9000000.00' }] },
+      });
+    }
+    created = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+  let paid: object | undefined;
+  await page.route('**/api/capital/payables/pay-1/payments', (route) => {
+    paid = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+
+  await page.goto('/capital/ledger/get-list');
+  await page.getByRole('link', { name: 'Còn phải trả' }).click();
+  await expect(page.getByText('14.000.000')).toBeVisible();
+  await expect(page.locator('.payable').first()).toContainText('Quá hạn 3 ngày');
+  await expectAccessible(page);
+
+  // Trả một phần, không quá số còn nợ
+  await page.getByRole('link', { name: 'Trả Người C' }).click();
+  await expect(page.getByLabel('Số tiền trả lần này')).toHaveValue('5.000.000');
+  await expect(page.getByText('Đừng ghi lại lần nữa')).toBeVisible();
+  await page.getByLabel('Số tiền trả lần này').fill('6.000.000');
+  await page.getByRole('button', { name: 'Ghi lần trả' }).click();
+  await expect(page.getByText('Nhiều hơn số còn nợ')).toBeVisible();
+  await page.getByLabel('Số tiền trả lần này').fill('2.000.000');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Ghi lần trả' }).click();
+  await expect(page).toHaveURL('/capital/payables/get-list');
+  expect(paid).toMatchObject({ amount: '2000000', paidFrom: 'bank', paidOn: '2026-12-28' });
+
+  // Vật tư mua chịu: tiền lấy từ phiếu nhập kho, không sửa ở đây
+  await page.getByRole('link', { name: 'Sửa Đại lý D' }).click();
+  await expect(page.getByLabel('Phải trả cho ai')).toHaveValue('Đại lý D');
+  await expect(page.getByLabel('Số tiền còn nợ')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xóa khoản này' })).toHaveCount(0);
+
+  await page.goto('/capital/payables/process');
+  await page.getByLabel('Nợ tiền gì').selectOption('Tiền đất');
+  await page.getByLabel('Phải trả cho ai').fill('Người E');
+  await page.getByLabel('Số tiền còn nợ').fill('3.000.000');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL('/capital/payables/get-list');
+  expect(created).toMatchObject({ kind: 'land', amount: '3000000', dueOn: null });
+});
+
+test('Nạp Excel: xem trước, dòng nghi trùng không chọn sẵn, chỉ lưu dòng được chọn', async ({
+  page,
+}) => {
+  await mockSession(page);
+  const row = {
+    row: 5,
+    status: 'new',
+    message: '',
+    enteredOn: '2026-12-01',
+    kind: 'Góp vốn',
+    party: 'Người A',
+    note: 'Lần 1',
+    amount: '9000000',
+    paidFrom: 'bank',
+    payer: '',
+    dueOn: null,
+  };
+  let sentFile = '';
+  await page.route('**/api/capital/ledger/import/preview', (route) => {
+    sentFile = (route.request().postDataJSON() as { file: string }).file;
+    return route.fulfill({
+      json: {
+        savedCount: 538,
+        rows: [
+          row,
+          { ...row, row: 6, kind: 'Chi phí vườn', party: '', note: 'Cơm', amount: '50000' },
+          { ...row, row: 7, status: 'similar', kind: 'Chi phí vườn', party: '', note: 'Ống béc' },
+          { ...row, row: 8, status: 'error', message: 'Ngày này chưa tới', enteredOn: null },
+        ],
+      },
+    });
+  });
+  let saved: object | undefined;
+  await page.route('**/api/capital/ledger/import', (route) => {
+    saved = route.request().postDataJSON() as object;
+    return route.fulfill({ status: 201 });
+  });
+
+  await page.goto('/capital/ledger/get-list');
+  await page.getByRole('link', { name: 'Nạp Excel' }).click();
+  await expect(page.getByRole('button', { name: /^Lưu/ })).toHaveCount(0);
+  await page
+    .getByLabel('Chọn file Excel')
+    .setInputFiles({ name: 'so.xlsx', mimeType: 'application/zip', buffer: Buffer.from('abc') });
+
+  await expect(page.getByText('Bỏ qua 538 dòng đã nạp trước đây.')).toBeVisible();
+  expect(sentFile).toBe(Buffer.from('abc').toString('base64'));
+  await expect(page.getByText('Ngày này chưa tới')).toBeVisible();
+  // Dòng lỗi không có ô chọn, dòng nghi trùng chưa chọn
+  await expect(page.getByRole('checkbox')).toHaveCount(3);
+  await expect(page.getByRole('checkbox', { name: /Ống béc/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Lần 1/ })).toBeChecked();
+  await expectAccessible(page);
+
+  await page.getByRole('checkbox', { name: /Cơm/ }).uncheck();
+  await page.getByRole('button', { name: 'Lưu 1 dòng' }).click();
+  await expect(page).toHaveURL('/capital/ledger/get-list');
+  expect(saved).toMatchObject({ rows: [5] });
 });

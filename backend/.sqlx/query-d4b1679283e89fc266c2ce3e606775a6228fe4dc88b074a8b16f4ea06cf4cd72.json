@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM expenses\n               WHERE request_id = $1 AND spent_on = $2 AND amount = $3 AND note = $4\n                 AND created_by = $5 AND paid_from = $6 AND payer = $7\n           ) AS \"exists!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Numeric",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d4b1679283e89fc266c2ce3e606775a6228fe4dc88b074a8b16f4ea06cf4cd72"
+}

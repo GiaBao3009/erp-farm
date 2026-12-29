@@ -13,7 +13,7 @@
 ## 2. Bắt đầu mỗi phiên làm việc (BẮT BUỘC)
 
 1. Đọc `docx/handoff.md`: đang làm gì, dừng ở đâu, còn vướng gì.
-2. Viết code nghiệp vụ thì đọc `docx/knowledge/logic.md`: mọi luật và công thức Hy đã chốt.
+2. Viết code nghiệp vụ thì đọc `docx/knowledge/logic.md`: mọi luật Hy đã chốt. Có dính tới tiền thì đọc thêm `docx/knowledge/finance.md`: mọi cách tính tiền.
 3. Đọc `docx/README.md` (mục lục) và **chỉ mở đúng file** liên quan tới task. Không đọc tràn lan cả `docx/`.
 4. Trước khi sửa một lỗi, tìm trong `docx/debug/` xem lỗi tương tự đã từng gặp chưa.
 

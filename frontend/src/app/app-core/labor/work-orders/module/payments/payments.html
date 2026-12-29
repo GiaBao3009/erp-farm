@@ -1,0 +1,65 @@
+<!-- Các lần đã trả -->
+@if (items().length > 0) {
+  <h2>
+    {{ text.payments }}
+  </h2>
+  <app-money-list
+    [items]="items()"
+    [canDelete]="!isLocked()"
+    [isBusy]="isBusy()"
+    (deleted)="remove($event)"
+  />
+}
+
+<!-- Lỗi từ máy chủ -->
+@if (serverError(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (canPay()) {
+  <!-- Ghi một lần ứng hoặc trả bớt -->
+  <form class="card form" [formRoot]="payForm">
+    <h2>
+      {{ text.payPart }}
+    </h2>
+    <p>
+      {{ text.left }}
+      <strong>
+        {{ order().leftAmount ?? '0' | vnd }}
+      </strong>
+    </p>
+
+    <!-- Số tiền, ngày trả -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.payAmount }}
+        <input type="text" inputmode="numeric" autocomplete="off" [formField]="payForm.amount" />
+        <app-field-error [field]="payForm.amount" />
+      </label>
+      <label class="field">
+        {{ text.payDay }}
+        <input type="date" [formField]="payForm.paidOn" />
+        <app-field-error [field]="payForm.paidOn" />
+      </label>
+    </div>
+    <p class="tip">
+      {{ text.payTip }}
+    </p>
+
+    <!-- Tiền từ đâu, ghi chú -->
+    <app-money-source [field]="payForm.source" />
+    <label class="field">
+      {{ text.payNote }}
+      <input type="text" autocomplete="off" [formField]="payForm.note" />
+    </label>
+
+    <!-- Nút ghi lần trả -->
+    <div class="actions">
+      <button class="button button--primary" type="submit" [disabled]="payForm().submitting()">
+        {{ text.savePayment }}
+      </button>
+    </div>
+  </form>
+}

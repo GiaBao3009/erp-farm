@@ -1,13 +1,13 @@
 # Chi phí, Nhân công, Tài chính
 
-**Liên quan:** `frontend/src/app/app-core/finance/`, `backend/src/modules/finance/`, `backend/migrations/20261228120000_create_finance.sql`, `frontend/e2e/finance.spec.ts`, `backend/tests/finance.rs`
-**Cập nhật:** 2026-12-28
+**Liên quan:** `frontend/src/app/app-core/finance/`, `backend/src/modules/finance/`, `frontend/src/app/app-core/capital/`, `backend/src/modules/capital/`, `backend/migrations/20261228120000_create_finance.sql`, `frontend/e2e/finance.spec.ts`, `backend/tests/finance.rs`
+**Cập nhật:** 2026-12-29
 
 ## 1. Mục đích
 
 Xem vườn tốn bao nhiêu theo ngày, tháng, năm; còn nợ thợ nào bao nhiêu; vốn góp, tiền vay, tiền lãi. Làm nhỏ, vườn khoảng 10 ha.
 
-Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không chép lại ở đây.
+Công thức nằm ở [finance.md](finance.md), luồng ở mục 5 của [logic.md](logic.md), không chép lại ở đây.
 
 ## 2. Cấu trúc
 
@@ -15,20 +15,31 @@ Công thức Hy chốt nằm ở mục 5 của [logic.md](logic.md), không ché
 |---|---|---|---|
 | Chi phí | `finance.expenses` | `finance/expenses/` | `finance/expenses/` |
 | Nhân công | `finance.labor-costs` | `finance/labor-costs/` | `finance/labor_costs/` |
-| Tài chính | `finance.capital` | `finance/capital/` | `finance/capital/` |
+| Vật tư | `finance.supply-costs` | `finance/supply-costs/` | `finance/supply_costs/` |
+| Tài chính: Thu chi | `capital.ledger` | `capital/ledger/` | `capital/ledger/` |
+| Tài chính: Còn phải trả | `capital.payables` | `capital/payables/` | `capital/payables/` |
 
 - Chi phí lấy tiền khoán qua `work_orders::service::paid_total`, lương qua `salaries::service::paid_total` (`null` khi người xem không có quyền Lương), tiền vật tư qua `stock::service::bought_total`.
 - Nhân công không có bảng riêng, đọc qua `work_orders::service::labor_report`. BE trả tổng cả vườn và từng thợ; chip lọc trên màn hình chỉ dựa vào `isUnpaid`.
 - So với kỳ trước: `Period::previous` tìm ngày, tháng hoặc năm liền trước. API trả `changePercent`, trống khi kỳ trước bằng 0.
 - Phần dùng chung: `shared/period.ts`, `shared/period-picker/` (chọn ngày, tháng, năm), `shared/money-list/` (danh sách khoản tiền, xóa có hỏi lại).
 
+- Vật tư không có bảng riêng, đọc qua `stock::service::supply_report`.
+- Tài chính lấy tổng chi phí vườn qua `expenses::service::farm_total`, luôn gồm lương.
+- Tiền từ đâu: cột `paid_from`, `payer` ở `expenses`, `capital_entries`, `stock_movements`, `staff_payments`, `work_order_payments`. FE dùng chung `shared/money-source/`.
+- Còn phải trả gọi `ledger::service::create_in` hoặc `expenses::service::create_in` trong cùng transaction khi trả, nên khoản trả hiện ở đúng một chỗ.
+- File Excel: `GET /api/capital/ledger/export?from&to`, viết bằng `rust_xlsxwriter` trong `report.rs`. FE lưu file bằng `shared/save-file.ts`.
+- Nạp Excel: `POST /api/capital/ledger/import/preview` và `/import`, đọc bằng `calamine` trong `import.rs`. File gửi dạng base64, tối đa 5 MB. Tìm cột theo tên tiêu đề của trang "Sổ thu chi". Mã dòng là sha256 của nội dung, dùng luôn làm `request_id`, lưu ở `capital_import_rows`.
+- Loại cũ `investment` đã đổi thành `asset_purchase` trong migration `20261229120000`, khoản nào là mua đất thì xóa rồi ghi lại.
+
 ## 3. Lưu ý cho người sau
 
 - Nhóm quyền "Cổ đông góp vốn" được tạo sẵn khi chạy migration, chỉ có quyền Xem Tài chính, chưa có ai. Quản trị thêm người trong Cài đặt.
 - Cổ đông thấy **mọi** khoản, không chỉ phần mình góp (Hy chốt).
 - Người có quyền xem Chi phí thì thấy tổng tiền khoán và tiền vật tư, dù không có quyền vào Tiền khoán hay giá trong Kho.
-- Khoản ghi sai thì xóa rồi ghi lại, không có sửa. Bản đã xóa còn trong `audit_logs`.
+- Tên người góp, người cho vay gom theo chữ, không phân biệt hoa thường. Viết hai kiểu là thành hai người, nên form gợi ý tên đã ghi.
+- Khoản ghi sai thì sửa hoặc xóa. Bản cũ còn trong `audit_logs`.
 - Tiền mua vật tư làm tròn từng phiếu tới 1 đồng.
-- Trả gốc nhiều hơn vay thì "Nợ gốc còn lại" ra số âm, app không chặn.
+- Trả gốc có chọn khoản vay thì app chặn trả quá. Không chọn khoản thì không chặn, "Nợ gốc còn lại" có thể ra số âm.
 - `supplies.unpricedCount` và `unpricedCount` của thợ là để báo số đang thiếu, không được bỏ.
 - Ống béc, dụng cụ mua qua Kho thì đừng ghi thêm ở Chi phí khác, nếu không bị tính hai lần.

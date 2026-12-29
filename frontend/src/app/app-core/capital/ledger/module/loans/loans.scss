@@ -1,0 +1,38 @@
+.loan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+  overflow-wrap: anywhere;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  // Điện thoại: nút xuống hàng dưới để đủ chỗ cho tên
+  @media (max-width: 47.99rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .button,
+    .actions {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.loan__info .hint {
+  font-size: var(--text-note);
+}
+
+.loan__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.loan__left {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

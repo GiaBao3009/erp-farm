@@ -11,4 +11,10 @@ export const expensesRoutes: Routes = [
     canActivate: [screenGuard],
     loadComponent: () => import('./process/process').then((m) => m.Process),
   },
+  {
+    path: 'process/:id',
+    data: { action: 'update' },
+    canActivate: [screenGuard],
+    loadComponent: () => import('./process/process').then((m) => m.Process),
+  },
 ];

@@ -1,0 +1,108 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ id() ? text.edit : text.add }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (payables.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Phiếu ghi khoản còn phải trả -->
+  <form class="card form" [formRoot]="payableForm">
+    <!-- Nợ tiền gì, trả cho ai -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.kind }}
+        <select [formField]="payableForm.kind">
+          <option value="">
+            {{ text.chooseKind }}
+          </option>
+          @for (kind of kinds(); track kind) {
+            <option [value]="kind">
+              {{ text.kinds[kind] }}
+            </option>
+          }
+        </select>
+        <app-field-error [field]="payableForm.kind" />
+      </label>
+      <label class="field">
+        {{ text.party }}
+        <input type="text" autocomplete="off" [formField]="payableForm.party" />
+        <app-field-error [field]="payableForm.party" />
+      </label>
+    </div>
+    <p class="tip">
+      {{ isSupply() ? text.supplyTip : text.addTip }}
+    </p>
+
+    <!-- Số tiền còn nợ. Vật tư mua chịu thì lấy từ phiếu nhập kho -->
+    @if (!isSupply()) {
+      <label class="field">
+        {{ text.amount }}
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [formField]="payableForm.amount"
+        />
+        <app-field-error [field]="payableForm.amount" />
+      </label>
+    }
+
+    <!-- Ngày nợ, ngày hẹn trả -->
+    <div class="field-row">
+      @if (!isSupply()) {
+        <label class="field">
+          {{ text.incurredOn }}
+          <input type="date" [formField]="payableForm.incurredOn" />
+          <app-field-error [field]="payableForm.incurredOn" />
+        </label>
+      }
+      <label class="field">
+        {{ text.dueOn }}
+        <input type="date" [formField]="payableForm.dueOn" />
+        <app-field-error [field]="payableForm.dueOn" />
+      </label>
+    </div>
+    <p class="tip">
+      {{ text.dueTip }}
+    </p>
+
+    <!-- Ghi chú -->
+    <label class="field">
+      {{ text.note }}
+      <textarea rows="2" [formField]="payableForm.note"></textarea>
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/capital/payables/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="payableForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Khối xóa khoản ghi nhầm -->
+  @if (canDelete()) {
+    <app-delete-box
+      [label]="text.delete"
+      [question]="text.deleteConfirm"
+      [error]="deleteError()"
+      (confirmed)="remove()"
+    />
+  }
+}

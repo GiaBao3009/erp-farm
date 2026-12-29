@@ -1,0 +1,156 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ id() ? text.edit : text.add }}
+</h1>
+
+@if (loadError(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (saved.isLoading() || allLoans.isLoading()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Phiếu ghi khoản vốn -->
+  <form class="card form" [formRoot]="capitalForm">
+    <!-- Loại khoản, tên người hoặc ngân hàng -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.kind }}
+        <select [formField]="capitalForm.kind">
+          <option value="">
+            {{ text.chooseKind }}
+          </option>
+          <!-- Tiền vào, tiền ra để riêng cho dễ tìm -->
+          @for (group of kindGroups(); track group.label) {
+            <optgroup [label]="group.label">
+              @for (kind of group.kinds; track kind) {
+                <option [value]="kind">
+                  {{ text.kinds[kind] }}
+                </option>
+              }
+            </optgroup>
+          }
+        </select>
+        <app-field-error [field]="capitalForm.kind" />
+      </label>
+      @if (!capitalForm.loanId().hidden()) {
+        <!-- Trả gốc cho khoản vay nào -->
+        <label class="field">
+          {{ text.whichLoan }}
+          <select [formField]="capitalForm.loanId">
+            <option value="">
+              {{ text.unknownLoan }}
+            </option>
+            @for (item of loans(); track item.id) {
+              <option [value]="item.id">
+                {{ item.party }}, {{ text.loanLeftShort }} {{ item.left | vnd }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      @if (!capitalForm.party().hidden()) {
+        <label class="field">
+          {{ text.party }}
+          <input
+            type="text"
+            autocomplete="off"
+            list="capital-parties"
+            [formField]="capitalForm.party"
+          />
+          <!-- Gợi ý tên đã ghi, để một người không thành hai tên -->
+          <datalist id="capital-parties">
+            @for (party of parties(); track party) {
+              <option [value]="party"></option>
+            }
+          </datalist>
+          <app-field-error [field]="capitalForm.party" />
+        </label>
+      }
+    </div>
+
+    <!-- Nhắc cách ghi để không tính hai lần -->
+    @if (tip(); as message) {
+      <p class="tip">
+        {{ message }}
+      </p>
+    }
+
+    <!-- Số tiền, ngày -->
+    <div class="field-row">
+      <label class="field">
+        {{ text.amount }}
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [formField]="capitalForm.amount"
+        />
+        <app-field-error [field]="capitalForm.amount" />
+      </label>
+      <label class="field">
+        {{ text.enteredOn }}
+        <input type="date" [formField]="capitalForm.enteredOn" />
+        <app-field-error [field]="capitalForm.enteredOn" />
+      </label>
+    </div>
+
+    <!-- Ngày đáo hạn, lãi suất của khoản vay -->
+    @if (!capitalForm.dueOn().hidden()) {
+      <div class="field-row">
+        <label class="field">
+          {{ text.dueOn }}
+          <input type="date" [formField]="capitalForm.dueOn" />
+          <app-field-error [field]="capitalForm.dueOn" />
+        </label>
+        <label class="field">
+          {{ text.annualRate }}
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [formField]="capitalForm.annualRate"
+          />
+          <app-field-error [field]="capitalForm.annualRate" />
+        </label>
+      </div>
+      <p class="tip">
+        {{ text.dueTip }}
+      </p>
+    }
+
+    <!-- Tiền vào chỗ nào, lấy từ đâu -->
+    @if (kind() && !capitalForm.source().hidden()) {
+      <app-money-source
+        [field]="capitalForm.source"
+        [label]="sourceLabel()"
+        [options]="sources()"
+        [names]="parties()"
+      />
+    }
+
+    <!-- Ghi chú -->
+    <label class="field">
+      {{ text.note }}
+      <textarea rows="2" [formField]="capitalForm.note"></textarea>
+    </label>
+
+    <!-- Lỗi từ máy chủ, nút lưu và quay lại -->
+    @if (serverError(); as message) {
+      <p class="error" role="alert">
+        {{ message }}
+      </p>
+    }
+    <div class="actions">
+      <a class="button" routerLink="/capital/ledger/get-list">
+        {{ common.back }}
+      </a>
+      <button class="button button--primary" type="submit" [disabled]="capitalForm().submitting()">
+        {{ common.save }}
+      </button>
+    </div>
+  </form>
+}

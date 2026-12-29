@@ -28,8 +28,15 @@ const ORDER = {
   deduction: '0.00',
   deductionReason: '',
   paidAmount: null as string | null,
+  paidSoFar: '0',
+  leftAmount: null as string | null,
 };
-const PRICED = { ...ORDER, pricingMethod: 'lump_sum', amount: '2000000.00' };
+const PRICED = {
+  ...ORDER,
+  pricingMethod: 'lump_sum',
+  amount: '2000000.00',
+  leftAmount: '2000000.00',
+};
 
 // BE giả giữ trạng thái của một việc, đủ để thử cả luồng xong việc rồi trả tiền
 async function mockOrders(page: Page, order: Partial<typeof ORDER>) {
@@ -38,7 +45,7 @@ async function mockOrders(page: Page, order: Partial<typeof ORDER>) {
     route.fulfill({ json: { items: [current], hasMore: false } }),
   );
   await page.route(`${API}/order-1`, (route) =>
-    route.fulfill({ json: { ...current, sameUnpricedWorkers: ['An', 'Bình'] } }),
+    route.fulfill({ json: { ...current, sameUnpricedWorkers: ['An', 'Bình'], payments: [] } }),
   );
   await page.route(`${API}/order-1/pricing`, (route) => route.fulfill({ status: 204 }));
   await page.route(`${API}/order-1/finish-question`, (route) =>
@@ -70,7 +77,7 @@ test('điền tiền cho một người, ghi luôn cho người cùng việc', a
   // Chưa có tiền thì chưa trả được
   await card.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   await expect(card).toContainText('Chưa thanh toán');
-  await expect(card.getByRole('button', { name: 'Trả tiền' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Trả hết' })).toHaveCount(0);
 
   await card.getByRole('link', { name: 'Nhập tiền' }).click();
   await expect(page.getByRole('heading', { name: 'Tiền khoán của Tuấn' })).toBeVisible();
@@ -121,13 +128,13 @@ test('việc trễ hạn: trừ tiền kèm lý do rồi khóa', async ({ page }
   await page.goto('/labor/work-orders/get-list');
   const card = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
   await expect(card).toContainText('Trễ hạn');
-  await card.getByRole('button', { name: 'Trả tiền' }).click();
+  await card.getByRole('button', { name: 'Trả hết' }).click();
   await expect(card).toContainText('App không tự trừ');
 
   // Trừ quá tiền khoán hoặc thiếu lý do thì chưa trả
   await card.getByLabel('Trừ bớt').fill('2.000.001');
   await card.getByRole('button', { name: 'Đúng, đã trả' }).click();
-  await expect(card).toContainText('Không được lớn hơn tiền khoán');
+  await expect(card).toContainText('Không được lớn hơn số còn phải trả');
   await expect(card).toContainText('Không được để trống');
   await card.getByLabel('Trừ bớt').fill('100.000');
   await card.getByLabel('Lý do trừ').fill('Trễ hạn');
@@ -138,6 +145,8 @@ test('việc trễ hạn: trừ tiền kèm lý do rồi khóa', async ({ page }
   await card.getByRole('button', { name: 'Đúng, đã trả' }).click();
   expect((await paying).postDataJSON()).toEqual({
     status: 'paid',
+    paidFrom: 'bank',
+    payer: '',
     deduction: '100000',
     deductionReason: 'Trễ hạn',
   });
@@ -156,11 +165,16 @@ test('đủ công thì trả nguyên, không cần nhập gì', async ({ page })
   await mockOrders(page, { ...PRICED, status: 'done' });
   await page.goto('/labor/work-orders/get-list');
   const card = page.getByRole('listitem').filter({ hasText: 'Tuấn' });
-  await card.getByRole('button', { name: 'Trả tiền' }).click();
+  await card.getByRole('button', { name: 'Trả hết' }).click();
 
   const paying = page.waitForRequest(`${API}/order-1/status`);
   await card.getByRole('button', { name: 'Đúng, đã trả' }).click();
-  expect((await paying).postDataJSON()).toEqual({ status: 'paid', deduction: null });
+  expect((await paying).postDataJSON()).toEqual({
+    status: 'paid',
+    paidFrom: 'bank',
+    payer: '',
+    deduction: null,
+  });
   await expect(card).toContainText('Thực trả 2.000.000');
 });
 
@@ -173,4 +187,58 @@ test('chỉ có quyền Xem thì không có nút ghi tiền hay đổi trạng t
   await expect(page.getByText('Tuấn')).toBeVisible();
   await expect(page.getByRole('listitem').getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('listitem').getByRole('link')).toHaveCount(0);
+});
+
+test('ứng trước cho thợ rồi xóa lần trả ghi nhầm', async ({ page }) => {
+  let payments: object[] = [];
+  const order = () => ({
+    ...PRICED,
+    paidSoFar: payments.length ? '500000.00' : '0',
+    leftAmount: payments.length ? '1500000.00' : '2000000.00',
+  });
+  await page.route(`${API}?*`, (route) =>
+    route.fulfill({ json: { items: [order()], hasMore: false } }),
+  );
+  await page.route(`${API}/order-1`, (route) =>
+    route.fulfill({ json: { ...order(), sameUnpricedWorkers: [], payments } }),
+  );
+  let sent: Record<string, string> = {};
+  await page.route(`${API}/order-1/payments`, (route) => {
+    sent = route.request().postDataJSON() as Record<string, string>;
+    payments = [{ id: 'pay-1', ...sent }];
+    return route.fulfill({ status: 201 });
+  });
+  await page.route(`${API}/order-1/payments/pay-1`, (route) => {
+    payments = [];
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto('/labor/work-orders/get-list');
+  await page.getByRole('link', { name: 'Ứng, trả bớt' }).click();
+  await expect(page.getByText('Đừng ghi thêm ở Chi phí khác')).toBeVisible();
+  const box = page.locator('app-work-orders-payments');
+  await box.getByLabel('Số tiền trả lần này').fill('3.000.000');
+  await box.getByRole('button', { name: 'Ghi lần trả' }).click();
+  await expect(box).toContainText('Nhiều hơn số còn phải trả');
+
+  await box.getByLabel('Số tiền trả lần này').fill('500.000');
+  await box.getByLabel('Tiền mặt').check();
+  await box.getByRole('button', { name: 'Ghi lần trả' }).click();
+  await expect(box.locator('app-money-list')).toContainText('500.000');
+  await expect(box).toContainText('1.500.000');
+  expect(sent).toMatchObject({ amount: '500000', paidFrom: 'cash', payer: '' });
+  // Lưu xong thì ô nhập trống lại, không báo lỗi
+  await expect(box.getByLabel('Số tiền trả lần này')).toHaveValue('');
+  await expect(box.locator('.error')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
+
+  await page.goto('/labor/work-orders/get-list');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tuấn' })).toContainText(
+    /Đã trả 500\.000.*còn.*1\.500\.000/s,
+  );
+  await page.getByRole('link', { name: 'Ứng, trả bớt' }).click();
+  await box.getByRole('button', { name: /^Xóa/ }).click();
+  await box.getByRole('button', { name: 'Xóa', exact: true }).click();
+  await expect(box.locator('app-money-list')).toHaveCount(0);
 });

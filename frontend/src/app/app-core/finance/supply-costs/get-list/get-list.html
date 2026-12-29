@@ -1,0 +1,98 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.title }}
+</h1>
+
+<!-- Chọn tháng, cách hiểu số liệu -->
+<app-period-picker [units]="units" [(unit)]="unit" [(date)]="date" />
+<p class="hint">
+  {{ text.hint }}
+</p>
+
+@if (errorMessage(); as message) {
+  <!-- Không tải được dữ liệu -->
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+} @else if (!report.hasValue()) {
+  <p>
+    {{ common.loading }}
+  </p>
+} @else {
+  <!-- Tổng tiền đã mua, đã dùng -->
+  <app-stat-cards [cards]="cards()" />
+
+  <!-- Mua những gì, tốn nhiều tiền đứng trước -->
+  <section class="card">
+    <h2>
+      {{ text.bought }}
+    </h2>
+    <ul class="rows">
+      @for (supply of report.value().bought; track supply.supplyId) {
+        <!-- Một vật tư: tên, nhóm, số lượng, số tiền -->
+        <li>
+          <strong>
+            {{ supply.name }}
+          </strong>
+          <strong class="rows__amount">
+            {{ supply.amount | vnd }}
+          </strong>
+          <span class="hint">
+            {{ categories[supply.category] }} · {{ supply.quantity | quantity }} {{ supply.unit }}
+          </span>
+          @if (supply.unpricedCount > 0) {
+            <span class="badge badge--danger">
+              {{ text.unpriced }}
+            </span>
+          }
+        </li>
+      } @empty {
+        <li class="hint">
+          {{ text.boughtEmpty }}
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- Mỗi đồi dùng bao nhiêu -->
+  <h2 class="used-title">
+    {{ text.used }}
+  </h2>
+  <div class="hills">
+    @for (hill of report.value().hills; track hill.hillName) {
+      <!-- Một đồi: tổng tiền, từng vật tư đã dùng -->
+      <section class="card">
+        <header class="hill__header">
+          <h3>
+            {{ hill.hillName ?? text.shared }}
+          </h3>
+          <strong class="hill__amount">
+            {{ hill.amount | vnd }}
+          </strong>
+        </header>
+        <ul class="rows">
+          @for (supply of hill.supplies; track supply.supplyId) {
+            <li>
+              <strong>
+                {{ supply.name }}
+              </strong>
+              <span class="rows__amount">
+                {{ supply.amount | vnd }}
+              </span>
+              <span class="hint"> {{ supply.quantity | quantity }} {{ supply.unit }} </span>
+              @if (supply.hasUnpriced) {
+                <span class="badge badge--danger">
+                  {{ text.unpriced }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="hint">
+        {{ text.usedEmpty }}
+      </p>
+    }
+  </div>
+}

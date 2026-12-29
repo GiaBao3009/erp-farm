@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT MIN(party) AS \"name!\", SUM(amount) AS \"amount!\"\n           FROM capital_entries\n           WHERE kind = 'contribution' AND entered_on BETWEEN $1 AND $2\n           GROUP BY lower(party)\n           ORDER BY SUM(amount) DESC, lower(party)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "aaea29957840846df237512085fb61bc62337635e64a0d453f624228929f33a9"
+}

@@ -18,6 +18,7 @@ import {
 } from '~/shared/number-input';
 import { submission } from '~/shared/submission';
 
+import { Payments } from '../module/payments/payments';
 import { WorkOrdersService } from '../work-orders.service';
 import { PricingInput, PricingMethod, WorkOrder } from '../work-orders.type';
 
@@ -34,7 +35,7 @@ interface PricingForm {
 
 // Điền tiền khoán cho việc của một người
 @Component({
-  imports: [DatePipe, FieldError, FormField, FormRoot, HillPipe, RouterLink],
+  imports: [DatePipe, FieldError, FormField, FormRoot, HillPipe, Payments, RouterLink],
   selector: 'app-work-orders-process',
   styleUrl: './process.scss',
   templateUrl: './process.html',
@@ -79,6 +80,10 @@ export class Process {
     },
     submission(this.serverError, () => this.save()),
   );
+
+  protected reload(): void {
+    this.order.reload();
+  }
 
   private async save(): Promise<void> {
     // Bước 1: Lưu

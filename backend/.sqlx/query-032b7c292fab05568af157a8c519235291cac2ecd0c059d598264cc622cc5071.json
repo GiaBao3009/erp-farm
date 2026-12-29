@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT request_id, kind AS \"kind: CapitalKind\", entered_on, amount, party, note,\n                  paid_from AS \"paid_from: PaidFrom\", payer, due_on, annual_rate, loan_id,\n                  payable_id\n           FROM capital_entries WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: CapitalKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "entered_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "entered_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "party",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "party"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "paid_from: PaidFrom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "paid_from"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "payer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "payer"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "due_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "annual_rate",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "annual_rate"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "loan_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "loan_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "payable_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "payable_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "032b7c292fab05568af157a8c519235291cac2ecd0c059d598264cc622cc5071"
+}

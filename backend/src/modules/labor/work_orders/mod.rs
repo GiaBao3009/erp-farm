@@ -5,7 +5,7 @@ pub mod service;
 
 use axum::{
     Router,
-    routing::{get, put},
+    routing::{delete, get, post, put},
 };
 
 use crate::{
@@ -43,5 +43,13 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/labor/work-orders/{id}/finish-question",
             guard(get(handler::finish_question), Update, SCREENS),
+        )
+        .route(
+            "/api/labor/work-orders/{id}/payments",
+            guard(post(handler::pay), Update, SCREENS),
+        )
+        .route(
+            "/api/labor/work-orders/{id}/payments/{payment_id}",
+            guard(delete(handler::remove_payment), Update, SCREENS),
         )
 }

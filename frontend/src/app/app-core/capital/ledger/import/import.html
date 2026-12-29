@@ -1,0 +1,129 @@
+<!-- Tiêu đề -->
+<h1>
+  {{ text.title }}
+</h1>
+
+<!-- Chọn file Excel, ô chọn file nằm phủ lên nút -->
+<section class="card">
+  <p>
+    {{ text.intro }}
+  </p>
+  <p class="tip">
+    {{ text.tip }}
+  </p>
+  <div class="pick">
+    <label class="button picker" [class.button--primary]="!preview()">
+      <app-icon name="receive" />
+      {{ preview() ? text.pickAgain : text.pick }}
+      <input
+        #file
+        class="picker__file"
+        type="file"
+        accept=".xlsx"
+        [disabled]="isBusy()"
+        (change)="read(file)"
+      />
+    </label>
+    @if (fileName(); as name) {
+      <span class="hint pick__name">
+        {{ name }}
+      </span>
+    }
+  </div>
+</section>
+
+<!-- Đang đọc file hoặc đang lưu -->
+@if (isBusy()) {
+  <p role="status">
+    {{ common.loading }}
+  </p>
+}
+
+<!-- Lỗi của file, hoặc lỗi khi lưu -->
+@if (error(); as message) {
+  <p class="notice" role="alert">
+    {{ message }}
+  </p>
+}
+
+@if (preview(); as result) {
+  <!-- Bỏ qua bao nhiêu dòng đã nạp -->
+  @if (result.savedCount > 0) {
+    <p>{{ text.skipped }} {{ result.savedCount }} {{ text.savedRows }}</p>
+  }
+  @if (groups().length === 0) {
+    <p class="card">
+      {{ text.nothing }}
+    </p>
+  }
+
+  <!-- Từng nhóm: dòng lỗi, dòng nghi trùng, dòng mới -->
+  @for (group of groups(); track group.status) {
+    <section class="card">
+      <h2 class="group">
+        {{ text.groups[group.status] }}
+        <span class="badge" [class]="text.tones[group.status]">
+          {{ group.rows.length }}
+        </span>
+      </h2>
+      @if (text.groupTips[group.status]; as tip) {
+        <p class="tip">
+          {{ tip }}
+        </p>
+      }
+      <ul class="list">
+        @for (row of group.rows; track row.row) {
+          <!-- Một dòng trong Excel. Dòng lỗi thì không chọn được -->
+          <li>
+            <label class="row">
+              @if (group.status !== 'error') {
+                <input
+                  type="checkbox"
+                  [checked]="chosen().has(row.row)"
+                  (change)="toggle(row.row)"
+                />
+              }
+              <span class="row__info">
+                <strong>
+                  {{ row.title }}
+                </strong>
+                <span class="hint">
+                  {{ text.row }} {{ row.row }}
+                  @if (row.enteredOn; as date) {
+                    · {{ date | date: 'dd/MM/yyyy' }}
+                  }
+                  · {{ row.detail }}
+                  @if (row.dueOn; as date) {
+                    · {{ text.due }} {{ date | date: 'dd/MM/yyyy' }}
+                  }
+                </span>
+                @if (row.message) {
+                  <span class="error">
+                    {{ row.message }}
+                  </span>
+                }
+              </span>
+              @if (row.amount; as amount) {
+                <strong class="row__amount">
+                  {{ amount | vnd }}
+                </strong>
+              }
+            </label>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+<!-- Nút lưu, quay lại -->
+<div class="actions">
+  <a class="button" routerLink="/capital/ledger/get-list">
+    {{ common.back }}
+  </a>
+  @if (preview() && chosen().size > 0) {
+    <button class="button button--primary" type="button" [disabled]="isBusy()" (click)="save()">
+      {{ text.save }} {{ chosen().size }} {{ text.rows }}
+    </button>
+  }
+</div>

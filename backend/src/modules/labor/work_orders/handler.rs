@@ -7,7 +7,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        FinishQuestion, PricingInput, StatusInput, WorkOrder, WorkOrderDetail, WorkOrderFilter,
+        FinishQuestion, PaymentInput, PricingInput, StatusInput, WorkOrder, WorkOrderDetail,
+        WorkOrderFilter,
     },
     service,
 };
@@ -61,4 +62,23 @@ pub async fn change_status(
 ) -> Result<Json<WorkOrder>, AppError> {
     let order = service::change_status(&state.db, &actor, id, input).await?;
     Ok(Json(order))
+}
+
+pub async fn pay(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path(id): Path<Uuid>,
+    AppJson(input): AppJson<PaymentInput>,
+) -> Result<StatusCode, AppError> {
+    service::pay(&state.db, &actor, id, input).await?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn remove_payment(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+    Path((id, payment_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    service::remove_payment(&state.db, &actor, id, payment_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

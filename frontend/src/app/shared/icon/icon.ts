@@ -6,6 +6,7 @@ export type IconName =
   | 'weather'
   | 'labor'
   | 'finance'
+  | 'capital'
   | 'settings'
   | 'add'
   | 'previous'
@@ -41,6 +42,7 @@ const ICON_PATHS: Record<IconName, string> = {
   farm: 'M12 21v-10 M12 13c0-4-3-6-8-6 0 4 3 6 8 6z M12 11c0-4 3-6 8-6 0 4-3 6-8 6z',
   weather: 'M7 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 19z',
   labor: 'M6 5h12v16H6z M9 3h6v4H9z M9 14l2 2 4-4',
+  capital: 'M3 21h18 M4 10h16 M12 3l8 5H4z M6 10v8 M10 10v8 M14 10v8 M18 10v8',
   finance: 'M3 7h18v13H3z M3 7l12-4v4 M16 13.5h2',
   settings:
     'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',

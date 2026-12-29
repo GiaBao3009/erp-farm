@@ -27,8 +27,17 @@ export class ExpensesService {
     }));
   }
 
+  // Trống khi đang ghi khoản mới
+  getExpense(id: () => string | undefined) {
+    return httpResource<ExpenseInput>(() => id() && `${URL}/${id()}`);
+  }
+
   async create(input: ExpenseInput): Promise<void> {
     await firstValueFrom(this.http.post(URL, input));
+  }
+
+  async update(id: string, input: ExpenseInput): Promise<void> {
+    await firstValueFrom(this.http.put(`${URL}/${id}`, input));
   }
 
   async remove(id: string): Promise<void> {

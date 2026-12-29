@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS supply_id, s.name, s.category AS \"category: SupplyCategory\", s.unit,\n                  SUM(m.quantity) AS \"quantity!\",\n                  COALESCE(SUM(ROUND(m.quantity * m.unit_price)), 0) AS \"amount!\",\n                  COUNT(*) FILTER (WHERE m.unit_price IS NULL) AS \"unpriced_count!\"\n           FROM stock_movements m\n           JOIN supplies s ON s.id = m.supply_id\n           WHERE m.kind = 'receipt' AND m.moved_on BETWEEN $1 AND $2\n             AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n           GROUP BY s.id\n           ORDER BY 6 DESC, lower(s.name), s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "supply_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "category: SupplyCategory",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "quantity!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "unpriced_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "074ba5860d99ac5a2c8addb7243ddd8997ad2aedf563e9e6852c4955dd565b19"
+}

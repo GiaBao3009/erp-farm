@@ -3,7 +3,7 @@
 **Liên quan:** toàn bộ `backend/src/modules/`, `frontend/src/app/app-core/`
 **Cập nhật:** 2026-12-29
 
-> Đọc file này trước khi viết code nghiệp vụ. Đây là bản tóm tắt những gì Hy đã chốt và các phần nối với nhau ra sao. Chi tiết từng phần nằm ở file riêng ghi trong mục 6.
+> Đọc file này trước khi viết code nghiệp vụ. Đây là bản tóm tắt những gì Hy đã chốt và các phần nối với nhau ra sao. Chi tiết từng phần nằm ở file riêng ghi trong mục 6. **Cách tính tiền nằm ở [finance.md](finance.md).**
 > Đổi một luật ở đây thì phải hỏi Hy trước, rồi sửa file này cùng lúc với code.
 
 ## 1. Ngữ cảnh
@@ -33,7 +33,8 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 | Đồi canh tác | Các đồi (có sổ cây), Nhật ký canh tác, Cẩm nang |
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | Danh sách ngày, Tiền khoán (thợ khoán); Nhân sự, Lương (người làm thường xuyên) |
-| Chi phí | Chi phí, Nhân công, Tài chính |
+| Chi phí | Chi phí, Nhân công, Vật tư |
+| Tài chính | Thu chi (vốn góp, nợ vay, tạm ứng), Còn phải trả. Tách thành menu riêng 29/12/2026 |
 | Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
 | AI Sâu bệnh | Chụp ảnh, lịch sử. Nằm cuối menu |
 
@@ -58,6 +59,8 @@ flowchart LR
   KHAC[Chi phí khác tự ghi] --> CP
   TK -- từng thợ theo tháng --> NC[Nhân công]
   TC[Tài chính: vốn, vay, lãi] -. không cộng vào .-> CP
+  CP -- tổng mọi khoản, trừ vào quỹ --> TC
+  KHO -- đã mua, đã dùng theo đồi --> VT[Vật tư]
   CN[Cẩm nang: việc theo giai đoạn cây] -- bấm Giao việc --> CC
   AI[Nói AI: nói, gõ, chụp bill] -- bản nháp giao việc --> CC
   AI -- bản nháp sự cố --> SC[Sự cố]
@@ -74,7 +77,7 @@ Chi phí **không chép** tiền công, lương và tiền vật tư sang bảng
 - Mỗi việc là của một thợ, có tiền riêng. Tổ trưởng ghi người và việc trước, giám đốc điền tiền sau.
 - 29/12/2026: người có quyền Sửa ở Tiền khoán thì nhập tiền luôn khi thêm người, **mỗi người một ô riêng**, kiểu trọn gói. Chưa chốt giá thì để trống. Tổ trưởng không thấy ô này, máy chủ cũng chặn. Giao lại thì không chép tiền.
 - Thành tiền: trọn gói là số nhập vào; theo số lượng hoặc diện tích là khối lượng x đơn giá.
-- Trạng thái: chưa xong ⇄ đã xong → đã trả. Trả rồi thì khóa.
+- Trạng thái: chưa xong ⇄ đã xong → đã trả. Trả hết rồi thì khóa. Trả nhiều đợt được, xem phần Chi phí và Tài chính.
 - Thực trả = thành tiền - số trừ. Số trừ và lý do do người trả tự nhập, app không tự trừ.
 
 ### Nhân sự và Lương (28/12/2026)
@@ -175,7 +178,7 @@ flowchart LR
 
 | Mục | Hiện gì |
 |---|---|
-| Thông báo | Theo thứ tự: việc trễ hạn, sự cố chưa xử lý, việc hết hạn hôm nay, đồi đang cách ly thuốc, vật tư sắp hết. Bấm một dòng thì mở đúng menu |
+| Thông báo | Theo thứ tự: việc trễ hạn, tiền quá hạn trả, sự cố chưa xử lý, việc hết hạn hôm nay, tiền sắp tới hạn trả, đồi đang cách ly thuốc, vật tư sắp hết. Bấm một dòng thì mở đúng menu |
 | Lịch sử, Việc gần nhất | Mỗi loại việc một dòng: lần gần nhất, ở đồi nào, mấy lần trong 30 ngày (tính cả hôm nay) |
 | Lịch sử, Dòng thời gian | 50 việc mới nhất, gom theo ngày |
 | Cài đặt | Người đang đăng nhập, bật báo sự cố về máy này, đổi mật khẩu, đăng xuất, tất cả cài đặt |
@@ -219,44 +222,101 @@ flowchart TD
 - Phun tất cả các đồi thì so nhóm thuốc với lần phun trước của **mọi** đồi, trùng đồi nào cũng nhắc.
 - Form tự ghi nhật ký và Nói AI chưa có lựa chọn này.
 
-### Chi phí (28/12/2026)
+### Chi phí và Tài chính (28/12/2026, thêm sáu mục 29/12/2026)
 
-- Xem theo ngày, tháng, năm.
-- **Tổng = tiền khoán đã trả + lương đã trả + vật tư mua về kho + chi phí khác.**
+**Mọi công thức tiền nằm ở [finance.md](finance.md).** Ở đây chỉ ghi luồng: ghi ở đâu, đi tới đâu.
 
-| Phần | Tính số nào | Tính vào ngày nào |
+```mermaid
+flowchart LR
+  TK[Tiền khoán: ứng, trả bớt, trả hết] --> CP[Chi phí]
+  LG[Lương đã trả] --> CP
+  NK[Nhập kho có giá] --> CP
+  KH[Chi phí khác] --> CP
+  NK -- mua chịu --> PT[Còn phải trả]
+  DAT[Tiền đất, tài sản, việc khác chưa trả] --> PT
+  PT -- trả đất, tài sản --> TC[Thu chi trong Tài chính]
+  PT -- trả tiền mua chịu --> TC
+  PT -- trả việc khác --> KH
+  CP -- trừ phần còn mua chịu --> Q[Quỹ: tiền mặt + ngân hàng]
+  TC --> Q
+  CP -- người trả hộ --> NO[Vườn nợ người trả hộ]
+  TC -- người trả hộ --> NO
+```
+
+**Mỗi khoản tiền chỉ ghi một chỗ:**
+
+| Việc | Ghi ở đâu | Đừng ghi thêm ở |
 |---|---|---|
-| Tiền khoán | Thực trả | Ngày bấm trả tiền |
-| Lương | Lương đã trả, là một dòng riêng | Ngày trả lương |
-| Vật tư | Số lượng x giá mua của từng phiếu nhập, trừ phiếu đã hủy | Ngày nhập kho |
-| Chi phí khác | Số tiền tự ghi, kèm "Mua cái gì" | Ngày chi |
+| Trả hoặc ứng cho thợ khoán | Tiền khoán, nút Ứng, trả bớt hoặc Trả hết | Chi phí khác, Tạm ứng |
+| Trả lương nhân sự | Lương | Chi phí khác |
+| Mua phân, thuốc, đồ vào kho | Kho, Nhập kho | Chi phí khác, Mua tài sản khác |
+| Mua vật tư chưa trả tiền | Kho, Nhập kho, chọn Mua chịu | Còn phải trả (tự hiện) |
+| Trả tiền mua chịu | Còn phải trả, nút Trả | Nhập kho lần nữa, Chi phí khác |
+| Tiền đất, tài sản chưa trả hết | Còn phải trả, rồi bấm Trả mỗi lần | Thu chi, loại Mua đất |
+| Góp vốn, vay, trả gốc, trả lãi | Thu chi | Chi phí khác |
+| Khoản đã có trong app | Để nguyên trong app | File Excel sẽ nạp |
+| Người góp trả hộ một món | Ngay ở món đó, chọn Người trả hộ | Ứng tiền túi |
+| Người góp đưa tiền vào quỹ cho mượn | Thu chi, Ứng tiền túi | |
+| Rút, nộp tiền ngân hàng | Thu chi, hai loại Rút và Nộp | |
 
-- Người không được xem Lương thì trang Chi phí không có dòng Lương, và tổng cũng không gồm lương (Claude chọn cách này để giữ đúng ý "lương chỉ Hy thấy", đã báo Hy).
-- **Tăng, giảm %** = (kỳ này - kỳ trước) / kỳ trước. Kỳ trước là ngày, tháng hoặc năm liền trước. Kỳ trước bằng 0 thì không hiện.
-- Tiền lãi vay **không** cộng vào chi phí.
-- Phiếu nhập chưa ghi giá thì không cộng được, app báo có bao nhiêu phiếu như vậy.
+Các ghi chú này hiện ngay trên form: chữ nhỏ, nghiêng, nhạt hơn chữ thường (lớp `.tip`). Thêm form tiền mới thì phải có ghi chú như vậy (Hy dặn 29/12/2026).
 
-### Nhân công theo tháng (28/12/2026)
+**Khoản vay:**
 
-Chỉ có thợ khoán, không có nhân sự ăn lương. Mỗi thợ một dòng:
+```mermaid
+flowchart LR
+  V[Ghi Vay tiền: ngày đáo hạn, lãi suất] --> L[Danh sách Khoản vay chưa trả hết]
+  L -- còn 30 ngày --> N[Thông báo ở Tổng quan]
+  N -- còn 7 ngày --> G[Nhắc gấp]
+  G -- quá hạn --> D[Màu đỏ cho tới khi trả hết]
+  L -- nút Trả gốc --> T[Ghi Trả nợ gốc, đã chọn sẵn khoản vay]
+  T -- trả đủ --> H[Hết nhắc, ẩn khỏi danh sách]
+```
 
-| Cột | Nghĩa |
-|---|---|
-| Việc xong, Tiền khoán | Việc có ngày **làm xong** trong tháng, và thành tiền của những việc đó |
-| Đã trả trong tháng | Thực trả có ngày trả trong tháng, kể cả trả cho việc tháng trước |
-| Còn nợ | **Cộng dồn** tới hết tháng: việc đã xong mà chưa trả, gồm cả tháng trước |
+- Đáo hạn rồi vay lại: ghi Trả gốc cho khoản cũ, rồi ghi một khoản Vay tiền mới. Không sửa khoản cũ.
+- Khoản còn phải trả có ngày hẹn cũng nhắc theo đúng luật 30 ngày, 7 ngày. Chỉ nhắc trong app, chưa gửi tin về điện thoại. Ai không được xem Tài chính thì không thấy.
 
-Đầu trang có tổng cả vườn: Tiền khoán, Đã trả, Còn nợ. Lọc được **Còn nợ** (còn ít nhất một việc xong chưa trả, kể cả chưa ghi tiền) và **Đã trả hết**.
+**Trả thợ nhiều đợt:**
 
-Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc tháng trước nên "Tiền khoán - Đã trả" không nhất thiết bằng "Còn nợ".
+- Có tiền khoán rồi thì ứng hoặc trả bớt được, kể cả khi việc chưa xong.
+- Việc đã xong mà trả đủ thì tự thành Đã thanh toán. Việc chưa xong mà trả đủ thì vẫn chờ bấm Xong việc.
+- Đã thanh toán thì khóa, không xóa được lần trả. Chưa thanh toán thì xóa được lần trả ghi nhầm.
+- Không giảm tiền khoán xuống dưới số đã trả. Việc đã có lần trả thì phải xóa các lần trả trước mới xóa được việc.
 
-### Tài chính (28/12/2026)
+**Sửa khoản đã ghi:**
 
-- Chỉ là danh sách thu chi vốn, không làm bảng cân đối hai cột như file Excel.
-- 10 loại: Góp vốn, Vay tiền, Trả nợ gốc, Trả lãi vay, Chi đầu tư, Gửi tiết kiệm, Rút tiết kiệm, Lãi tiền gửi, Tạm ứng, Hoàn tạm ứng.
-- Mỗi khoản có ngày, loại, số tiền, tên người hoặc ngân hàng, ghi chú.
-- Lãi vay tự nhập mỗi lần trả, app không tính theo lãi suất.
-- Nợ gốc còn lại = Vay tiền - Trả nợ gốc. Còn gửi = Gửi - Rút. Còn tạm ứng = Tạm ứng - Hoàn. Cộng từ trước tới nay, không theo tháng.
+- Chi phí khác, Thu chi và Còn phải trả sửa được khi có quyền Sửa. Số cũ, số mới nằm trong `audit_logs`.
+- Khoản do bấm Trả ở Còn phải trả tạo ra, và khoản vay đã có lần trả gốc, thì sửa được số tiền nhưng không đổi loại.
+- Phiếu kho vẫn chỉ hủy, không sửa. Phiếu mua chịu đã trả một phần thì phải xóa lần trả trước mới hủy được.
+
+**Nạp Excel (29/12/2026):** mỗi tháng Hy điền tiếp vào file Excel rồi nạp cả file vào app.
+
+```mermaid
+flowchart LR
+  F[Chọn file Excel] --> D[App đọc trang Sổ thu chi]
+  D --> X{Xem trước từng dòng}
+  X -- dòng mới --> C[Chọn sẵn]
+  X -- giống khoản đã có trong app --> K[Không chọn sẵn, Hy tự tick]
+  X -- dòng lỗi --> S[Báo lý do, sửa file rồi nạp lại]
+  X -- đã nạp trước đây --> B[Bỏ qua]
+  C --> L[Bấm Lưu]
+  K --> L
+  L -- Chi phí vườn --> CP[Chi phí khác]
+  L -- loại khác --> TC[Thu chi]
+```
+
+- Chưa bấm Lưu thì chưa ghi gì. Lưu thì vào hết hoặc không dòng nào.
+- App nhận ra dòng đã nạp theo **nội dung của dòng**. Vì vậy dòng đã nạp mà cần sửa thì sửa trong app, đừng sửa trong Excel: sửa trong Excel thì app coi là dòng mới và tính thêm lần nữa.
+- Dòng đã nạp rồi sửa hoặc xóa trong app thì nạp lại file cũng không quay lại.
+- Khoản đã ghi trong app (tiền khoán, lương, nhập kho, chi phí) thì đừng ghi thêm vào Excel. Dòng cùng ngày, cùng số tiền với khoản đã có thì app cảnh báo và không chọn sẵn.
+- Trả nợ gốc nạp từ Excel trừ vào tổng nợ gốc, nhưng chưa gắn vào khoản vay nào. Muốn hết nhắc đáo hạn thì sửa khoản đó trong app và chọn khoản vay.
+- Cần quyền Thêm của cả Thu chi và Chi phí khác.
+
+**Ai thấy gì:**
+
+- Tài chính (hai thẻ Thu chi và Còn phải trả) chỉ Hy và cổ đông góp vốn. Cổ đông chỉ xem.
+- Người không được xem Lương thì trang Chi phí không có dòng Lương, tổng cũng không gồm lương.
+- **Xuất Excel** theo tháng: Tổng kết, Thu chi vốn, Góp vốn, Nợ vay, Chi phí khác, Vật tư, Nhân công. Người bấm không được xem màn hình nào thì file không có trang đó. Bảng chia phần chi phí cần cả quyền Lương.
 
 ### AI Sâu bệnh (28/12/2026)
 
@@ -282,7 +342,10 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Danh sách ngày | [danh-sach-ngay.md](danh-sach-ngay.md) | `labor/attendance` | `labor/attendance` |
 | Tiền khoán | [viec-khoan.md](viec-khoan.md) | `labor/work_orders` | `labor/work-orders` |
 | Nhân sự, Lương | [nhan-su-luong.md](nhan-su-luong.md) | `labor/staff`, `labor/salaries` | `labor/staff`, `labor/salaries` |
-| Chi phí, Nhân công, Tài chính | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
+| Chi phí, Nhân công, Vật tư | [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `finance/*` | `finance/*` |
+| Tài chính: Thu chi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/ledger` |
+| Tài chính: Còn phải trả | như trên | `capital/payables` | `capital/payables` |
+| Tiền từ đâu, nhãn hạn trả | [finance.md](finance.md) | `src/shared/money_source.rs` | `shared/money-source`, `shared/due-badge` |
 | AI Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
 | Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
@@ -312,6 +375,17 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Nhân sự ở đồi nào, làm gì | `add_work` trong `labor/staff/service.rs`, `staff/module/day-works` | `labor_staff.rs`, `labor-staff.spec.ts` |
 | Thêm loại việc trên đồi | `FarmLogKind` (BE), `shared/farm-work.ts`, `VI.farmLogs.kinds`, `CHECK` của `farm_logs`, `work_orders`, `staff_day_works` (migration mới) | `farm_logs.rs`, `labor_farm_logs.rs` |
 | Tổng chi phí gồm những gì | `summary` trong `finance/expenses/service.rs` | `backend/tests/finance.rs` |
+| Tiền còn trong quỹ, loại nào là vào, là ra | `is_income` trong `capital/ledger/model.rs`, `summary_until` trong `service.rs`; FE: `ledger.type.ts`. Thêm loại thì thêm `CHECK` của `capital_entries` (migration mới) | `backend/tests/finance.rs`, `finance.spec.ts` |
+| Tiền mặt, ngân hàng còn bao nhiêu | View `money_moves` (đổi thì tạo migration mới), `accounts` trong `capital/ledger/repo.rs` | `backend/tests/money.rs` |
+| Vườn nợ ai tiền trả hộ | `list_member_debts` trong `capital/ledger/repo.rs` | `backend/tests/money.rs` |
+| Nhắc trước hạn mấy ngày | `DUE_NOTICE_DAYS` trong `overview/dashboard/service.rs`; nhắc gấp: `shared/due-badge/due-badge.ts` | `money.rs`, `overview-dashboard.spec.ts` |
+| Còn phải trả: trả vào đâu, chặn trả quá | `pay`, `check_not_overpaid` trong `capital/payables/service.rs` | `money.rs`, `finance.spec.ts` |
+| Mua chịu lúc nhập kho | `create_for_receipt` trong `capital/payables/service.rs`, `warehouse/stock/receive` | `money.rs`, `warehouse-stock.spec.ts` |
+| Ứng, trả thợ nhiều đợt | `pay` trong `labor/work_orders/service.rs`, `work-orders/module/payments` | `money.rs`, `labor-work-orders.spec.ts` |
+| Chữ nhắc không ghi hai lần | `VI.capital.tips`, `VI.payables`, các khóa `...Tip` trong `vi.ts`; kiểu chữ: `.tip` trong `styles.scss` | Playwright của màn hình đó |
+| Nạp Excel: đọc cột nào, dòng nào là trùng, là lỗi | `capital/ledger/import.rs`, bảng `capital_import_rows`; FE: `capital/ledger/import` | `money.rs`, `finance.spec.ts` |
+| File Excel tháng có trang nào, cột nào | `capital/ledger/report.rs` | `backend/tests/finance.rs` |
+| Tiền vật tư đã dùng theo đồi | `list_used` trong `warehouse/stock/repo.rs` | `backend/tests/finance.rs` |
 | Cách tính "Còn nợ" của thợ | `list_worker_reports` trong `labor/work_orders/repo.rs` | `backend/tests/finance.rs` |
 | Thành tiền, thực trả tiền khoán | `labor/work_orders/service.rs` | `backend/tests/labor_work_orders.rs` |
 | Khi nào nhắc trùng nhóm thuốc | `repeatedGroups` trong `shared/farm-work.ts`, `list_last_sprays` trong `farm/farm_logs/repo.rs` | `farm-work.spec.ts`, `backend/tests/medicine_groups.rs` |
@@ -319,6 +393,7 @@ Việc chưa xong thì chưa tính là nợ. Vì trả có thể cho việc thá
 | Giao lại chép những gì | `labor/attendance/process/process.ts`, `list_coworkers` trong `labor/work_orders/repo.rs` | `labor-attendance.spec.ts` |
 | Gợi ý việc theo Cẩm nang | `suggestions` trong `farm/guides/service.rs` | `backend/tests/farm_guides.rs` |
 | Cộng trừ số cây | `farm/plots/service.rs`, màn hình `farm/plots/trees` | `backend/tests/farm_plots.rs`, `farm-plots.spec.ts` |
+| Nền bản đồ: ảnh vệ tinh hay hình vẽ, canh ảnh | `dashboard/module/farm-map/farm-imagery.ts`, `shared/map-style/` | `farm-imagery.spec.ts`, `overview-dashboard.spec.ts` |
 | Pop-up báo những gì, thứ tự | `listNotices` trong `overview/dashboard/dashboard.view.ts` | `overview-dashboard.spec.ts` |
 | "Việc gần nhất", số lần trong 30 ngày | `list_recent` trong `farm/farm_logs/repo.rs` | `backend/tests/overview_dashboard.rs` |
 | Câu dặn AI, AI trả về những gì | `ai/assistant/prompt.rs`, đọc câu trả lời ở `read.rs` | `backend/tests/ai_assistant.rs` |

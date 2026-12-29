@@ -21,7 +21,9 @@ export const ADMIN = {
     'labor.salaries': ALL,
     'finance.expenses': ALL,
     'finance.labor-costs': ALL,
-    'finance.capital': ALL,
+    'finance.supply-costs': ALL,
+    'capital.ledger': ALL,
+    'capital.payables': ALL,
     'pests.diagnoses': ALL,
     'incidents.reports': ALL,
     'ai.assistant': ALL,
@@ -41,6 +43,7 @@ export const EMPTY_DASHBOARD = {
     activePlotCount: number === 5 ? 0 : 1,
   })),
   location: null as object | null,
+  imageryKey: null as string | null,
   labor: {
     today: [] as object[],
   },
@@ -49,6 +52,23 @@ export const EMPTY_DASHBOARD = {
   suggestions: [] as object[],
   openIncidents: [] as object[],
   quarantines: [] as object[],
+  loansDue: [] as object[],
+  payablesDue: [] as object[],
+};
+
+const EMPTY_CAPITAL = {
+  totals: [],
+  fundLeft: '0',
+  cashLeft: '0',
+  bankLeft: '0',
+  farmCost: '0',
+  loanLeft: '0',
+  depositLeft: '0',
+  advanceLeft: '0',
+  memberAdvanceLeft: '0',
+  memberDebts: [],
+  members: [],
+  lenders: [],
 };
 
 const EMPTY_HISTORY = { date: '2026-12-27', recent: [], timeline: [] };
@@ -129,11 +149,21 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   await page.route('**/api/labor/salaries?*', (route) =>
     route.fulfill({ json: { total: '0', paid: '0', unpaid: '0', items: [] } }),
   );
-  await page.route('**/api/finance/capital?*', (route) =>
+  await page.route('**/api/capital/ledger?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
-  await page.route('**/api/finance/capital/summary', (route) =>
-    route.fulfill({ json: { totals: [], loanLeft: '0', depositLeft: '0', advanceLeft: '0' } }),
+  await page.route('**/api/capital/ledger/summary', (route) =>
+    route.fulfill({ json: EMPTY_CAPITAL }),
+  );
+  await page.route('**/api/capital/ledger/loans', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/capital/payables', (route) =>
+    route.fulfill({ json: { left: '0', items: [] } }),
+  );
+  await page.route('**/api/capital/ledger/month?*', (route) =>
+    route.fulfill({ json: { opening: '0', income: '0', spending: '0', closing: '0' } }),
+  );
+  await page.route('**/api/finance/supply-costs?*', (route) =>
+    route.fulfill({ json: { boughtAmount: '0', usedAmount: '0', bought: [], hills: [] } }),
   );
   await page.route('**/api/pests/diagnoses?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),

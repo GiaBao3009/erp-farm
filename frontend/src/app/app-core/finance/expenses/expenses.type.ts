@@ -1,5 +1,7 @@
+import { MoneySource } from '~/shared/money-source/money-source';
+
 // Tiền là chuỗi để không sai số
-export interface Expense {
+export interface Expense extends MoneySource {
   id: string;
   spentOn: string;
   amount: string;
@@ -26,7 +28,7 @@ export interface ExpenseSummary {
   changePercent: string | null;
 }
 
-export interface ExpenseInput {
+export interface ExpenseInput extends MoneySource {
   requestId: string;
   spentOn: string;
   amount: string;

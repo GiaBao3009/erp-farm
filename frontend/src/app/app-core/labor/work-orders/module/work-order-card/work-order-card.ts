@@ -30,6 +30,7 @@ export class WorkOrderCard {
   protected readonly isEditable = computed(
     () => this.canUpdate() && this.order().status !== 'paid',
   );
+  protected readonly hasPaid = computed(() => Number(this.order().paidSoFar) > 0);
   protected readonly isPaying = signal(false);
 
   protected pay(input: StatusInput): void {

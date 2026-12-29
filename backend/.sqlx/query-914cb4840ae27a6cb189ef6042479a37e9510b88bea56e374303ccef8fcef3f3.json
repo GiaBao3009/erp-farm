@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(SUM(amount) FILTER (WHERE paid_from = 'cash'), 0) AS \"cash!\",\n                  COALESCE(SUM(amount) FILTER (WHERE paid_from = 'bank'), 0) AS \"bank!\",\n                  COALESCE(-SUM(amount) FILTER (WHERE paid_from = 'member'), 0) AS \"by_members!\"\n           FROM money_moves WHERE moved_on BETWEEN $1 AND $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cash!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bank!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "by_members!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "914cb4840ae27a6cb189ef6042479a37e9510b88bea56e374303ccef8fcef3f3"
+}

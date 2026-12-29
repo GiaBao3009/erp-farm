@@ -91,6 +91,57 @@ test('bấm một đồi trên bản đồ thì chỉ xem người và việc c�
   await expect(jobs.locator('.job')).toHaveText([/Cắt cỏ/]);
 });
 
+test('bản đồ: ảnh vệ tinh khi có khóa, đổi sang hình vẽ, ảnh lỗi thì tự về hình vẽ', async ({
+  page,
+}) => {
+  await openDashboard(page);
+  const map = page.locator('app-dashboard-farm-map');
+  const drawing = map.locator('.pond');
+  // Chưa có khóa thì chỉ có hình vẽ
+  await expect(drawing).toHaveCount(1);
+
+  let isBroken = false;
+  await page.route('https://ibasemaps-api.arcgis.com/**', (route) =>
+    isBroken
+      ? route.abort()
+      : route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#2f5d33"/></svg>',
+        }),
+  );
+  await page.route('**/api/overview/dashboard', (route) =>
+    route.fulfill({
+      json: {
+        ...EMPTY_DASHBOARD,
+        location: { latitude: 10.5, longitude: 106.25 },
+        imageryKey: 'khoa-gia',
+      },
+    }),
+  );
+  await page.reload();
+  await expect(map.locator('image').first()).toHaveAttribute('href', /token=khoa-gia$/);
+  await expect(drawing).toHaveCount(0);
+  await expect(map).toContainText('Powered by Esri');
+  // Vẫn bấm chọn đồi được
+  await map.getByRole('button', { name: /Đồi 2/ }).click();
+  await expect(map.getByRole('link', { name: 'Đồi canh tác' })).toBeVisible();
+
+  // Đổi trong Cài đặt nhanh, tải lại trang vẫn nhớ
+  await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  const popup = page.getByRole('dialog');
+  await popup.getByRole('button', { name: 'Hình vẽ' }).click();
+  await page.reload();
+  await expect(drawing).toHaveCount(1);
+  await expect(map).not.toContainText('Powered by Esri');
+
+  // Đổi lại trong trang Cài đặt, nhưng ảnh không tải được
+  isBroken = true;
+  await page.goto('/settings/menu/main');
+  await page.getByRole('button', { name: 'Ảnh vệ tinh' }).click();
+  await page.goto(SCREEN);
+  await expect(drawing).toHaveCount(1);
+});
+
 test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi đó', async ({ page }) => {
   const plot = { areaHa: null, treeCount: null, plantingYear: null, isActive: true };
   await openDashboard(page);
@@ -271,6 +322,8 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
         labor: { ...EMPTY_DASHBOARD.labor, today: TODAY },
         openIncidents: [{ id: 'incident-1', description: 'Ống tưới vỡ', hillName: null }],
         quarantines: [{ hillName: 'Đồi 3', until: '2026-12-30' }],
+        loansDue: [{ id: 'loan-1', party: 'Ngân hàng A', left: '4000000.00', daysLeft: 20 }],
+        payablesDue: [{ id: 'payable-1', party: 'Đại lý D', left: '900000.00', daysLeft: -3 }],
         lowSupplies: [
           { id: 's1', name: 'Lân đỏ', unit: 'kg', quantity: '1.500', minQuantity: '10.000' },
         ],
@@ -302,13 +355,15 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
 
   // Thông báo: việc trễ đứng đầu, bấm vào thì sang đúng menu
   const top = page.getByRole('navigation', { name: 'Thông báo, lịch sử, cài đặt' }).first();
-  await expect(top.getByRole('button', { name: 'Thông báo' })).toContainText('5');
+  await expect(top.getByRole('button', { name: 'Thông báo' })).toContainText('7');
   await top.getByRole('button', { name: 'Thông báo' }).click();
   const popup = page.getByRole('dialog', { name: 'Thông báo' });
   await expect(popup.getByRole('listitem')).toHaveText([
     /Cắt cỏ, Đồi 1.*Trễ 2 ngày/,
+    /Hẹn trả tiền: Đại lý D.*Quá hạn 3 ngày.*900\.000/,
     /Ống tưới vỡ.*Cả vườn/,
     /Tưới nước, Đồi 2.*Hết hạn hôm nay/,
+    /Đáo hạn vay: Ngân hàng A.*Còn 20 ngày.*4\.000\.000/,
     /Đồi 3: Đang cách ly thuốc.*30\/12/,
     /Lân đỏ.*còn 1,5 kg/,
   ]);

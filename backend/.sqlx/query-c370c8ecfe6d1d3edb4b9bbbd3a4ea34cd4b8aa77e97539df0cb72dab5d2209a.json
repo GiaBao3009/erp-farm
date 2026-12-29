@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind AS \"kind: CapitalKind\", SUM(amount) AS \"amount!\"\n           FROM capital_entries\n           WHERE entered_on BETWEEN $1 AND $2\n           GROUP BY kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind: CapitalKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capital_entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "c370c8ecfe6d1d3edb4b9bbbd3a4ea34cd4b8aa77e97539df0cb72dab5d2209a"
+}

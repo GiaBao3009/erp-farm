@@ -49,7 +49,13 @@ Mở app là thấy: đồi nào có việc trễ, hôm nay ai làm, việc nào
 - **Nút Chỉ đường** nằm đè góc trên bên phải bản đồ, mở Apple Maps bằng [Maps URL](https://developer.apple.com/documentation/mapkit/unified-map-urls), không cần khóa API. Hy chọn Apple thay Google ngày 28/12/2026 vì ảnh vệ tinh Google ở vườn chưa cập nhật. Tọa độ lấy từ `FARM_LATITUDE`, `FARM_LONGITUDE` qua API Tổng quan (`location`), trống thì ẩn nút. Ai có quyền xem Tổng quan đều thấy vị trí vườn.
 - **Bật thời tiết:** điền `FARM_LATITUDE`, `FARM_LONGITUDE` trong `backend/.env` rồi chạy lại BE. Repo công khai nên không ghi tọa độ vào code hay tài liệu. Khi dùng thật thì điền thêm `WEATHER_CONTACT`, MET Norway yêu cầu có cách liên hệ.
 - Bắt buộc ghi nguồn MET Norway (CC BY 4.0).
-- Bản đồ là hình vẽ theo ranh Hy khoanh, không phải ảnh vệ tinh: ảnh Apple Maps không được phép dùng lại (Hy hỏi lại 28/12/2026, đồng ý giữ hình vẽ). Muốn có ảnh thật thì chụp bằng drone.
+- **Nền bản đồ có hai kiểu** (Hy chốt 29/12/2026): Ảnh vệ tinh Esri hoặc Hình vẽ, chọn trong Cài đặt, mục Giao diện, hoặc nút Cài đặt góc trên Tổng quan. Nhớ riêng từng máy (`shared/map-style/`), mặc định là ảnh vệ tinh.
+- App tự về hình vẽ khi: chưa có `ARCGIS_API_KEY`, chưa có tọa độ vườn, mất mạng, khóa sai hoặc hết hạn. Không dùng ảnh Apple Maps vì không được phép dùng lại.
+- **Khóa ArcGIS:** điền vào `backend/.env`. Trình duyệt tải ảnh thẳng từ Esri nên khóa nằm trong trang của người đã đăng nhập: chỉ tạo khóa loại Public application, chỉ quyền Basemaps, và giới hạn Referrers theo địa chỉ app. Khóa sống tối đa 1 năm, hết hạn thì tạo khóa mới. Miễn phí 2 triệu ô ảnh mỗi tháng, mỗi lần mở bản đồ khoảng 24 ô.
+- **Ranh đồi** lấy theo nét Hy khoanh trên ảnh Esri ngày 29/12/2026: Đồi 1 chỉ còn phần dưới cạnh nhà kho, Đồi 5 là khoảnh rừng phía trên Đồi 2. Ranh cũ (28/12) bỏ.
+- **Canh ảnh với ranh đồi:** `farm-imagery.ts` xoay ảnh nửa vòng (hướng Bắc xuống dưới) và thu nhỏ, gốc là tọa độ vườn trong `.env`. Đổi tọa độ thì ảnh lệch theo, phải canh lại. Ảnh hiện tại chụp 21/01/2026, Esri cập nhật ảnh thì có thể lệch vài mét.
+- **Độ nét:** mức 18 là mức gần nhất Esri có ở vùng này, mức 19 trở lên không có ảnh. App tăng nét bằng bộ lọc `#map-sharpen`. Muốn rõ hơn nữa thì cần ảnh flycam.
+- Esri bắt buộc luôn hiện "Powered by Esri" và tên nguồn ảnh dưới bản đồ, không được bỏ.
 - Đồi nối với bản đồ bằng `hills.map_number`, nên đổi tên đồi không sao. Thêm đồi mới thì phải vẽ ranh trong `farm-shapes.ts` và đặt `map_number`.
 - Đồi 5 còn là đất rừng nên lô tạm của nó bị ẩn. Khi trồng thì bật lại "Đang canh tác" ở màn hình Đồi canh tác.
 - Chưa có gợi ý nên phun, nên tưới: chờ Hy cho ngưỡng gió và mưa.

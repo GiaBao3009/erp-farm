@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO work_order_payments\n               (request_id, work_order_id, paid_on, amount, note, paid_from, payer, created_by)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n           ON CONFLICT (request_id) DO NOTHING\n           RETURNING id, work_order_id, paid_on, amount, note,\n                     paid_from AS \"paid_from: PaidFrom\", payer",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work_order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "work_order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "paid_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "paid_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "paid_from: PaidFrom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "paid_from"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "payer",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_order_payments",
+            "name": "payer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Numeric",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7a353895058123b8e1f9758964297e6815249983361c77b7f86313bce69590b3"
+}

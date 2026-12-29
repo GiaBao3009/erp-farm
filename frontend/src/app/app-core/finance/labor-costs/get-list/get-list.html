@@ -86,6 +86,11 @@
               <strong [class.owed]="worker.isUnpaid">
                 {{ worker.unpaidAmount | vnd }}
               </strong>
+              @if (+worker.advanceAmount > 0) {
+                <span class="badge badge--info">
+                  {{ text.advance }} {{ worker.advanceAmount | vnd }}
+                </span>
+              }
               @if (worker.unpricedCount > 0) {
                 <span class="badge badge--danger">
                   {{ worker.unpricedCount }} {{ text.unpriced }}

@@ -4,9 +4,9 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, PhotoChange, PlannedSupply,
-        Pricing, PricingInput, PricingMethod, StatusInput, TaskInput, WorkOrder, WorkOrderDetail,
-        WorkOrderFilter, WorkOrderStatus,
+        Deduction, FinishQuestion, GroupMember, LaborReport, PaidTotal, Payment, PaymentInput,
+        PhotoChange, PlannedSupply, Pricing, PricingInput, PricingMethod, StatusInput, TaskInput,
+        WorkOrder, WorkOrderDetail, WorkOrderFilter, WorkOrderStatus,
     },
     repo,
 };
@@ -25,6 +25,7 @@ use crate::{
     },
     shared::{
         audit::{self, AuditEntry},
+        money_source::validate_payer,
         number::validate_positive,
         pagination::{Page, PageQuery},
         period::Period,
@@ -52,6 +53,7 @@ pub async fn get_by_id(db: &PgPool, id: Uuid) -> Result<WorkOrderDetail, AppErro
     Ok(WorkOrderDetail {
         order: repo::find_by_id(db, id).await?.ok_or(AppError::NotFound)?,
         same_unpriced_workers: repo::list_same_unpriced_names(db, id).await?,
+        payments: repo::list_payments(db, id).await?,
     })
 }
 
@@ -68,6 +70,7 @@ pub async fn labor_report(db: &PgPool, period: Period) -> Result<LaborReport, Ap
         done_amount: workers.iter().map(|w| w.done_amount).sum(),
         paid_amount: workers.iter().map(|w| w.paid_amount).sum(),
         unpaid_amount: workers.iter().map(|w| w.unpaid_amount).sum(),
+        advance_amount: workers.iter().map(|w| w.advance_amount).sum(),
         unpriced_count: workers.iter().map(|w| w.unpriced_count).sum(),
         workers,
     })
@@ -267,6 +270,11 @@ async fn save_pricing(
     pricing: &Pricing,
 ) -> Result<(), AppError> {
     let before = load(connection, id).await?;
+    if pricing.amount < before.paid_so_far {
+        return Err(AppError::validation(
+            "Tiền khoán không được ít hơn số đã trả cho thợ",
+        ));
+    }
     repo::update_pricing(&mut *connection, id, pricing).await?;
     let after = load(connection, id).await?;
     record(connection, actor, "update", Some(&before), Some(&after)).await
@@ -324,7 +332,8 @@ pub async fn change_status(
     if before.status == input.status {
         return Ok(before);
     }
-    let deduction = if input.status == WorkOrderStatus::Paid {
+    let is_paying = input.status == WorkOrderStatus::Paid;
+    let deduction = if is_paying {
         if before.status != WorkOrderStatus::Done {
             return Err(AppError::validation(
                 "Việc chưa xong thì chưa thanh toán được",
@@ -333,12 +342,20 @@ pub async fn change_status(
         let amount = before
             .amount
             .ok_or_else(|| AppError::validation("Chưa nhập tiền khoán nên chưa thanh toán được"))?;
-        validate_deduction(&input, amount)?
+        validate_deduction(&input, amount - before.paid_so_far)?
     } else {
         Deduction::default()
     };
 
-    // Bước 2: Lưu và ghi nhật ký
+    // Bước 2: Lưu và ghi nhật ký. Thanh toán thì phần còn lại thành lần trả cuối
+    if is_paying {
+        let payer = validate_payer(input.paid_from, &input.payer)?;
+        let left = before.left_amount.unwrap_or_default() - deduction.amount;
+        if !left.is_zero() {
+            let source = (input.paid_from, payer.as_str());
+            repo::insert_last_payment(&mut *tx, actor.id, id, left, source).await?;
+        }
+    }
     repo::update_status(&mut *tx, id, input.status, &deduction).await?;
     let after = load(&mut tx, id).await?;
     record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
@@ -360,12 +377,108 @@ pub async fn change_status(
     Ok(after)
 }
 
+/// Hy chốt ngày 29/12/2026: trả thợ nhiều đợt, kể cả ứng trước khi xong việc.
+/// Việc đã xong mà lần này trả hết thì thành đã thanh toán.
+pub async fn pay(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    input: PaymentInput,
+) -> Result<(), AppError> {
+    // Bước 1: Validate
+    let note = input.note.trim();
+    if note.chars().count() > 300 {
+        return Err(AppError::validation("Ghi chú tối đa 300 ký tự"));
+    }
+    let input = PaymentInput {
+        amount: validate_positive(input.amount, 0, "Số tiền")?,
+        note: note.into(),
+        payer: validate_payer(input.paid_from, &input.payer)?,
+        ..input
+    };
+
+    // Bước 2: Khóa việc này. Gửi lại lần nữa thì không ghi thêm
+    let mut tx = db.begin().await?;
+    repo::lock_status(&mut *tx, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if repo::is_payment_saved(&mut *tx, id, &input).await? {
+        return Ok(());
+    }
+    let before = lock_unpaid(&mut tx, id).await?;
+    let left = before
+        .left_amount
+        .ok_or_else(|| AppError::validation("Nhập tiền khoán trước rồi mới trả được"))?;
+    if input.amount > left {
+        return Err(AppError::validation(
+            "Số tiền trả nhiều hơn số còn phải trả",
+        ));
+    }
+
+    // Bước 3: Lưu và ghi nhật ký
+    let payment = repo::insert_payment(&mut *tx, actor.id, id, &input)
+        .await?
+        .ok_or_else(|| AppError::Conflict("Mã gửi đã được dùng".into()))?;
+    record_payment(&mut tx, actor, "create", None, Some(&payment)).await?;
+    if input.amount == left && before.status == WorkOrderStatus::Done {
+        let status = WorkOrderStatus::Paid;
+        repo::update_status(&mut *tx, id, status, &Deduction::default()).await?;
+        let after = load(&mut tx, id).await?;
+        record(&mut tx, actor, "update", Some(&before), Some(&after)).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn remove_payment(
+    db: &PgPool,
+    actor: &CurrentUser,
+    id: Uuid,
+    payment_id: Uuid,
+) -> Result<(), AppError> {
+    let mut tx = db.begin().await?;
+    lock_unpaid(&mut tx, id).await?;
+    let before = repo::delete_payment(&mut *tx, id, payment_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    record_payment(&mut tx, actor, "delete", Some(&before), None).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn record_payment(
+    connection: &mut PgConnection,
+    actor: &CurrentUser,
+    action: &str,
+    before: Option<&Payment>,
+    after: Option<&Payment>,
+) -> Result<(), AppError> {
+    let Some(payment) = after.or(before) else {
+        return Ok(());
+    };
+    let entry = AuditEntry {
+        user_id: actor.id,
+        action,
+        entity: "work_order_payments",
+        entity_id: payment.id,
+        before: before.map(audit::snapshot).transpose()?.flatten(),
+        after: after.map(audit::snapshot).transpose()?.flatten(),
+    };
+    audit::record(connection, entry).await?;
+    Ok(())
+}
+
 pub async fn remove(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(), AppError> {
     let mut tx = db.begin().await?;
     let group = repo::lock_group(&mut *tx, id).await?;
     let before = lock_unpaid(&mut tx, id).await?;
     if is_logged(&group, id) {
         return Err(AppError::Conflict(LOGGED.into()));
+    }
+    if !before.paid_so_far.is_zero() {
+        return Err(AppError::Conflict(
+            "Việc này đã có lần trả tiền cho thợ. Xóa các lần trả đó trước".into(),
+        ));
     }
     repo::delete(&mut *tx, id).await.map_err(|error| {
         let message = "Người này đã được điểm danh cho việc này nên không xóa được. \
@@ -578,7 +691,7 @@ fn validate_deduction(input: &StatusInput, amount: Decimal) -> Result<Deduction,
     let deduction = validate_positive(deduction, 0, "Số tiền trừ")?;
     if deduction > amount {
         return Err(AppError::validation(
-            "Số tiền trừ không được lớn hơn tiền khoán",
+            "Số tiền trừ không được lớn hơn số còn phải trả",
         ));
     }
     let reason = input.deduction_reason.trim();

@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH spans AS (\n               SELECT m.supply_id, m.kind, m.unit_price, m.moved_on, m.plot_id,\n                      SUM(m.quantity) OVER earlier - m.quantity AS start_at,\n                      SUM(m.quantity) OVER earlier AS end_at\n               FROM stock_movements m\n               WHERE m.kind IN ('receipt', 'issue')\n                 AND NOT EXISTS (SELECT 1 FROM stock_movements r WHERE r.reverses_id = m.id)\n               WINDOW earlier AS (PARTITION BY m.supply_id, m.kind ORDER BY m.moved_on, m.id)\n           ), parts AS (\n               SELECT i.supply_id, i.plot_id, r.unit_price,\n                      LEAST(i.end_at, r.end_at) - GREATEST(i.start_at, r.start_at) AS quantity\n               FROM spans i\n               JOIN spans r ON r.supply_id = i.supply_id AND r.kind = 'receipt'\n                           AND r.start_at < i.end_at AND r.end_at > i.start_at\n               WHERE i.kind = 'issue' AND i.moved_on BETWEEN $1 AND $2\n           )\n           SELECT h.name AS \"hill_name?\", s.id AS supply_id, s.name, s.unit,\n                  SUM(p.quantity) AS \"quantity!\",\n                  COALESCE(ROUND(SUM(p.quantity * p.unit_price)), 0) AS \"amount!\",\n                  BOOL_OR(p.unit_price IS NULL) AS \"has_unpriced!\"\n           FROM parts p\n           JOIN supplies s ON s.id = p.supply_id\n           LEFT JOIN plots l ON l.id = p.plot_id\n           LEFT JOIN hills h ON h.id = l.hill_id\n           GROUP BY h.id, h.name, s.id\n           ORDER BY h.name NULLS LAST, 6 DESC, lower(s.name), s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "supply_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "quantity!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "has_unpriced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0fdf29d939f16b2950ea98515187defe362a1f965acc7e11e329584db45a682d"
+}

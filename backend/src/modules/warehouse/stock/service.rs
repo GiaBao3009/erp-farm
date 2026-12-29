@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 
 use chrono::NaiveDate;
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
     model::{
-        BoughtTotal, IssueInput, MoaIngredient, Movement, MovementKind, MovementRecord, PESTS,
-        PlotOption, ReceiptInput, StockOverview, StockValue, Supply, SupplyCategory, SupplyInput,
-        SupplyStock, SupplyUse, SupplyValue,
+        BoughtTotal, HillUse, IssueInput, MoaIngredient, Movement, MovementKind, MovementRecord,
+        PESTS, PlotOption, ReceiptInput, StockOverview, StockValue, Supply, SupplyCategory,
+        SupplyInput, SupplyReport, SupplyStock, SupplyUse, SupplyValue, UsedSupply,
     },
     repo,
 };
@@ -19,8 +19,10 @@ use crate::{
         screen::{Action, WAREHOUSE_PRICES},
     },
     error::AppError,
+    modules::capital::payables,
     shared::{
         audit::{self, AuditEntry},
+        money_source::{PaidFrom, validate_payer},
         number::validate_positive,
         pagination::{Page, PageQuery},
         period::Period,
@@ -224,6 +226,12 @@ pub async fn receive_in(
     if input.unit_price.is_some() && !can_see_prices(actor) {
         return Err(AppError::Forbidden("Bạn không có quyền ghi giá mua"));
     }
+    let is_credit = input.paid_from == PaidFrom::Credit;
+    if input.unit_price.is_none() && input.paid_from != PaidFrom::Bank {
+        return Err(AppError::validation(
+            "Nhập giá mua thì mới ghi trả bằng gì hoặc mua chịu được",
+        ));
+    }
     let movement = MovementRecord {
         supply_id: input.supply_id,
         kind: MovementKind::Receipt,
@@ -235,13 +243,29 @@ pub async fn receive_in(
         moved_on: input.moved_on,
         plot_id: None,
         note: validate_note(&input.note)?,
+        payer: if is_credit {
+            String::new()
+        } else {
+            validate_payer(input.paid_from, &input.payer)?
+        },
+        paid_from: input.paid_from,
     };
     validate_moved_on(connection, input.moved_on).await?;
 
     // Bước 2: Ghi sổ, rồi cộng vào số còn lại
-    lock_supply(connection, movement.supply_id).await?;
-    if insert_once(connection, actor, input.request_id, &movement).await? {
+    let supply = lock_supply(connection, movement.supply_id).await?;
+    if let Some(id) = insert_once(connection, actor, input.request_id, &movement).await? {
         repo::change_quantity(&mut *connection, movement.supply_id, movement.quantity).await?;
+        if is_credit {
+            let credit = input
+                .credit
+                .ok_or_else(|| AppError::validation("Nhập tên người bán khi mua chịu"))?;
+            // Làm tròn như `bought_total`
+            let amount = (movement.quantity * movement.unit_price.unwrap_or_default())
+                .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero);
+            let bought = (supply.name.as_str(), amount, movement.moved_on);
+            payables::service::create_for_receipt(connection, actor, id, bought, credit).await?;
+        }
     }
     Ok(())
 }
@@ -256,13 +280,16 @@ pub async fn issue(db: &PgPool, actor: &CurrentUser, input: IssueInput) -> Resul
         moved_on: input.moved_on,
         plot_id: input.plot_id,
         note: validate_note(&input.note)?,
+        paid_from: PaidFrom::Bank,
+        payer: String::new(),
     };
     let mut tx = db.begin().await?;
     validate_moved_on(&mut tx, input.moved_on).await?;
 
     // Bước 2: Khóa số còn lại, ghi sổ, đủ hàng thì trừ
     let supply = lock_supply(&mut tx, movement.supply_id).await?;
-    if insert_once(&mut tx, actor, input.request_id, &movement).await? {
+    let inserted = insert_once(&mut tx, actor, input.request_id, &movement).await?;
+    if inserted.is_some() {
         take(&mut tx, &supply, movement.quantity).await?;
     }
     tx.commit().await?;
@@ -287,6 +314,8 @@ pub async fn issue_for_farm_log(
             moved_on: done_on,
             plot_id,
             note: String::new(),
+            paid_from: PaidFrom::Bank,
+            payer: String::new(),
         };
         let supply = lock_supply(connection, movement.supply_id).await?;
         let id =
@@ -376,7 +405,8 @@ async fn reverse_movement(
         .ok_or(AppError::NotFound)?;
     let supply = lock_supply(connection, movement.supply_id).await?;
 
-    // Bước 2: Ghi dòng đảo, mỗi phiếu chỉ hủy được một lần
+    // Bước 2: Ghi dòng đảo, mỗi phiếu chỉ hủy được một lần. Mua chịu thì hết nợ theo
+    payables::service::remove_for_receipt(connection, actor, id).await?;
     let today = repo::today(&mut *connection).await?;
     repo::insert_reversal(&mut *connection, id, &movement, today, actor.id)
         .await
@@ -402,13 +432,13 @@ async fn lock_supply(connection: &mut PgConnection, id: Uuid) -> Result<Supply, 
         .ok_or_else(|| AppError::validation("Vật tư không còn tồn tại"))
 }
 
-/// `false` là phiếu này đã ghi ở lần gửi trước (mất sóng, bấm hai lần), không trừ kho lần nữa.
+/// `None` là phiếu này đã ghi ở lần gửi trước (mất sóng, bấm hai lần), không trừ kho lần nữa.
 async fn insert_once(
     connection: &mut PgConnection,
     actor: &CurrentUser,
     request_id: Uuid,
     movement: &MovementRecord,
-) -> Result<bool, AppError> {
+) -> Result<Option<Uuid>, AppError> {
     let inserted = repo::insert_movement(&mut *connection, request_id, actor.id, movement)
         .await
         .map_err(|error| {
@@ -416,11 +446,11 @@ async fn insert_once(
         })?;
     if let Some(id) = inserted {
         record_movement(connection, actor, "create", id, movement).await?;
-        return Ok(true);
+        return Ok(Some(id));
     }
     let saved = repo::find_by_request(connection, request_id, actor.id).await?;
     if saved.as_ref() == Some(movement) {
-        Ok(false)
+        Ok(None)
     } else {
         Err(AppError::Conflict(
             "Phiếu này đã được lưu ở lần bấm trước. Mở Sổ kho để xem lại".into(),
@@ -522,6 +552,49 @@ pub fn validate_quarantine_days(days: i32) -> Result<(), AppError> {
 /// Cho trang Chi phí.
 pub async fn bought_total(db: &PgPool, period: Period) -> Result<BoughtTotal, AppError> {
     Ok(repo::bought_total(db, period).await?)
+}
+
+/// Cho Tài chính: phần mua chịu, chưa trả tiền lúc nhập kho.
+pub async fn bought_on_credit(db: &PgPool, period: Period) -> Result<Decimal, AppError> {
+    Ok(repo::bought_on_credit(db, period).await?)
+}
+
+/// Cho thẻ Vật tư trong Chi phí. Hy chốt ngày 29/12/2026: xem cả đã mua và đã dùng theo đồi.
+/// Tổng chi phí vẫn tính theo tiền mua, tiền đã dùng chỉ để xem.
+pub async fn supply_report(db: &PgPool, period: Period) -> Result<SupplyReport, AppError> {
+    let period = period.validate()?;
+    let bought = repo::list_bought(db, period).await?;
+    let mut hills: Vec<HillUse> = Vec::new();
+    for row in repo::list_used(db, period).await? {
+        // Các dòng của một đồi đứng liền nhau
+        if hills
+            .last()
+            .is_none_or(|hill| hill.hill_name != row.hill_name)
+        {
+            hills.push(HillUse {
+                hill_name: row.hill_name,
+                amount: Decimal::ZERO,
+                supplies: Vec::new(),
+            });
+        }
+        if let Some(hill) = hills.last_mut() {
+            hill.amount += row.amount;
+            hill.supplies.push(UsedSupply {
+                supply_id: row.supply_id,
+                name: row.name,
+                unit: row.unit,
+                quantity: row.quantity,
+                amount: row.amount,
+                has_unpriced: row.has_unpriced,
+            });
+        }
+    }
+    Ok(SupplyReport {
+        bought_amount: bought.iter().map(|supply| supply.amount).sum(),
+        used_amount: hills.iter().map(|hill| hill.amount).sum(),
+        bought,
+        hills,
+    })
 }
 
 fn validate_note(note: &str) -> Result<String, AppError> {

@@ -1,7 +1,9 @@
+import { dueText, dueTone } from '~/shared/due-badge/due-badge';
 import { hillText } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { formatQuantity } from '~/shared/quantity-pipe';
 import { daysBetween, shortDate } from '~/shared/vn-time';
+import { VndPipe } from '~/shared/vnd-pipe';
 
 import {
   Dashboard,
@@ -11,6 +13,7 @@ import {
   HillView,
   Job,
   JobDue,
+  MoneyDue,
   Notice,
 } from './dashboard.type';
 
@@ -65,7 +68,8 @@ export function hillViews(hills: readonly HillSummary[], jobs: readonly Job[]): 
   });
 }
 
-// Những gì cần chú ý, gấp nhất đứng đầu: việc trễ, sự cố, hạn hôm nay, cách ly, vật tư sắp hết
+// Những gì cần chú ý, gấp nhất đứng đầu: việc trễ, tiền quá hạn, sự cố, hạn hôm nay,
+// tiền sắp tới hạn, cách ly, vật tư sắp hết
 export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): Notice[] {
   if (!data) return [];
   const text = VI.overview.topMenu;
@@ -77,8 +81,13 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
     note: job.due === 'late' ? text.late.replace('{days}', String(job.days)) : text.today,
     link: '/labor/attendance/get-list',
   });
+  const money = [
+    ...(data.loansDue ?? []).map((loan) => moneyNotice('ledger', text.loanDue, loan)),
+    ...(data.payablesDue ?? []).map((item) => moneyNotice('payables', text.payableDue, item)),
+  ];
   return [
     ...jobs.filter((job) => job.due === 'late').map(jobNotice),
+    ...money.filter(({ tone }) => tone === 'danger'),
     ...(data.openIncidents ?? []).map((incident): Notice => ({
       id: `incident-${incident.id}`,
       icon: 'alert',
@@ -88,6 +97,7 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
       link: '/incidents/reports/get-list',
     })),
     ...jobs.filter((job) => job.due === 'today').map(jobNotice),
+    ...money.filter(({ tone }) => tone !== 'danger'),
     ...(data.quarantines ?? []).map((item): Notice => ({
       id: `quarantine-${item.hillName}`,
       icon: 'spray',
@@ -105,6 +115,18 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
       link: '/warehouse/stock/get-list',
     })),
   ];
+}
+
+// Khoản vay đáo hạn, khoản hẹn trả. Bấm vào thì mở đúng thẻ trong Tài chính
+function moneyNotice(module: 'ledger' | 'payables', title: string, item: MoneyDue): Notice {
+  return {
+    id: `${module}-${item.id}`,
+    icon: 'capital',
+    tone: dueTone(item.daysLeft),
+    title: `${title}: ${item.party}`,
+    note: `${dueText(item.daysLeft)} · ${new VndPipe().transform(item.left)}`,
+    link: `/capital/${module}/get-list`,
+  };
 }
 
 // "Hôm nay", "Hôm qua", "5 ngày trước"

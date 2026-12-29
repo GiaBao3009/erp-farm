@@ -19,9 +19,10 @@ export const financeRoutes: Routes = [
     loadChildren: () => import('./labor-costs/labor-costs.routes').then((m) => m.laborCostsRoutes),
   },
   {
-    path: 'capital',
-    data: { screenCode: 'finance.capital' },
+    path: 'supply-costs',
+    data: { screenCode: 'finance.supply-costs' },
     canActivate: [screenGuard],
-    loadChildren: () => import('./capital/capital.routes').then((m) => m.capitalRoutes),
+    loadChildren: () =>
+      import('./supply-costs/supply-costs.routes').then((m) => m.supplyCostsRoutes),
   },
 ];

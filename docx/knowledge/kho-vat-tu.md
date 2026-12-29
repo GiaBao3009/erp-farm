@@ -58,3 +58,9 @@ Mỗi phiếu có `request_id`: mất sóng rồi bấm Lưu lại thì không g
 - Tiền mua của phiếu nhập tự vào Chi phí theo ngày nhập, xem `logic.md`.
 - Không có kiểm kê (Hy chọn không cần 28/12/2026). Kho thực tế lệch với app thì ghi phiếu nhập hoặc xuất kèm ghi chú.
 - Màn hình Tổng quan lấy danh sách sắp hết qua `stock::service::list_low`, cần quyền xem Kho.
+
+## Trả bằng gì lúc nhập kho (29/12/2026)
+
+- Có ghi giá thì chọn thêm: tiền mặt, ngân hàng, người trả hộ hoặc **mua chịu**. Không ghi giá thì không hỏi.
+- Mua chịu thì cần tên người bán, có thể ghi ngày hẹn trả. App tự tạo một dòng ở Tài chính, Còn phải trả. Hủy phiếu thì dòng đó mất theo; đã trả một phần thì phải xóa lần trả trước.
+- Cách tính vào Chi phí và quỹ: [finance.md](finance.md) mục 3 và 6.

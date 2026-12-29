@@ -1,4 +1,5 @@
 import { PestCode } from '~/shared/farm-work';
+import { MoneySource } from '~/shared/money-source/money-source';
 
 export type SupplyCategory = 'fertilizer' | 'pesticide' | 'tool' | 'other';
 
@@ -67,7 +68,9 @@ export interface PlotOption {
   hillName: string;
 }
 
-export interface ReceiptInput {
+export interface ReceiptInput extends MoneySource {
+  // Chỉ có khi mua chịu
+  credit: { seller: string; dueOn: string | null } | null;
   requestId: string;
   supplyId: string;
   quantity: string;

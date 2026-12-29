@@ -8,7 +8,7 @@ use crate::{
         farm::farm_logs::model::{FarmLogKind, LastSpray, SuppliesUsed},
         warehouse::stock::model::{Supply, SupplyUse},
     },
-    shared::photo::PhotoInput,
+    shared::{money_source::PaidFrom, photo::PhotoInput},
 };
 
 /// Cách tính tiền khoán.
@@ -67,6 +67,38 @@ pub struct WorkOrder {
     pub deduction_reason: String,
     /// Thực trả = thành tiền - số trừ
     pub paid_amount: Option<Decimal>,
+    /// Cộng các lần đã trả, kể cả ứng trước
+    pub paid_so_far: Decimal,
+    /// Còn phải trả = thực trả - các lần đã trả
+    pub left_amount: Option<Decimal>,
+}
+
+/// Một lần trả cho thợ.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Payment {
+    pub id: Uuid,
+    pub work_order_id: Uuid,
+    pub paid_on: NaiveDate,
+    pub amount: Decimal,
+    pub note: String,
+    pub paid_from: PaidFrom,
+    pub payer: String,
+}
+
+/// Trả một phần hoặc ứng trước.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentInput {
+    pub request_id: Uuid,
+    pub paid_on: NaiveDate,
+    pub amount: Decimal,
+    #[serde(default)]
+    pub note: String,
+    #[serde(default)]
+    pub paid_from: PaidFrom,
+    #[serde(default)]
+    pub payer: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -76,6 +108,7 @@ pub struct WorkOrderDetail {
     pub order: WorkOrder,
     /// Tên những người khác cùng việc, cùng lô, cùng ngày mà chưa có tiền
     pub same_unpriced_workers: Vec<String>,
+    pub payments: Vec<Payment>,
 }
 
 /// Phần việc của một thợ, không có tiền.
@@ -144,6 +177,11 @@ pub struct StatusInput {
     pub deduction: Option<Decimal>,
     #[serde(default)]
     pub deduction_reason: String,
+    /// Lần trả cuối lấy tiền từ đâu, chỉ dùng khi thanh toán
+    #[serde(default)]
+    pub paid_from: PaidFrom,
+    #[serde(default)]
+    pub payer: String,
     /// Phân thuốc đã dùng, chỉ khi báo xong và `FinishQuestion` có hỏi
     pub supplies_used: Option<SuppliesUsed>,
 }
@@ -212,8 +250,10 @@ pub struct WorkerReport {
     pub done_amount: Decimal,
     /// Thực trả trong tháng, kể cả trả cho việc của tháng trước
     pub paid_amount: Decimal,
-    /// Cộng dồn tới hết tháng: việc đã xong mà chưa trả
+    /// Cộng dồn tới hết tháng: việc đã xong mà chưa trả đủ
     pub unpaid_amount: Decimal,
+    /// Cộng dồn tới hết tháng: đã ứng cho việc chưa xong
+    pub advance_amount: Decimal,
     /// Việc đã xong, chưa trả mà chưa ghi tiền khoán, nên số còn nợ đang thiếu
     pub unpriced_count: i64,
     /// Còn việc đã xong mà chưa trả, kể cả việc chưa ghi tiền
@@ -228,6 +268,7 @@ pub struct LaborReport {
     pub done_amount: Decimal,
     pub paid_amount: Decimal,
     pub unpaid_amount: Decimal,
+    pub advance_amount: Decimal,
     pub unpriced_count: i64,
     pub workers: Vec<WorkerReport>,
 }

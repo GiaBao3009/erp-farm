@@ -1,0 +1,32 @@
+<!-- Tiền từ đâu -->
+<fieldset class="source">
+  <legend>
+    {{ label() }}
+  </legend>
+  <div class="chips">
+    @for (option of options(); track option) {
+      <label class="chip">
+        <input type="radio" [value]="option" [formField]="field().paidFrom" />
+        {{ text[option] }}
+      </label>
+    }
+  </div>
+  <app-field-error [field]="field().paidFrom" />
+</fieldset>
+
+<!-- Tên người trả hộ -->
+@if (field().paidFrom().value() === 'member') {
+  <label class="field">
+    {{ text.payer }}
+    <input type="text" list="money-payers" [formField]="field().payer" />
+    <datalist id="money-payers">
+      @for (name of names(); track name) {
+        <option [value]="name"></option>
+      }
+    </datalist>
+    <app-field-error [field]="field().payer" />
+  </label>
+  <p class="tip">
+    {{ text.memberTip }}
+  </p>
+}

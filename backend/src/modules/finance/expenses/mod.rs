@@ -5,14 +5,14 @@ pub mod service;
 
 use axum::{
     Router,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 
 use crate::{
     auth::{
         guard::guard,
         screen::{
-            Action::{Create, Delete, View},
+            Action::{Create, Delete, Update, View},
             FINANCE_EXPENSES, Screen,
         },
     },
@@ -38,6 +38,8 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/finance/expenses/{id}",
-            guard(delete(handler::remove), Delete, SCREENS),
+            guard(get(handler::get_by_id), View, SCREENS)
+                .merge(guard(put(handler::update), Update, SCREENS))
+                .merge(guard(delete(handler::remove), Delete, SCREENS)),
         )
 }

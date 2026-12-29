@@ -25,6 +25,8 @@ async fn hills_know_their_place_on_the_map(db: PgPool) {
         .unwrap();
 
     let body = labor.app.get(DASHBOARD, &labor.admin.on(SCREEN)).await.body;
+    // Khóa để trình duyệt tải ảnh vệ tinh
+    assert_eq!(body["imageryKey"], "khoa-gia");
 
     let hills: Vec<_> = body["hills"]
         .as_array()

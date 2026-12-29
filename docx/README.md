@@ -14,6 +14,7 @@
 |---|---|---|
 | [knowledge/ke-hoach-san-pham.md](knowledge/ke-hoach-san-pham.md) | Nghiệp vụ, vai trò, dữ liệu, thứ tự làm, điểm chờ Hy chốt | **Trước khi làm bất kỳ tính năng nào** |
 | [knowledge/logic.md](knowledge/logic.md) | Ngữ cảnh, ai thấy gì, dữ liệu chảy qua các phần, mọi công thức Hy đã chốt | **Trước khi viết code nghiệp vụ** |
+| [knowledge/finance.md](knowledge/finance.md) | **Mọi cách tính tiền:** chi phí, quỹ, tiền mặt và ngân hàng, vay, còn phải trả, nợ thợ, trả hộ | Sửa hoặc thêm bất kỳ con số tiền nào |
 | [knowledge/frontend-khung.md](knowledge/frontend-khung.md) | Khung FE: menu, chữ, màu, khối giao diện dùng chung, 3 cỡ màn hình, PWA, proxy | Thêm màn hình, sửa giao diện chung |
 | [knowledge/backend-khung.md](knowledge/backend-khung.md) | Khung BE: cấu hình, DB dev, lỗi, API kiểm tra | Thêm module BE, chạy BE, deploy |
 | [knowledge/dang-nhap-phan-quyen.md](knowledge/dang-nhap-phan-quyen.md) | Đăng nhập, phiên, nhóm quyền, `x-screen-code` | Thêm màn hình/API, sửa quyền |
@@ -23,7 +24,7 @@
 | [knowledge/tong-quan-thoi-tiet.md](knowledge/tong-quan-thoi-tiet.md) | Màn hình Tổng quan, bản đồ vườn, thời tiết, cách đếm từng con số | Sửa Tổng quan, Thời tiết, bản đồ |
 | [knowledge/nhat-ky-canh-tac.md](knowledge/nhat-ky-canh-tac.md) | Nhật ký canh tác: tự trừ kho, ngày cách ly thuốc | Sửa nhật ký, làm lịch việc |
 | [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |
-| [knowledge/chi-phi-tai-chinh.md](knowledge/chi-phi-tai-chinh.md) | Chi phí, Nhân công, Tài chính: cấu trúc, quyền cổ đông | Sửa menu Chi phí |
+| [knowledge/chi-phi-tai-chinh.md](knowledge/chi-phi-tai-chinh.md) | Chi phí, Nhân công, Vật tư, Tài chính: cấu trúc, quyền cổ đông, file Excel | Sửa menu Chi phí, Tài chính |
 | [knowledge/sau-benh.md](knowledge/sau-benh.md) | AI Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa menu AI Sâu bệnh, nối AI |
 | [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô ngầm, luật ẩn thay vì xóa | Sửa màn hình Đồi canh tác, thêm bảng nối tới `plots` |
 | [knowledge/cam-nang.md](knowledge/cam-nang.md) | Cẩm nang: việc theo giai đoạn cây của từng đồi | Sửa Cẩm nang, gợi ý việc |

@@ -6,6 +6,10 @@
 
 ## Đang làm
 
+- **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**
+- **29/12/2026:** Nút **Nạp Excel** trong Tài chính: xem trước từng dòng rồi mới lưu, nạp lại cả file không bị tính hai lần. Migration `20261229150000`. Đã thử với file thật, tổng khớp bảng cân đối. **Hy đã duyệt 29/12/2026.**
+- **29/12/2026:** Sáu mục tiền: hạn vay và nhắc đáo hạn, trả thợ nhiều đợt, Còn phải trả (đất, vật tư mua chịu), sửa khoản đã ghi, tiền mặt và ngân hàng, người trả hộ ghi một lần. Migration `20261229130000`, mã quyền mới `capital.payables`. Công thức ở `knowledge/finance.md`, luồng ở mục 5 của `knowledge/logic.md`. **Hy đã duyệt 29/12/2026.**
+- **29/12/2026:** Tài chính thành menu riêng: tiền còn trong quỹ, vào ra từng tháng, ai góp, còn nợ ai, xuất Excel. Chi phí có thêm thẻ Vật tư. Có migration mới, mã quyền `finance.capital` đổi thành `capital.ledger`. Xem mục 5 của `knowledge/logic.md`. **Chờ Hy xem.** Số liệu sổ Excel cũ nhập riêng trên máy Hy, không có trong repo.
 - **29/12/2026:** Tháng trồng, tuổi cây, Cẩm nang tự chọn giai đoạn theo tuổi. Có migration 20261229103000. Thêm việc cho cây con theo năm (migration 20261229104000). Xem `knowledge/cam-nang.md`. **Hy đã duyệt.**
 - **29/12/2026:** Tên đồi ở Đồi canh tác thành viên thuốc có hình cây bút, bấm vào để sửa đồi. Xem `knowledge/doi-va-lo.md`. **Chờ Hy xem.**
 - **29/12/2026:** Thêm người có ô tiền khoán riêng từng người; giao việc và chấm công nhân sự chọn được Tất cả các đồi. Xem mục 5 của `knowledge/logic.md`. Có migration mới. **Chờ Hy xem.**

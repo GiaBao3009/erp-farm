@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH sums AS (\n               SELECT MIN(party) AS name,\n                      COALESCE(SUM(amount) FILTER (WHERE kind = 'loan'), 0) AS borrowed,\n                      COALESCE(SUM(amount) FILTER (WHERE kind = 'loan_repayment'), 0) AS repaid,\n                      COALESCE(SUM(amount) FILTER (WHERE kind = 'loan_interest'), 0) AS interest\n               FROM capital_entries\n               WHERE kind IN ('loan', 'loan_repayment', 'loan_interest')\n                 AND entered_on BETWEEN $1 AND $2\n               GROUP BY lower(party)\n           )\n           SELECT name AS \"name!\", borrowed AS \"borrowed!\", repaid AS \"repaid!\",\n                  borrowed - repaid AS \"left!\", interest AS \"interest!\"\n           FROM sums\n           ORDER BY borrowed - repaid DESC, borrowed DESC, lower(name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "borrowed!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "repaid!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "left!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "interest!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f02a00ddbef57bde2ec0bd3866ca812ee62fc50eca72ae781bfc671e3678ded7"
+}

@@ -69,6 +69,12 @@
           </span>
         }
       </label>
+
+      <!-- Tiền từ đâu -->
+      <app-money-source [field]="source" />
+      <p class="tip">
+        {{ text.payTip }}
+      </p>
       <p>
         {{ isMonthOpen() ? text.payEarlyConfirm : text.payConfirm }}
       </p>

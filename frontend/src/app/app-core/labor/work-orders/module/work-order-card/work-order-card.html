@@ -46,6 +46,14 @@
       <strong>{{ text.paid }} {{ order().paidAmount ?? '0' | vnd }}</strong
       >, {{ text.paidOn }} {{ paidAt | date: 'dd/MM/yyyy' : timezone }}
     </p>
+  } @else if (hasPaid()) {
+    <!-- Mới ứng hoặc trả một phần -->
+    <p>
+      {{ text.paidSoFar }} {{ order().paidSoFar | vnd }}, {{ text.leftShort }}
+      <strong>
+        {{ order().leftAmount ?? '0' | vnd }}
+      </strong>
+    </p>
   }
 </div>
 
@@ -106,6 +114,11 @@
       >
         {{ order().amount ? text.editAmount : text.enterAmount }}
       </a>
+      @if (order().amount) {
+        <a class="button" [routerLink]="['../process', order().id]">
+          {{ text.payPartShort }}
+        </a>
+      }
       @if (order().status === 'done' && order().amount) {
         <button
           class="button button--primary"

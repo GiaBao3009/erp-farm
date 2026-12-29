@@ -48,12 +48,15 @@ pub const LABOR_STAFF: Screen = screen("labor.staff", NO_DELETE);
 /// Lương nhân sự. Thêm là trả lương, Sửa là đặt mức lương, Xóa là hủy lần trả bấm nhầm.
 /// Không có quyền Xem ở đây thì trang Chi phí không gồm lương.
 pub const LABOR_SALARIES: Screen = screen("labor.salaries", ALL);
-/// Ghi sai thì xóa rồi ghi lại, không sửa.
-pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", NO_UPDATE);
+pub const FINANCE_EXPENSES: Screen = screen("finance.expenses", ALL);
 /// Tiền công của từng thợ, chỉ xem.
 pub const FINANCE_LABOR_COSTS: Screen = screen("finance.labor-costs", VIEW_ONLY);
+/// Vật tư đã mua, đã dùng theo đồi. Có tiền, chỉ xem.
+pub const FINANCE_SUPPLY_COSTS: Screen = screen("finance.supply-costs", VIEW_ONLY);
 /// Vốn, nợ vay. Hy và nhóm Cổ đông góp vốn.
-pub const FINANCE_CAPITAL: Screen = screen("finance.capital", NO_UPDATE);
+pub const CAPITAL_LEDGER: Screen = screen("capital.ledger", ALL);
+/// Khoản còn phải trả: tiền đất, vật tư mua chịu. Thêm gồm cả ghi một lần trả.
+pub const CAPITAL_PAYABLES: Screen = screen("capital.payables", ALL);
 /// Ảnh sâu bệnh: chụp, xem lại, xóa. Không sửa.
 pub const PESTS_DIAGNOSES: Screen = screen("pests.diagnoses", NO_UPDATE);
 /// Sổ sự cố. Sửa là đánh dấu đã xử lý hoặc mở lại.
@@ -80,7 +83,9 @@ pub const SCREENS: &[Screen] = &[
     LABOR_SALARIES,
     FINANCE_EXPENSES,
     FINANCE_LABOR_COSTS,
-    FINANCE_CAPITAL,
+    FINANCE_SUPPLY_COSTS,
+    CAPITAL_LEDGER,
+    CAPITAL_PAYABLES,
     PESTS_DIAGNOSES,
     INCIDENTS_REPORTS,
     AI_ASSISTANT,

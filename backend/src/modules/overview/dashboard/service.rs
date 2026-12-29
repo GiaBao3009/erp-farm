@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use rust_decimal::Decimal;
 use sqlx::PgPool;
 
 use super::{
@@ -10,12 +11,13 @@ use crate::{
     auth::{
         model::CurrentUser,
         screen::{
-            Action, FARM_FARM_LOGS, FARM_GUIDES, INCIDENTS_REPORTS, LABOR_ATTENDANCE,
-            LABOR_WORK_ORDERS, WAREHOUSE_STOCK,
+            Action, CAPITAL_LEDGER, CAPITAL_PAYABLES, FARM_FARM_LOGS, FARM_GUIDES,
+            INCIDENTS_REPORTS, LABOR_ATTENDANCE, LABOR_WORK_ORDERS, WAREHOUSE_STOCK,
         },
     },
     error::AppError,
     modules::{
+        capital::{ledger, payables},
         farm::{farm_logs, guides},
         incidents::reports,
         labor::attendance,
@@ -23,6 +25,9 @@ use crate::{
         weather::forecast::client::Location,
     },
 };
+
+/// Hy chốt ngày 29/12/2026: nhắc trước hạn trả 30 ngày, còn 7 ngày thì nhắc gấp (FE tô màu).
+const DUE_NOTICE_DAYS: i32 = 30;
 
 /// Pop-up chỉ cần những dòng mới nhất, xem đủ thì mở đúng menu.
 const NOTICE_LIMIT: i64 = 20;
@@ -72,6 +77,24 @@ pub async fn get(
         None
     };
 
+    let is_due = |left: Decimal, days_left: Option<i32>| {
+        !left.is_zero() && days_left.is_some_and(|days| days <= DUE_NOTICE_DAYS)
+    };
+    let loans_due = if can_view(CAPITAL_LEDGER.code) {
+        let mut loans = ledger::service::loans(db).await?;
+        loans.retain(|loan| is_due(loan.left, loan.days_left));
+        Some(loans)
+    } else {
+        None
+    };
+    let payables_due = if can_view(CAPITAL_PAYABLES.code) {
+        let mut payables = payables::service::list(db).await?;
+        payables.retain(|payable| is_due(payable.left, payable.days_left));
+        Some(payables)
+    } else {
+        None
+    };
+
     Ok(Dashboard {
         date,
         hills: repo::list_hills(db).await?,
@@ -83,6 +106,8 @@ pub async fn get(
         suggestions,
         open_incidents,
         quarantines,
+        loans_due,
+        payables_due,
     })
 }
 

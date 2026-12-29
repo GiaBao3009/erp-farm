@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.kind AS \"kind: PayableKind\", p.party, p.amount, t.paid AS \"paid!\",\n                  p.amount - t.paid AS \"left!\", p.incurred_on, p.due_on,\n                  p.due_on - (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS days_left, p.note\n           FROM payables p\n           CROSS JOIN LATERAL (\n               SELECT COALESCE((SELECT SUM(amount) FROM capital_entries WHERE payable_id = p.id), 0)\n                    + COALESCE((SELECT SUM(amount) FROM expenses WHERE payable_id = p.id), 0)\n                      AS paid\n           ) t\n           ORDER BY p.amount <= t.paid, p.due_on NULLS LAST, p.incurred_on DESC, p.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: PayableKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "party",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "party"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amount",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "paid!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "left!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "incurred_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "incurred_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "due_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "days_left",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payables",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "1e774eb0dfe32bf1c742dc0f43fb2f3441b3ca48b60bdf33c04a48c6b4e1d2c9"
+}

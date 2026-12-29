@@ -25,7 +25,7 @@ Môi trường dùng: ngoài trời nắng nên chữ to, tương phản cao. S�
 
 ## 2. Tính năng
 
-App có các phần: Tổng quan (bấm khối thời tiết để mở Thời tiết), Đồi canh tác, Kho, Chấm công, Chi phí, AI Sâu bệnh, Cài đặt. Luật đã chốt nằm ở `logic.md`, khác với file này thì theo `logic.md`.
+App có các phần: Tổng quan (bấm khối thời tiết để mở Thời tiết), Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, AI Sâu bệnh, Cài đặt. Luật đã chốt nằm ở `logic.md`, khác với file này thì theo `logic.md`.
 
 ### Giai đoạn 1
 
@@ -85,7 +85,7 @@ Tên bảng là đề xuất, chốt khi viết migration.
 | Giờ vào, giờ về | `attendances` | Việc khoán | `labor/attendance` |
 | Nhật ký canh tác | `farm_logs` | Lô, người dùng | `farm/farm-logs` |
 | Lịch việc: số ngày lặp, ngày kế tiếp | `task_schedules` | Lô, nhật ký canh tác | `farm/task-schedules`, `overview/dashboard` |
-| Vốn và số đầu kỳ: nhóm, số tiền, ngày chốt | `opening_balances` | Chi phí | `finance/capital` |
+| Vốn và số đầu kỳ: nhóm, số tiền, ngày chốt | `opening_balances` | Chi phí | `capital/ledger` |
 | Chi phí: nhóm, số tiền, ngày | `expenses` | Lô hoặc chi phí chung, việc khoán | `finance/expenses` |
 | Vật tư, số còn lại | `supplies` | Sổ kho | `warehouse/stock` |
 | Sổ kho: nhập, xuất, giá mua | `stock_movements` | Vật tư, lô, người dùng | `warehouse/stock` |
@@ -133,7 +133,8 @@ Xong mỗi bước thì dừng để Hy kiểm tra.
 - [x] Nhập tiền khoán từng người lúc thêm người, chọn được Tất cả các đồi (chờ Hy xem)
 - [x] Chấm công nối Đồi canh tác: thẻ đồi hiện ai đang làm gì, xong việc khoán thì tự ghi nhật ký (chờ Hy xem)
 - [ ] Lịch việc theo lô
-- [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hy chọn không làm bảng cân đối. Hạn mức: chưa làm
+- [x] Tài chính: danh sách thu chi vốn, nợ gốc còn lại (chờ Hy xem). Hạn mức: chưa làm
+- [x] Tài chính menu riêng, tiền còn trong quỹ, xuất Excel tháng; thẻ Vật tư trong Chi phí (29/12/2026, chờ Hy xem)
 - [x] AI Sâu bệnh: chụp ảnh, lịch sử (chờ Hy xem)
 - [ ] AI Sâu bệnh: nối dịch vụ AI (chờ Hy chọn)
 - [x] Tổng quan: bản đồ vườn, người và việc hôm nay, giao diện theo Mẫu 3 (chờ Hy xem)

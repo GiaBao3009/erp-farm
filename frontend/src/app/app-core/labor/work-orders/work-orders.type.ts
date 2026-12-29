@@ -1,4 +1,5 @@
 import { SuppliesUsed } from '~/shared/farm-work';
+import { MoneySource } from '~/shared/money-source/money-source';
 
 export type PricingMethod = 'lump_sum' | 'quantity' | 'area';
 
@@ -30,11 +31,30 @@ export interface WorkOrder {
   deduction: string;
   deductionReason: string;
   paidAmount: string | null;
+  // Cộng các lần đã trả, kể cả ứng trước, và số còn phải trả. BE tính
+  paidSoFar: string;
+  leftAmount: string | null;
+}
+
+// Một lần trả cho thợ
+export interface Payment extends MoneySource {
+  id: string;
+  paidOn: string;
+  amount: string;
+  note: string;
+}
+
+export interface PaymentInput extends MoneySource {
+  requestId: string;
+  paidOn: string;
+  amount: string;
+  note: string;
 }
 
 export interface WorkOrderDetail extends WorkOrder {
   // Tên những người khác cùng việc, cùng lô, cùng ngày mà chưa có tiền
   sameUnpricedWorkers: string[];
+  payments: Payment[];
 }
 
 export interface PricingInput {
@@ -47,7 +67,8 @@ export interface PricingInput {
   applyToSame: boolean;
 }
 
-export interface StatusInput {
+// `paidFrom`, `payer` chỉ gửi khi thanh toán
+export interface StatusInput extends Partial<MoneySource> {
   status: WorkOrderStatus;
   // Chỉ gửi khi thanh toán, null là không trừ
   deduction?: string | null;

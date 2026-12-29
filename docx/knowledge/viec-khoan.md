@@ -53,3 +53,8 @@ Làm tròn tới 1 đồng, từ 0,5 đồng thì lên.
 - Ai có quyền Sửa màn hình này đều bấm trả tiền được. Tách riêng khi làm phân quyền chi tiết.
 - Trả nhầm thì chưa có cách mở khóa trong app.
 - Chưa có chụp ảnh (chưa chốt nơi lưu). Tiền đã trả tự vào Chi phí theo ngày trả, xem `logic.md`.
+
+## Trả nhiều đợt (29/12/2026)
+
+- Mỗi lần trả là một dòng trong `work_order_payments`: ngày, số tiền, tiền từ đâu. Ghi ở nút "Ứng, trả bớt".
+- Luồng ở mục 5 của [logic.md](logic.md), cách tính còn phải trả và còn nợ ở [finance.md](finance.md) mục 2.

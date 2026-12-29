@@ -5,6 +5,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::modules::{
+    capital::{ledger::model::Loan, payables::model::Payable},
     farm::{
         farm_logs::model::{Quarantine, RecentWork, TimelineWork},
         guides::model::Suggestion,
@@ -40,6 +41,12 @@ pub struct Dashboard {
     pub open_incidents: Option<Vec<OpenIncident>>,
     /// Đồi đang cách ly thuốc, cần quyền xem Nhật ký canh tác
     pub quarantines: Option<Vec<Quarantine>>,
+    /// Khoản vay sắp đáo hạn hoặc quá hạn, cần quyền xem Tài chính
+    #[serde(rename = "loansDue")]
+    pub loans_due: Option<Vec<Loan>>,
+    /// Khoản hẹn trả sắp tới hoặc quá hẹn, cần quyền xem Còn phải trả
+    #[serde(rename = "payablesDue")]
+    pub payables_due: Option<Vec<Payable>>,
 }
 
 /// Lịch sử việc đã làm trong pop-up ở Tổng quan.

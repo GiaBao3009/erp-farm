@@ -88,7 +88,21 @@ export const MENU: readonly MenuArea[] = [
         title: VI.laborCosts.title,
         screenCode: 'finance.labor-costs',
       },
-      { link: '/finance/capital', title: VI.capital.title, screenCode: 'finance.capital' },
+      {
+        link: '/finance/supply-costs',
+        title: VI.supplyCosts.title,
+        screenCode: 'finance.supply-costs',
+      },
+    ],
+  },
+  {
+    icon: 'capital',
+    title: VI.nav.capital,
+    link: '/capital',
+    note: VI.more.capital,
+    modules: [
+      { link: '/capital/ledger', title: VI.capital.tab, screenCode: 'capital.ledger' },
+      { link: '/capital/payables', title: VI.payables.title, screenCode: 'capital.payables' },
     ],
   },
   {

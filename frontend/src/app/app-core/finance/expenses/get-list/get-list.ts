@@ -7,6 +7,7 @@ import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { MoneyItem, MoneyList } from '~/shared/money-list/money-list';
+import { moneySourceText } from '~/shared/money-source/money-source';
 import { periodOf, PeriodUnit } from '~/shared/period';
 import { PeriodPicker } from '~/shared/period-picker/period-picker';
 import { vnToday } from '~/shared/vn-time';
@@ -28,6 +29,7 @@ export class GetList {
   protected readonly text = VI.expenses;
   protected readonly common = VI.common;
   protected readonly canCreate = computed(() => this.auth.can('finance.expenses', 'create'));
+  protected readonly canUpdate = computed(() => this.auth.can('finance.expenses', 'update'));
   protected readonly canDelete = computed(() => this.auth.can('finance.expenses', 'delete'));
 
   protected readonly unit = signal<PeriodUnit>('month');
@@ -54,8 +56,9 @@ export class GetList {
           id: expense.id,
           date: expense.spentOn,
           title: expense.note,
-          detail: expense.createdByName,
+          detail: `${moneySourceText(expense)} · ${expense.createdByName}`,
           amount: expense.amount,
+          editLink: this.canUpdate() ? `/finance/expenses/process/${expense.id}` : undefined,
         }))
       : [],
   );

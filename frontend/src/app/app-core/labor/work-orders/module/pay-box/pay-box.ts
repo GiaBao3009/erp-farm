@@ -1,15 +1,30 @@
 import { Component, input, output, signal } from '@angular/core';
-import { form, FormField, FormRoot, pattern, required, validate } from '@angular/forms/signals';
+import {
+  apply,
+  form,
+  FormField,
+  FormRoot,
+  pattern,
+  required,
+  validate,
+} from '@angular/forms/signals';
 
 import { FieldError } from '~/shared/field-error/field-error';
 import { VI } from '~/shared/i18n/vi';
+import {
+  MoneySourceField,
+  moneySourceSchema,
+  NO_SOURCE,
+  toMoneySource,
+} from '~/shared/money-source/money-source';
 import { MONEY_PATTERN, parseMoney } from '~/shared/number-input';
+import { VndPipe } from '~/shared/vnd-pipe';
 
 import { StatusInput, WorkOrder } from '../../work-orders.type';
 
 // Hỏi lại trước khi trả tiền, cho nhập số trừ và lý do. App không tự trừ
 @Component({
-  imports: [FieldError, FormField, FormRoot],
+  imports: [FieldError, FormField, FormRoot, MoneySourceField, VndPipe],
   selector: 'app-work-orders-pay-box',
   styleUrl: './pay-box.scss',
   templateUrl: './pay-box.html',
@@ -22,11 +37,11 @@ export class PayBox {
 
   protected readonly text = VI.workOrders;
   protected readonly payForm = form(
-    signal({ deduction: '', reason: '' }),
+    signal({ deduction: '', reason: '', source: NO_SOURCE }),
     (path) => {
       pattern(path.deduction, MONEY_PATTERN, { message: VI.common.moneyInvalid });
       validate(path.deduction, ({ value }) =>
-        Number(parseMoney(value())) > Number(this.order().amount)
+        Number(parseMoney(value())) > Number(this.order().leftAmount)
           ? { kind: 'deduction', message: VI.workOrders.deductionTooLarge }
           : undefined,
       );
@@ -34,15 +49,17 @@ export class PayBox {
         message: VI.common.required,
         when: ({ valueOf }) => hasDeduction(valueOf(path.deduction)),
       });
+      apply(path.source, moneySourceSchema);
     },
     { submission: { action: async () => this.paid.emit(this.toInput()) } },
   );
 
   private toInput(): StatusInput {
-    const { deduction, reason } = this.payForm().value();
+    const { deduction, reason, source } = this.payForm().value();
+    const paid: StatusInput = { status: 'paid', ...toMoneySource(source) };
     return hasDeduction(deduction)
-      ? { status: 'paid', deduction: parseMoney(deduction), deductionReason: reason }
-      : { status: 'paid', deduction: null };
+      ? { ...paid, deduction: parseMoney(deduction), deductionReason: reason }
+      : { ...paid, deduction: null };
   }
 }
 

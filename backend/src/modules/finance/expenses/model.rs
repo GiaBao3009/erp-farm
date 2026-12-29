@@ -3,7 +3,10 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::modules::{labor::work_orders::model::PaidTotal, warehouse::stock::model::BoughtTotal};
+use crate::{
+    modules::{labor::work_orders::model::PaidTotal, warehouse::stock::model::BoughtTotal},
+    shared::money_source::PaidFrom,
+};
 
 /// Một khoản chi khác. Tiền là chuỗi để không sai số.
 #[derive(Debug, Serialize)]
@@ -14,6 +17,9 @@ pub struct Expense {
     pub amount: Decimal,
     /// Mua cái gì
     pub note: String,
+    pub paid_from: PaidFrom,
+    /// Người trả hộ, trống là tiền của vườn
+    pub payer: String,
     pub created_by_name: String,
 }
 
@@ -24,6 +30,10 @@ pub struct ExpenseInput {
     pub spent_on: NaiveDate,
     pub amount: Decimal,
     pub note: String,
+    #[serde(default)]
+    pub paid_from: PaidFrom,
+    #[serde(default)]
+    pub payer: String,
 }
 
 pub struct OtherTotal {

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT moved_on AS \"moved_on!\", ABS(amount) AS \"amount!\", COUNT(*) AS \"count!\"\n           FROM money_moves GROUP BY moved_on, ABS(amount)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "moved_on!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "money_moves",
+            "name": "moved_on"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "f2fe14f6938cc0e0b6e97b2e92796ff862e8b8e8b8bccddee3d664eaa97d8bad"
+}

@@ -1,0 +1,56 @@
+app-stat-cards {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+// Đầu tháng, vào, ra, cuối tháng: điện thoại 2 cột, máy tính 4 cột
+.flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-note);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--text-item);
+    font-weight: 800;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.flow--income {
+  color: var(--color-primary-strong);
+}
+
+.flow--spending {
+  color: var(--color-danger);
+}
+
+.entries-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.entries-head__filter {
+  grid-template-columns: auto minmax(10rem, 1fr);
+  align-items: center;
+}
