@@ -11,7 +11,7 @@ pub async fn get(
     Extension(actor): Extension<CurrentUser>,
 ) -> Result<Json<Dashboard>, AppError> {
     Ok(Json(
-        service::get(&state.db, &actor, state.farm_location).await?,
+        service::get(&state.db, &actor, state.farm_location, state.arcgis_api_key).await?,
     ))
 }
 

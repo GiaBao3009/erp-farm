@@ -15,6 +15,8 @@ pub struct AppState {
     pub cookie_secure: bool,
     /// Tọa độ vườn, trống là chưa khai báo
     pub farm_location: Option<Location>,
+    /// Khóa ảnh vệ tinh, gửi cho trình duyệt của người xem Tổng quan
+    pub arcgis_api_key: Option<Arc<str>>,
     pub weather: Arc<WeatherClient>,
     pub ai: Arc<GeminiClient>,
     /// Gửi tin về điện thoại

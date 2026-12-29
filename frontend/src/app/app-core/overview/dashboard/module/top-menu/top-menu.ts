@@ -9,6 +9,7 @@ import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { WORK_ICONS } from '~/shared/icon/work-icons';
 import { InitialPipe } from '~/shared/initial-pipe';
+import { MapStylePicker } from '~/shared/map-style/map-style';
 import { PushToggle } from '~/shared/push-toggle/push-toggle';
 import { shortDay } from '~/shared/vn-time';
 
@@ -26,7 +27,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
 
 // Cụm 3 nút góc trên trang Tổng quan, bấm nút nào thì mở pop-up ở đúng mục đó
 @Component({
-  imports: [HillPipe, Icon, InitialPipe, PushToggle, RouterLink],
+  imports: [HillPipe, Icon, InitialPipe, MapStylePicker, PushToggle, RouterLink],
   selector: 'app-dashboard-top-menu',
   styleUrl: './top-menu.scss',
   templateUrl: './top-menu.html',

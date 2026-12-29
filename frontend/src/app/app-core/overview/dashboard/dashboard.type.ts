@@ -57,6 +57,8 @@ export interface Dashboard {
   hills: HillSummary[];
   // Tọa độ vườn. null là chưa khai báo ở máy chủ
   location: FarmLocation | null;
+  // Khóa tải ảnh vệ tinh, null thì bản đồ chỉ có hình vẽ
+  imageryKey: string | null;
   // null là không có quyền xem
   labor: { today: DayWork[] } | null;
   payroll: PayrollSummary | null;

@@ -66,7 +66,7 @@
 .canvas {
   position: relative;
   width: 122.8%;
-  margin-left: -3.9%;
+  margin-left: -11.4%;
   aspect-ratio: 946 / 640;
 
   @media (min-width: 48rem) {
@@ -150,6 +150,34 @@ svg {
   stroke-width: 6;
 }
 
+// Trên ảnh thật: phủ màu nhạt, đồi đang chọn viền trắng
+.canvas--photo {
+  .hill__base {
+    fill: var(--status);
+    fill-opacity: 0.3;
+  }
+
+  .hill--selected {
+    .hill__base {
+      fill-opacity: 0.55;
+    }
+
+    .hill__line {
+      stroke: var(--color-raised);
+    }
+  }
+}
+
+.sources {
+  margin: 0;
+  padding: 0.25rem 1rem;
+  font-size: 0.75rem;
+
+  a {
+    color: inherit;
+  }
+}
+
 .label {
   position: absolute;
   top: var(--phone-y);
@@ -216,8 +244,8 @@ svg {
 
 .warehouse {
   position: absolute;
-  top: 57.5%;
-  left: 46.3%;
+  top: 50%;
+  left: 56%;
   display: flex;
   align-items: center;
   gap: 0.3125rem;
@@ -233,8 +261,6 @@ svg {
   --icon-size: 0.875rem;
 
   @media (min-width: 48rem) {
-    top: 59.2%;
-    left: 53.4%;
     font-size: 0.8125rem;
   }
 }
@@ -286,6 +312,6 @@ svg {
     inset: 0.1875rem;
     background: var(--color-danger);
     clip-path: polygon(50% 0, 60% 18%, 40% 18%);
-    transform: rotate(165deg);
+    transform: rotate(180deg);
   }
 }

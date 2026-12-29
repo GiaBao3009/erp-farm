@@ -38,6 +38,16 @@
     </div>
   </section>
 
+  <!-- Khối giao diện: ai xem được Tổng quan mới có bản đồ -->
+  @if (canSeeMap()) {
+    <section class="card">
+      <h2>
+        {{ text.appearance }}
+      </h2>
+      <app-map-style />
+    </section>
+  }
+
   <!-- Khối báo sự cố về điện thoại này -->
   @if (push.isAllowed()) {
     <section class="card">

@@ -1,10 +1,12 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
+import { MapStyleService } from '~/shared/map-style/map-style.service';
 
 import { FarmLocation, HillStatus, HillView } from '../../dashboard.type';
+import { IMAGERY_TILE_SIZE, IMAGERY_TRANSFORM, imageryTiles } from './farm-imagery';
 import { HILL_SHAPES, MAP_HEIGHT, MAP_WIDTH } from './farm-shapes';
 
 const LEGEND: readonly HillStatus[] = ['late', 'today', 'onTime', 'idle', 'forest'];
@@ -21,6 +23,7 @@ const CONTOURS: readonly number[] = [0.82, 0.64, 0.46, 0.28];
 export class FarmMap {
   readonly hills = input.required<HillView[]>();
   readonly location = input.required<FarmLocation | null>();
+  readonly imageryKey = input.required<string | null>();
   readonly selectedId = input.required<string | undefined>();
   // Quyền xem màn hình Đồi canh tác, quyền thêm người vào Danh sách ngày
   readonly canOpenHill = input.required<boolean>();
@@ -28,6 +31,17 @@ export class FarmMap {
   // undefined là xem cả vườn
   readonly selected = output<string | undefined>();
 
+  private readonly mapStyle = inject(MapStyleService);
+  // Trống thì hiện hình vẽ: người dùng chọn hình vẽ, chưa có khóa, chưa có tọa độ
+  private readonly wantedTiles = computed(() => {
+    const [location, key] = [this.location(), this.imageryKey()];
+    if (!location || !key || this.mapStyle.style() === 'drawing') return [];
+    return imageryTiles(location, key);
+  });
+  // Mất mạng hoặc khóa hết hạn thì bỏ ảnh, về hình vẽ
+  protected readonly tiles = linkedSignal(() => this.wantedTiles());
+  protected readonly tileSize = IMAGERY_TILE_SIZE;
+  protected readonly tileTransform = IMAGERY_TRANSFORM;
   protected readonly text = VI.overview.map;
   protected readonly legend = LEGEND;
   // Mở Apple Maps: ảnh vệ tinh ở vùng vườn mới hơn Google Maps. Không cần khóa API

@@ -6,6 +6,7 @@ import { PushService } from '~/services/push.service';
 import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { InitialPipe } from '~/shared/initial-pipe';
+import { MapStylePicker } from '~/shared/map-style/map-style';
 import { PushToggle } from '~/shared/push-toggle/push-toggle';
 import { ScreenCode } from '~/shared/screen-code';
 
@@ -40,7 +41,7 @@ const MANAGEMENT_LINKS: readonly ManagementLink[] = [
 ];
 
 @Component({
-  imports: [Icon, InitialPipe, PushToggle, RouterLink],
+  imports: [Icon, InitialPipe, MapStylePicker, PushToggle, RouterLink],
   selector: 'app-menu-main',
   styleUrl: './main.scss',
   templateUrl: './main.html',
@@ -54,6 +55,7 @@ export class Main {
   protected readonly push = inject(PushService);
   protected readonly health = inject(MenuService).getHealth();
 
+  protected readonly canSeeMap = computed(() => this.auth.can('overview.dashboard', 'view'));
   protected readonly managementLinks = computed(() =>
     MANAGEMENT_LINKS.filter(({ screenCode }) => this.auth.can(screenCode, 'view')),
   );

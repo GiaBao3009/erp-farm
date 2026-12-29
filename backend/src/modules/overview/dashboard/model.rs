@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::NaiveDate;
 use serde::Serialize;
 use uuid::Uuid;
@@ -21,6 +23,9 @@ pub struct Dashboard {
     pub hills: Vec<HillSummary>,
     /// Tọa độ vườn để chỉ đường. Trống là chưa khai báo trong `.env`
     pub location: Option<Location>,
+    /// Khóa ArcGIS để trình duyệt tải ảnh vệ tinh. Trống thì bản đồ chỉ có hình vẽ
+    #[serde(rename = "imageryKey")]
+    pub imagery_key: Option<Arc<str>>,
     /// Cần quyền xem Danh sách ngày
     pub labor: Option<LaborSummary>,
     /// Cần quyền xem Tiền khoán

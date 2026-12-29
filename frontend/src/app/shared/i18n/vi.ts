@@ -60,6 +60,9 @@ export const VI = {
         forest: 'Chưa canh tác',
       },
       forestNote: 'Đất rừng',
+      poweredBy: 'Powered by Esri',
+      // Lấy từ copyrightText của World Imagery, Esri đổi nhà cung cấp thì sửa theo
+      sources: 'Nguồn: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
     },
     people: {
       title: 'Người làm',
@@ -903,6 +906,14 @@ export const VI = {
     },
     failed: 'Chưa bật được. Kiểm tra mạng rồi thử lại.',
   },
+  mapStyle: {
+    title: 'Bản đồ vườn',
+    styles: {
+      satellite: 'Ảnh vệ tinh',
+      drawing: 'Hình vẽ',
+    },
+    tip: 'Chỉ đổi trên máy này. Mất mạng thì app tự hiện hình vẽ.',
+  },
   settings: {
     title: 'Cài đặt',
     account: 'Tài khoản của bạn',
@@ -910,6 +921,7 @@ export const VI = {
     logout: 'Đăng xuất',
     management: 'Quản lý',
     notifications: 'Thông báo',
+    appearance: 'Giao diện',
     server: {
       title: 'Kết nối máy chủ',
       checking: 'Đang kiểm tra...',

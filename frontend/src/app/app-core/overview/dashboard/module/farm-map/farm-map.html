@@ -16,7 +16,7 @@
 
 <!-- Bản đồ -->
 <div class="map">
-  <div class="canvas">
+  <div class="canvas" [class.canvas--photo]="tiles().length > 0">
     <!-- Hình vẽ: rừng, đường, ao, ruộng, các đồi -->
     <svg viewBox="0 0 946 640" role="img" [attr.aria-label]="text.description">
       <defs>
@@ -29,24 +29,59 @@
         <pattern id="map-rows" width="15" height="15" patternUnits="userSpaceOnUse">
           <circle class="crop" cx="5" cy="5" r="2.6" />
         </pattern>
+        <!-- Làm rõ nét ảnh vệ tinh: tăng tương phản ở mép cây, mép đường -->
+        <filter id="map-sharpen" x="0" y="0" width="100%" height="100%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="blurred" />
+          <feComposite
+            in="SourceGraphic"
+            in2="blurred"
+            operator="arithmetic"
+            k1="0"
+            k2="2.1"
+            k3="-1.1"
+            k4="0"
+          />
+        </filter>
       </defs>
 
-      <!-- Nền rừng quanh vườn -->
-      <rect class="ground" width="946" height="640" />
-      <rect fill="url(#map-trees)" width="946" height="640" />
+      @if (tiles().length > 0) {
+        <!-- Ảnh vệ tinh, xoay cho khớp ranh đồi -->
+        <g filter="url(#map-sharpen)" [attr.transform]="tileTransform">
+          @for (tile of tiles(); track tile.url) {
+            <image
+              [attr.href]="tile.url"
+              [attr.x]="tile.x"
+              [attr.y]="tile.y"
+              [attr.width]="tileSize"
+              [attr.height]="tileSize"
+              (error)="tiles.set([])"
+            />
+          }
+        </g>
+      } @else {
+        <!-- Nền rừng quanh vườn -->
+        <rect class="ground" width="946" height="640" />
+        <rect fill="url(#map-trees)" width="946" height="640" />
 
-      <!-- Đường đất -->
-      <g class="road">
-        <path d="M505 0 C520 14 552 26 580 70 C592 130 578 210 584 290 C588 312 560 322 535 340" />
-        <path d="M290 318 C300 285 350 285 390 268" />
-        <path d="M584 300 C650 326 760 300 946 306" />
-        <path d="M505 395 C508 450 520 490 548 530 C550 570 520 600 498 640" />
-      </g>
+        <!-- Đường đất -->
+        <g class="road">
+          <path
+            d="M626 295 Q592 339 581 351 Q570 363 566 391 Q562 419 573 439 Q584 459 586 477 Q588 495 569 515 Q550 535 526 559 Q502 583 488 601 Q474 619 486 659"
+          />
+          <path
+            d="M382 170 Q446 166 474 167 Q502 168 508 199 Q514 231 524 244 Q534 257 558 273 Q582 289 622 299"
+          />
+          <path d="M746 311 Q798 305 826 318 Q854 331 950 335" />
+        </g>
 
-      <!-- Ruộng bậc và ao nước -->
-      <path class="field" d="M428 438 L494 438 L506 592 L478 606 L424 594 Z" />
-      <path class="field-line" d="M426 482 L499 482 M425 522 L502 520 M425 560 L504 556" />
-      <rect class="pond" x="420" y="374" width="64" height="54" rx="5" />
+        <!-- Ruộng bậc và ao nước -->
+        <path
+          class="field"
+          d="M497 355 L548 369 L564 431 L576 495 L518 539 L454 527 L462 459 L478 399 Z"
+        />
+        <path class="field-line" d="M476 403 L556 403 M464 451 L568 455 M456 499 L572 495" />
+        <path class="pond" d="M507 290 L566 307 L548 361 L497 347 Z" />
+      }
 
       @for (hill of shapes(); track hill.id) {
         <!-- Một đồi: màu theo tình trạng, hàng cây, đường đồng mức -->
@@ -57,13 +92,22 @@
           (click)="toggle(hill.id)"
         >
           <polygon class="hill__base" [attr.points]="hill.points" />
-          <polygon
-            [attr.fill]="hill.status === 'forest' ? 'url(#map-trees)' : 'url(#map-rows)'"
-            [attr.points]="hill.points"
-          />
-          @if (hill.status !== 'forest') {
-            @for (contour of hill.contours; track contour) {
-              <polygon class="contour" [attr.points]="hill.points" [attr.transform]="contour" />
+          <!-- Hàng cây và đường đồng mức chỉ có ở hình vẽ, ảnh thật đã thấy rõ -->
+          @if (tiles().length === 0) {
+            <polygon
+              [attr.fill]="hill.status === 'forest' ? 'url(#map-trees)' : 'url(#map-rows)'"
+              [attr.points]="hill.points"
+            />
+            @if (hill.status !== 'forest') {
+              <!-- Đồi cong lõm thì đường thu nhỏ có thể lòi ra ngoài, nên cắt theo ranh -->
+              <clipPath [id]="'map-hill-' + hill.id">
+                <polygon [attr.points]="hill.points" />
+              </clipPath>
+              <g [attr.clip-path]="'url(#map-hill-' + hill.id + ')'">
+                @for (contour of hill.contours; track contour) {
+                  <polygon class="contour" [attr.points]="hill.points" [attr.transform]="contour" />
+                }
+              </g>
             }
           }
           <polygon class="hill__line" [attr.points]="hill.points" />
@@ -110,6 +154,16 @@
     </a>
   }
 </div>
+
+<!-- Nguồn ảnh vệ tinh, Esri yêu cầu luôn hiện -->
+@if (tiles().length > 0) {
+  <p class="hint sources">
+    <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">
+      {{ text.poweredBy }}
+    </a>
+    · {{ text.sources }}
+  </p>
+}
 
 <!-- Đồi đang chọn: tình trạng, mở Đồi canh tác, giao việc. Chưa chọn thì hướng dẫn -->
 <div class="panel" aria-live="polite">

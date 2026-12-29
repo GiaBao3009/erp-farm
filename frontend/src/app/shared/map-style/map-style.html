@@ -1,0 +1,23 @@
+<!-- Tên mục -->
+<strong id="map-style-name">
+  {{ text.title }}
+</strong>
+
+<!-- Hai kiểu nền -->
+<div class="segmented" role="group" aria-labelledby="map-style-name">
+  @for (style of styles; track style) {
+    <button
+      class="segmented__item"
+      type="button"
+      [attr.aria-pressed]="service.style() === style"
+      (click)="service.set(style)"
+    >
+      {{ text.styles[style] }}
+    </button>
+  }
+</div>
+
+<!-- Ghi chú -->
+<p class="tip">
+  {{ text.tip }}
+</p>

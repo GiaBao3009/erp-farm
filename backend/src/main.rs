@@ -46,6 +46,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         db,
         cookie_secure: config.cookie_secure,
         farm_location: config.farm_location,
+        arcgis_api_key: config.arcgis_api_key.map(Into::into),
         weather: Arc::new(weather),
         ai: Arc::new(GeminiClient::new(config.gemini_api_key)?),
         push: Arc::new(push),

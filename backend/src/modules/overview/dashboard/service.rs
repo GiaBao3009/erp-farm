@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use sqlx::PgPool;
 
 use super::{
@@ -30,6 +32,7 @@ pub async fn get(
     db: &PgPool,
     actor: &CurrentUser,
     location: Option<Location>,
+    imagery_key: Option<Arc<str>>,
 ) -> Result<Dashboard, AppError> {
     let can_view = |code| actor.permissions.allows(code, Action::View);
     let date = repo::today(db).await?;
@@ -73,6 +76,7 @@ pub async fn get(
         date,
         hills: repo::list_hills(db).await?,
         location,
+        imagery_key,
         labor,
         payroll,
         low_supplies,
