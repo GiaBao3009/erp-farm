@@ -13,6 +13,7 @@ const HILL: Hill = {
   name: 'Đồi 1',
   areaHa: null,
   missingTotal: 0,
+  lastLog: null,
   plots: [{ ...PLOT, id: 'plot-1' }],
 };
 
@@ -42,15 +43,19 @@ describe('hillToday', () => {
 
     const jobs = hillToday(HILL, today);
 
-    expect(jobs.map(({ task, isLate }) => [task, isLate])).toEqual([
-      ['Cắt cỏ', true],
-      ['Sửa bơm', false],
+    expect(jobs.map(({ task, names, state }) => [task, names, state])).toEqual([
+      ['Cắt cỏ', ['An', 'Bình'], 'late'],
+      ['Sửa bơm', ['Người A'], 'working'],
     ]);
-    expect(jobs[0].people.map(({ name, state }) => [name, state])).toEqual([
-      ['An', 'working'],
-      ['Bình', 'waiting'],
-    ]);
-    expect(jobs[1].people[0].state).toBeUndefined();
+  });
+
+  it('tình trạng chung: giống nhau thì theo mọi người, khác nhau là đang làm', () => {
+    const state = (...workers: WorkerToday[]) => hillToday(HILL, { workers, staff: [] })[0].state;
+    const done = worker({ status: 'done', startedOn: '2026-12-30' });
+
+    expect(state(worker({}), worker({ workerName: 'Bình' }))).toBe('waiting');
+    expect(state(done, worker({ workerName: 'Bình' }))).toBe('working');
+    expect(state(done, done)).toBe('done');
   });
 
   it('việc của tất cả các đồi hiện ở đồi đang canh tác, không hiện ở đồi đất rừng', () => {
@@ -70,9 +75,6 @@ describe('hillToday', () => {
       staff: [],
     };
 
-    const [job] = hillToday(HILL, today);
-
-    expect(job.people[0].state).toBe('done');
-    expect(job.isLate).toBe(false);
+    expect(hillToday(HILL, today)[0].state).toBe('done');
   });
 });

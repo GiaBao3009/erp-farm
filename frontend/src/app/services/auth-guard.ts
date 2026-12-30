@@ -5,6 +5,8 @@ import { Action, ScreenCode } from '~/shared/screen-code';
 
 import { AuthService } from './auth.service';
 
+const OVERVIEW = '/overview/dashboard/main';
+
 // Chưa đăng nhập thì về trang đăng nhập, mật khẩu tạm thì phải đổi trước.
 export const authGuard: CanActivateFn = async () => {
   const router = inject(Router);
@@ -26,5 +28,28 @@ export const screenGuard: CanActivateFn = async (route) => {
   await auth.load();
   const screen = route.data['screenCode'] as ScreenCode;
   const action = (route.data['action'] as Action | undefined) ?? 'view';
-  return auth.can(screen, action) ? true : router.parseUrl('/settings/menu/main');
+  return auth.can(screen, action) ? true : router.parseUrl(fallback(auth));
 };
+
+// Cài đặt là pop-up ở Tổng quan. Ai không xem được Tổng quan mới mở thành trang.
+export const settingsPageGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.load();
+  return auth.can('overview.dashboard', 'view')
+    ? router.createUrlTree([OVERVIEW], { queryParams: { panel: 'settings' } })
+    : true;
+};
+
+// Trang Thêm chỉ dành cho người không xem được Tổng quan.
+export const morePageGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.load();
+  return auth.can('overview.dashboard', 'view') ? router.parseUrl(OVERVIEW) : true;
+};
+
+// Nơi về khi mở trang không có quyền
+function fallback(auth: AuthService): string {
+  return auth.can('overview.dashboard', 'view') ? OVERVIEW : '/settings/menu/main';
+}

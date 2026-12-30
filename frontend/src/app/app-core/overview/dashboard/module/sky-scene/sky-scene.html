@@ -1,0 +1,37 @@
+<svg viewBox="0 0 390 60" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  <!-- Mặt trời, ban đêm là mặt trăng -->
+  @if (scene().hasSun) {
+    <g class="detail" [class.night]="scene().isNight">
+      <circle class="sun-glow" cx="318" cy="22" r="15" />
+      <circle class="sun" cx="318" cy="22" r="10" />
+    </g>
+  }
+
+  <!-- Mưa -->
+  @if (scene().hasRain) {
+    <path class="detail rain" d="M296 34l-3 8 M304 34l-3 8 M312 34l-3 8 M320 34l-3 8" />
+  }
+
+  <!-- Mây -->
+  @if (scene().hasCloud) {
+    <g class="detail cloud">
+      <ellipse cx="303" cy="28" rx="13" ry="5.5" />
+      <ellipse cx="308" cy="24" rx="8" ry="6" />
+    </g>
+  }
+
+  <!-- Đồi xa -->
+  <path class="hill-far" d="M170 60C230 44 300 34 390 40V60z" />
+
+  <!-- Cây trên đồi -->
+  @for (tree of trees; track tree) {
+    <g class="detail" [attr.transform]="tree">
+      <path class="trunk" d="M-1.5 0h3v9h-3z" />
+      <path class="leaves" d="M0-22C9-14 11-6 8 1H-8C-11-6-9-14 0-22z" />
+      <path class="leaves--light" d="M0-22C-9-14-11-6-8 1H0z" />
+    </g>
+  }
+
+  <!-- Đồi gần -->
+  <path class="hill-near" d="M0 60C120 50 260 52 390 46V60z" />
+</svg>

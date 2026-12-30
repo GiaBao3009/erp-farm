@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
 
-import { EMPTY_DASHBOARD, horizontalOverflow, mockSession } from './session';
+import { ADMIN, EMPTY_DASHBOARD, horizontalOverflow, mockSession } from './session';
 
 const SCREEN = '/overview/dashboard/main';
 const WORK = {
@@ -52,7 +52,7 @@ async function openDashboard(page: Page): Promise<void> {
       json: {
         ...EMPTY_DASHBOARD,
         location: { latitude: 10.5, longitude: 106.25 },
-        labor: { ...EMPTY_DASHBOARD.labor, today: TODAY },
+        labor: { peopleCount: 7, today: TODAY },
       },
     }),
   );
@@ -60,8 +60,19 @@ async function openDashboard(page: Page): Promise<void> {
   await page.goto(SCREEN);
 }
 
-test('bấm một đồi trên bản đồ thì chỉ xem người và việc của đồi đó', async ({ page }) => {
+test('bấm một đồi trên bản đồ thì chỉ xem người và việc của đồi đó', async ({ page, isMobile }) => {
   await openDashboard(page);
+  if (isMobile) {
+    // Điện thoại: chi tiết hiện ngay dưới bản đồ, không có khối Việc riêng
+    const panel = page.locator('app-dashboard-farm-map .panel');
+    await expect(page.locator('app-dashboard-job-list')).toBeHidden();
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: /Đồi 1/ }).click();
+    await expect(panel).toContainText(/Đồi 1.*Trễ hạn.*Cắt cỏ: Tuấn, An/s);
+    await page.getByRole('button', { name: /Đồi 3/ }).click();
+    await expect(panel).toContainText('Chưa có người làm.');
+    return;
+  }
   const jobs = page.locator('app-dashboard-job-list');
   const people = page.locator('app-dashboard-people-donut');
 
@@ -124,7 +135,7 @@ test('bản đồ: ảnh vệ tinh khi có khóa, đổi sang hình vẽ, ảnh 
   await expect(map).toContainText('Powered by Esri');
   // Vẫn bấm chọn đồi được
   await map.getByRole('button', { name: /Đồi 2/ }).click();
-  await expect(map.getByRole('link', { name: 'Đồi canh tác' })).toBeVisible();
+  await expect(map.getByRole('link', { name: 'Mở đồi' })).toBeVisible();
 
   // Đổi trong Cài đặt nhanh, tải lại trang vẫn nhớ
   await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
@@ -134,16 +145,16 @@ test('bản đồ: ảnh vệ tinh khi có khóa, đổi sang hình vẽ, ảnh 
   await expect(drawing).toHaveCount(1);
   await expect(map).not.toContainText('Powered by Esri');
 
-  // Đổi lại trong trang Cài đặt, nhưng ảnh không tải được
+  // Đổi lại, nhưng ảnh không tải được
   isBroken = true;
-  await page.goto('/settings/menu/main');
+  await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
   await page.getByRole('button', { name: 'Ảnh vệ tinh' }).click();
   await page.goto(SCREEN);
   await expect(drawing).toHaveCount(1);
 });
 
 test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi đó', async ({ page }) => {
-  const plot = { areaHa: null, treeCount: null, plantingYear: null, isActive: true };
+  const plot = { areaHa: null, treeCount: null, plantingYear: null, age: null, isActive: true };
   await openDashboard(page);
   await page.route('**/api/farm/plots', (route) =>
     route.fulfill({
@@ -151,6 +162,8 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
         id: `hill-${number}`,
         name: `Đồi ${number}`,
         areaHa: null,
+        missingTotal: 0,
+        lastLog: null,
         plots: [{ ...plot, id: `plot-${number}`, hillId: `hill-${number}`, name: 'Lô 1' }],
       })),
     }),
@@ -175,13 +188,13 @@ test('bấm đồi rồi mở Đồi canh tác hoặc giao việc đúng đồi 
   // Chưa chọn đồi thì chưa có nút. Đất rừng thì không giao việc
   await expect(map.getByRole('link')).toHaveText([/Chỉ đường/]);
   await map.getByRole('button', { name: /Đồi 5/ }).click();
-  await expect(map.getByRole('link')).toHaveText([/Chỉ đường/, /Đồi canh tác/]);
+  await expect(map.getByRole('link')).toHaveText([/Chỉ đường/, /Mở đồi/]);
 
   // Mở đồi 2 trong Đồi canh tác, rồi xem mọi đồi
   await map.getByRole('button', { name: /Đồi 2/ }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await horizontalOverflow(page)).toBe(0);
-  await map.getByRole('link', { name: 'Đồi canh tác' }).click();
+  await map.getByRole('link', { name: 'Mở đồi' }).click();
   await expect(page.locator('.hill h2')).toHaveText(['Đồi 2']);
   await page.getByRole('link', { name: 'Xem mọi đồi' }).click();
   await expect(page.locator('.hill h2')).toHaveText(['Đồi 1', 'Đồi 2']);
@@ -210,8 +223,16 @@ test('nút chỉ đường mở Apple Maps tới vườn, chưa có tọa độ 
   await expect(link).toHaveCount(0);
 });
 
-test('hiện thời tiết tại vườn, kèm nguồn', async ({ page }) => {
+test('hiện thời tiết tại vườn, kèm nguồn', async ({ page, isMobile }) => {
   await openDashboard(page);
+  if (isMobile) {
+    // Điện thoại: một dòng trên đầu, nguồn và 9 ngày ở trang Thời tiết
+    await expect(page.getByRole('link', { name: /^Thời tiết: 21°C/ })).toContainText(
+      /21°C\s*Có mây · Mưa 24 giờ: 1,5 mm/,
+    );
+    await expect(page.locator('app-weather-card')).toBeHidden();
+    return;
+  }
   const weather = page.locator('app-weather-card');
 
   await expect(weather).toContainText('21°C');
@@ -220,7 +241,7 @@ test('hiện thời tiết tại vườn, kèm nguồn', async ({ page }) => {
   await expect(weather).toContainText('MET Norway, cập nhật 08:15 27/12');
 });
 
-test('không lấy được thời tiết thì phần còn lại vẫn dùng được', async ({ page }) => {
+test('không lấy được thời tiết thì phần còn lại vẫn dùng được', async ({ page, isMobile }) => {
   await openDashboard(page);
   await page.route('**/api/weather/forecast', (route) =>
     route.fulfill({
@@ -230,13 +251,18 @@ test('không lấy được thời tiết thì phần còn lại vẫn dùng đ�
   );
   await page.reload();
 
+  if (isMobile) {
+    await expect(page.locator('app-dashboard-phone-summary .number')).toHaveCount(3);
+    await expect(page.locator('header .sky')).toHaveCount(0);
+    return;
+  }
   await expect(page.getByText('Chưa lấy được thời tiết')).toBeVisible();
   await expect(page.locator('app-dashboard-job-list .job')).toHaveCount(2);
 });
 
 test('vừa mọi cỡ màn hình, đạt trợ năng, nút đủ to để chạm', async ({ page, isMobile }) => {
   await openDashboard(page);
-  await expect(page.locator('app-dashboard-job-list .job')).toHaveCount(2);
+  await expect(page.locator('app-dashboard-farm-map button').first()).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   if (isMobile) {
     for (const button of await page.locator('app-dashboard-farm-map button').all()) {
@@ -270,47 +296,103 @@ test('bấm khối thời tiết thì mở trang Thời tiết, có nút về T�
   await openDashboard(page);
   // Bấm vào giữa khối, không cần trúng chữ. Điện thoại chỉ có một dòng thời tiết
   const block = isMobile
-    ? page.locator('app-dashboard-phone-summary .weather')
+    ? page.getByRole('link', { name: /^Thời tiết:/ })
     : page.locator('app-weather-card');
   await block.scrollIntoViewIfNeeded();
   const card = (await block.boundingBox())!;
-  await page.mouse.click(card.x + card.width / 2, card.y + 40);
+  await page.mouse.click(card.x + card.width / 2, card.y + 20);
   await expect(page).toHaveURL('/weather/forecast/main');
   await expect(page.getByRole('heading', { level: 1, name: 'Thời tiết' })).toBeVisible();
   await page.getByRole('link', { name: 'Về Tổng quan' }).click();
   await expect(page).toHaveURL('/overview/dashboard/main');
 });
 
-test('điện thoại: mở app là thấy thời tiết, 3 con số và từng đồi', async ({ page, isMobile }) => {
+test('điện thoại: tên app, 3 con số, các mục, việc nên làm, mỗi thứ một chỗ', async ({
+  page,
+  isMobile,
+}) => {
   await openDashboard(page);
+  await page.route('**/api/overview/dashboard', (route) =>
+    route.fulfill({
+      json: {
+        ...EMPTY_DASHBOARD,
+        labor: { peopleCount: 7, today: TODAY },
+        lowSupplies: [
+          { id: 's1', name: 'Lân đỏ', unit: 'kg', quantity: '1.500', minQuantity: '10.000' },
+        ],
+        suggestions: [
+          { hillId: 'hill-1', hillName: 'Đồi 1', taskName: 'Bón vôi', kind: 'fertilizing' },
+        ],
+      },
+    }),
+  );
+  await page.reload();
   const summary = page.locator('app-dashboard-phone-summary');
   if (!isMobile) {
-    // Máy tính giữ thẻ số và khối thời tiết như cũ
-    await expect(page.locator('app-stat-cards')).toBeVisible();
+    // Máy tính giữ thẻ số và khối thời tiết như cũ. Người làm đếm mỗi người một lần
+    await expect(page.locator('app-stat-cards')).toContainText(/Người làm\s*7/);
     await expect(summary).toBeHidden();
+    await expect(page.locator('app-dashboard-phone-suggestions')).toBeHidden();
     return;
   }
 
-  await expect(summary.locator('.weather')).toContainText('21°C');
-  await expect(summary.locator('.weather')).toContainText('Mưa 24 giờ tới: 1,5 mm');
-  await expect(summary.locator('.number')).toHaveText([
-    /3\s*Người làm/,
-    /1\s*Việc trễ/,
-    /0\s*Sắp hết/,
-  ]);
-  await expect(summary.locator('.hill')).toHaveText([
-    /Đồi 1\s*Cắt cỏ: Tuấn, An\s*Trễ hạn/,
-    /Đồi 2\s*Tưới nước: Bình\s*Hết hạn hôm nay/,
-    /Đồi 3\s*Chưa có việc/,
-    /Đồi 4\s*Chưa có việc/,
-    /Đồi 5\s*Chưa canh tác/,
-  ]);
-  // Không lặp lại thẻ số và khối thời tiết lớn
-  await expect(page.locator('app-stat-cards')).toBeHidden();
-  await expect(page.locator('app-weather-card')).toBeHidden();
+  // Đầu trang gọn: tên app, ngày, thời tiết, không quá 120px
+  const top = page.locator('header.top');
+  await expect(top.getByText('Quản lý vườn')).toBeVisible();
+  await expect(top.getByText('Chủ Nhật, 27/12/2026')).toBeVisible();
+  expect((await top.boundingBox())?.height).toBeLessThanOrEqual(120);
 
-  await summary.locator('.hill').nth(1).click();
-  await expect(page).toHaveURL('/farm/plots/get-list?hillId=hill-2');
+  await expect(summary.locator('.number')).toHaveText([
+    /7\s*Người làm/,
+    /1\s*Việc trễ/,
+    /1\s*Sắp hết/,
+  ]);
+  await expect(summary.locator('.area')).toHaveText([
+    /Đồi/,
+    /Kho/,
+    /Chi phí/,
+    /Tài chính/,
+    /AI Cẩm nang/,
+  ]);
+  // Không lặp lại thẻ số, khối thời tiết, việc, vật tư, tiền công
+  for (const block of [
+    'app-stat-cards',
+    'app-weather-card',
+    'app-dashboard-job-list',
+    'app-dashboard-people-donut',
+    'app-dashboard-low-supplies',
+    'app-dashboard-payroll-links',
+  ]) {
+    await expect(page.locator(block)).toBeHidden();
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Việc trễ mở đúng phần quá hạn, Sắp hết hàng mở đúng bộ lọc trong Kho
+  await summary.getByRole('link', { name: /Việc trễ/ }).click();
+  await expect(page).toHaveURL('/labor/attendance/get-list?only=late');
+  await expect(page.getByRole('link', { name: 'Xem mọi người' })).toBeVisible();
+  await page.goBack();
+  await summary.getByRole('link', { name: /Sắp hết/ }).click();
+  await expect(page).toHaveURL('/warehouse/stock/get-list?only=low');
+  await page.goBack();
+
+  // Việc nên làm: bấm một dòng là mở phiếu giao việc đã điền sẵn
+  await page.getByRole('link', { name: /Đồi 1\s*Bón vôi/ }).click();
+  await expect(page).toHaveURL(/labor\/attendance\/process\?hillId=hill-1&taskName=/);
+});
+
+test('điện thoại: mục không được xem thì không có biểu tượng', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Hàng biểu tượng chỉ có trên điện thoại');
+  const { permissions } = ADMIN;
+  await mockSession(page, {
+    ...ADMIN,
+    permissions: {
+      'overview.dashboard': permissions['overview.dashboard'],
+      'warehouse.stock': permissions['warehouse.stock'],
+    },
+  });
+  await page.goto(SCREEN);
+  await expect(page.locator('app-dashboard-phone-summary .area')).toHaveText([/Kho/]);
 });
 
 test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', async ({ page }) => {
@@ -319,7 +401,7 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
     route.fulfill({
       json: {
         ...EMPTY_DASHBOARD,
-        labor: { ...EMPTY_DASHBOARD.labor, today: TODAY },
+        labor: { peopleCount: 1, today: TODAY },
         openIncidents: [{ id: 'incident-1', description: 'Ống tưới vỡ', hillName: null }],
         quarantines: [{ hillName: 'Đồi 3', until: '2026-12-30' }],
         loansDue: [{ id: 'loan-1', party: 'Ngân hàng A', left: '4000000.00', daysLeft: 20 }],
@@ -353,19 +435,17 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
   );
   await page.goto(SCREEN);
 
-  // Thông báo: việc trễ đứng đầu, bấm vào thì sang đúng menu
+  // Thông báo: gấp nhất đứng đầu. Việc trễ, hàng sắp hết đã có con số riêng nên không nhắc lại
   const top = page.getByRole('navigation', { name: 'Thông báo, lịch sử, cài đặt' }).first();
-  await expect(top.getByRole('button', { name: 'Thông báo' })).toContainText('7');
+  await expect(top.getByRole('button', { name: 'Thông báo' })).toContainText('5');
   await top.getByRole('button', { name: 'Thông báo' }).click();
   const popup = page.getByRole('dialog', { name: 'Thông báo' });
   await expect(popup.getByRole('listitem')).toHaveText([
-    /Cắt cỏ, Đồi 1.*Trễ 2 ngày/,
     /Hẹn trả tiền: Đại lý D.*Quá hạn 3 ngày.*900\.000/,
     /Ống tưới vỡ.*Cả vườn/,
     /Tưới nước, Đồi 2.*Hết hạn hôm nay/,
     /Đáo hạn vay: Ngân hàng A.*Còn 20 ngày.*4\.000\.000/,
     /Đồi 3: Đang cách ly thuốc.*30\/12/,
-    /Lân đỏ.*còn 1,5 kg/,
   ]);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -396,6 +476,15 @@ test('cụm nút góc trên mở pop-up thông báo, lịch sử, cài đặt', 
   await settings.getByRole('button', { name: 'Đóng' }).click();
   await expect(settings).toBeHidden();
   await top.getByRole('button', { name: 'Cài đặt' }).click();
-  await settings.getByRole('link', { name: 'Tất cả cài đặt' }).click();
-  await expect(page).toHaveURL('/settings/menu/main');
+  // Mọi mục cài đặt nằm ngay trong pop-up
+  await expect(settings.getByRole('link')).toHaveText([
+    /Người dùng/,
+    /Nhóm quyền/,
+    /Model AI/,
+    /Đổi mật khẩu/,
+  ]);
+  await settings.getByRole('link', { name: 'Người dùng' }).click();
+  await expect(page).toHaveURL('/settings/users/get-list');
+  await page.getByRole('link', { name: 'Về Cài đặt' }).click();
+  await expect(settings).toBeVisible();
 });

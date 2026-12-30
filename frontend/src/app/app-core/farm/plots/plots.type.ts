@@ -22,6 +22,14 @@ export interface Hill {
   plots: Plot[];
   // Số cây chết chưa trồng dặm
   missingTotal: number;
+  // Dòng nhật ký mới nhất, null khi chưa ghi hoặc không được xem nhật ký
+  lastLog: LastLog | null;
+}
+
+export interface LastLog {
+  kind: FarmLogKind;
+  note: string;
+  doneOn: string;
 }
 
 export type HillInput = Pick<Hill, 'name' | 'areaHa'> & Omit<Plot, 'id' | 'age'>;

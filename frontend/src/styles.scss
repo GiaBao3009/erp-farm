@@ -57,6 +57,17 @@
   --color-map-field: #cfd9a8;
   --color-map-pond: #7fb9d6;
 
+  // Hình đầu trang Tổng quan trên điện thoại, chỉ để trang trí
+  --color-sky-top: #c5e9f2;
+  --color-sky-low: #e2f4ea;
+  --color-sun: #ffd05c;
+  --color-sun-glow: #ffe08a;
+  --color-hill-far: #b5dfbd;
+  --color-hill-near: #86c795;
+  --color-trunk: #7a5a36;
+  --color-leaves: #2c8a45;
+  --color-leaves-light: #3fa65a;
+
   --radius: 1.25rem;
   --radius-small: 0.875rem;
   --radius-pill: 99rem;
@@ -69,9 +80,10 @@
   --shadow-raised: 0 1px 4px rgb(33 56 28 / 16%);
   --shadow-nav: 0 8px 28px rgb(33 56 28 / 18%);
   // Chiều cao nút và ô nhập: to để bấm bằng tay, gọn lại khi dùng chuột ở dưới
-  --control: 3rem;
+  // Chọn chữ Nhỏ thì nút vẫn không thấp hơn 44px
+  --control: max(44px, 3rem);
   // Nút nằm trong dòng của bảng
-  --control-small: 3rem;
+  --control-small: max(44px, 3rem);
 
   color-scheme: light;
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -134,7 +146,7 @@ textarea {
 input,
 select,
 textarea {
-  font-size: max(1rem, 1em);
+  font-size: max(16px, 1em);
 }
 
 input[type='checkbox'],
@@ -529,6 +541,20 @@ input[type='radio'] {
   a:not(.button) {
     color: var(--color-primary);
   }
+}
+
+// Nút quay lại nằm trên tiêu đề
+.back {
+  margin: 0 0 1rem;
+}
+
+// Chỉ trình đọc màn hình đọc được
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .list {

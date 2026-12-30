@@ -3,34 +3,16 @@
     {{ text.todayTitle }}
   </p>
 
-  <!-- Mỗi việc một dòng, dưới là từng người và tình trạng -->
+  <!-- Mỗi việc một dòng: tên việc, ai làm, tình trạng -->
   @for (job of jobs(); track job.key) {
-    <div class="job">
-      <p class="job__name">
-        <strong>
-          {{ job.task }}
-        </strong>
-        @if (job.isLate) {
-          <span class="badge badge--danger">
-            {{ text.late }}
-          </span>
-        }
-      </p>
-      <ul class="list">
-        @for (person of job.people; track person.id) {
-          <!-- Một người -->
-          <li class="person">
-            <span class="dot" [class]="'dot--' + (person.state ?? 'staff')"></span>
-            <span class="person__name">
-              {{ person.name }}
-            </span>
-            <span class="hint">
-              {{ person.state ? states[person.state] : text.staff }}
-            </span>
-          </li>
-        }
-      </ul>
-    </div>
+    <p class="job">
+      <span class="job__name">
+        <strong>{{ job.task }}</strong>, {{ job.names.join(', ') }}
+      </span>
+      <span class="badge" [class]="badges[job.state]">
+        {{ states[job.state] }}
+      </span>
+    </p>
   } @empty {
     <!-- Hôm nay chưa có ai -->
     <p class="hint">

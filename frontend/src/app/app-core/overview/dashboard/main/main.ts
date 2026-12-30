@@ -1,17 +1,21 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
-import { dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
+import { QuantityPipe } from '~/shared/quantity-pipe';
 import { StatCard, StatCards } from '~/shared/stat-cards/stat-cards';
-import { longDate } from '~/shared/vn-time';
+import { fullDate, longDate } from '~/shared/vn-time';
+import { skyText } from '~/shared/weather/sky-text';
 import { WeatherCard } from '~/shared/weather/weather-card/weather-card';
 import { WeatherService } from '~/shared/weather/weather.service';
 
+import { MENU } from '../../../router';
 import { DashboardService } from '../dashboard.service';
+import { AreaLink } from '../dashboard.type';
 import { groupJobs, hillViews, isAtHill, listNotices } from '../dashboard.view';
 import { FarmMap } from '../module/farm-map/farm-map';
 import { JobList } from '../module/job-list/job-list';
@@ -19,18 +23,24 @@ import { LowSupplies } from '../module/low-supplies/low-supplies';
 import { PayrollLinks } from '../module/payroll-links/payroll-links';
 import { PeopleDonut } from '../module/people-donut/people-donut';
 import { TopMenu } from '../module/top-menu/top-menu';
+import { PhoneSuggestions } from '../module/phone-suggestions/phone-suggestions';
 import { PhoneSummary } from '../module/phone-summary/phone-summary';
+import { SkyScene } from '../module/sky-scene/sky-scene';
 
 @Component({
   imports: [
+    DecimalPipe,
     FarmMap,
     Icon,
     JobList,
     LowSupplies,
     PayrollLinks,
     PeopleDonut,
+    PhoneSuggestions,
     PhoneSummary,
+    QuantityPipe,
     RouterLink,
+    SkyScene,
     StatCards,
     TopMenu,
     WeatherCard,
@@ -41,7 +51,13 @@ import { PhoneSummary } from '../module/phone-summary/phone-summary';
 })
 export class Main {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
+  // ?panel=settings: mở sẵn pop-up Cài đặt
+  readonly panel = input<string>();
+
+  protected readonly appName = VI.appName;
+  protected readonly weatherTitle = VI.weather.title;
   protected readonly text = VI.overview;
   protected readonly weatherText = VI.weather;
   protected readonly common = VI.common;
@@ -65,10 +81,29 @@ export class Main {
     const data = this.data();
     return data ? longDate(data.date) : '';
   });
+  protected readonly shortDateText = computed(() => {
+    const data = this.data();
+    return data ? fullDate(data.date) : '';
+  });
+
+  protected readonly sky = computed(() => skyText(this.weather()?.now.symbol ?? ''));
+
+  // Các mục của menu không có nút dưới đáy điện thoại, chỉ lấy mục được xem
+  protected readonly areas = computed((): AreaLink[] =>
+    MENU.flatMap(({ icon, title, shortTitle, note, link, modules }) =>
+      note && modules.some(({ screenCode }) => this.auth.can(screenCode, 'view'))
+        ? { icon, title: shortTitle ?? title, link }
+        : [],
+    ),
+  );
 
   private readonly allItems = computed(() => this.data()?.labor?.today ?? []);
-  protected readonly allJobs = computed(() => groupJobs(this.allItems(), this.data()?.date ?? ''));
+  private readonly allJobs = computed(() => groupJobs(this.allItems(), this.data()?.date ?? ''));
   protected readonly hills = computed(() => hillViews(this.data()?.hills ?? [], this.allJobs()));
+
+  protected readonly lateCount = computed(
+    () => this.allJobs().filter((job) => job.due === 'late').length,
+  );
 
   protected readonly notices = computed(() => listNotices(this.data(), this.allJobs()));
 
@@ -94,30 +129,29 @@ export class Main {
       icon: 'farm',
       tone: 'success',
     };
-    if (!this.data()?.labor) return [hillCard];
+    const labor = this.data()?.labor;
+    if (!labor) return [hillCard];
 
-    const items = this.allItems();
-    const working = items.filter((item) => dayState(item) === 'working').length;
-    const count = (due: string) => this.allJobs().filter((job) => job.due === due).length;
+    const todayCount = this.allJobs().filter((job) => job.due === 'today').length;
     return [
       hillCard,
       {
         label: text.people,
-        value: items.length,
-        note: `${working} ${text.peopleNote}`,
+        value: labor.peopleCount,
+        note: text.peopleNote,
         icon: 'people',
         tone: 'info',
       },
       {
         label: text.late,
-        value: count('late'),
+        value: this.lateCount(),
         note: text.lateNote,
         icon: 'late',
         tone: 'danger',
       },
       {
         label: text.today,
-        value: count('today'),
+        value: todayCount,
         note: text.todayNote,
         icon: 'date',
         tone: 'warning',
@@ -134,6 +168,11 @@ export class Main {
     };
     document.addEventListener('visibilitychange', resume);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', resume));
+  }
+
+  // Đóng pop-up thì bỏ ?panel khỏi đường dẫn, để tải lại trang không tự mở nữa
+  protected clearPanel(): void {
+    if (this.panel()) void this.router.navigate([], { replaceUrl: true });
   }
 
   private ofSelectedHill<T extends { hillName: string | null }>(items: T[]): T[] {

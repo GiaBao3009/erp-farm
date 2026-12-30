@@ -1,16 +1,43 @@
-<!-- Tiêu đề, ngày hôm nay -->
-<header class="page-header">
-  <div>
+<!-- Đầu trang. Điện thoại: hình trời đồi, tên app, ngày, một dòng thời tiết -->
+<header class="page-header top">
+  <app-dashboard-sky-scene class="phone-only" [symbol]="weather()?.now?.symbol" />
+  <span class="logo phone-only">
+    <app-icon name="farm" />
+  </span>
+  <div class="top__name">
+    <strong class="top__app phone-only" aria-hidden="true">
+      {{ appName }}
+    </strong>
     <h1>
       {{ text.title }}
     </h1>
-    <p class="hint date-text">
-      {{ dateText() }}
+    <p class="hint">
+      <span class="desktop-only">{{ dateText() }}</span>
+      <span class="phone-only">{{ shortDateText() }}</span>
     </p>
   </div>
 
   <!-- Cụm nút góc trên: thông báo, lịch sử, cài đặt -->
-  <app-dashboard-top-menu [notices]="notices()" />
+  <app-dashboard-top-menu
+    [notices]="notices()"
+    [isSettingsOpen]="panel() === 'settings'"
+    (closed)="clearPanel()"
+  />
+
+  @if (weather(); as forecast) {
+    <!-- Điện thoại: thời tiết bây giờ, bấm để mở trang Thời tiết -->
+    <a class="sky phone-only" [routerLink]="canOpenWeather() ? '/weather/forecast/main' : null">
+      <span class="visually-hidden">{{ weatherTitle }}:</span>
+      <strong>{{ forecast.now.temperature | number: '1.0-0' }}°C</strong>
+      <span class="sky__text">
+        <b>{{ sky() }}</b>
+        · {{ text.phone.rain }}: {{ forecast.now.rainNext24h | quantity }} mm
+      </span>
+      @if (canOpenWeather()) {
+        <app-icon name="next" />
+      }
+    </a>
+  }
 </header>
 
 <!-- Không tải được số liệu -->
@@ -26,18 +53,12 @@
 
 @if (data(); as data) {
   <div class="layout">
-    <!-- Điện thoại: thời tiết, 3 con số, mỗi đồi một dòng -->
+    <!-- Điện thoại: 3 con số, hàng biểu tượng mở các mục -->
     <app-dashboard-phone-summary
-      [date]="data.date"
-      [hills]="hills()"
-      [jobs]="allJobs()"
-      [forecast]="weather()"
-      [peopleCount]="data.labor ? data.labor.today.length : null"
+      [peopleCount]="data.labor ? data.labor.peopleCount : null"
+      [lateCount]="lateCount()"
       [lowSupplyCount]="data.lowSupplies ? data.lowSupplies.length : null"
-      [canOpenWeather]="canOpenWeather()"
-      [canOpenHill]="canOpenHill()"
-      [suggestions]="data.suggestions ?? []"
-      [canAssign]="canAssign()"
+      [areas]="areas()"
     />
 
     <!-- Máy tính: hàng thẻ số -->
@@ -52,10 +73,19 @@
       [selectedId]="selectedId()"
       [canOpenHill]="canOpenHill()"
       [canAssign]="canAssign()"
+      [jobs]="jobs()"
       (selected)="selectedId.set($event)"
     />
 
-    <!-- Cột phải: người, việc, thời tiết -->
+    @if (data.suggestions?.length) {
+      <!-- Điện thoại: việc nên làm, bấm để giao -->
+      <app-dashboard-phone-suggestions
+        [suggestions]="data.suggestions ?? []"
+        [canAssign]="canAssign()"
+      />
+    }
+
+    <!-- Cột phải: người, việc, thời tiết. Điện thoại không hiện vì đã có ở trên -->
     <div class="side">
       @if (data.labor) {
         <app-dashboard-people-donut class="card" [items]="items()" [place]="place()" />
@@ -63,7 +93,7 @@
       }
 
       <!-- Máy tính: thời tiết tại vườn, bấm chỗ nào trong khối cũng mở trang Thời tiết -->
-      <section class="card weather" [class.weather--loaded]="weather()">
+      <section class="card weather">
         <h2>
           @if (canOpenWeather()) {
             <a class="weather__link" routerLink="/weather/forecast/main">
@@ -92,7 +122,7 @@
       </section>
     </div>
 
-    <!-- Hàng dưới: vật tư sắp hết, tiền khoán chờ xử lý -->
+    <!-- Hàng dưới: vật tư sắp hết, tiền khoán chờ xử lý. Điện thoại không hiện -->
     <div class="bottom">
       @if (data.lowSupplies?.length) {
         <app-dashboard-low-supplies class="card" [supplies]="data.lowSupplies ?? []" />

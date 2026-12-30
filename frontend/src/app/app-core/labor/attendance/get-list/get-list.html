@@ -15,7 +15,16 @@
   }
 </header>
 
-@if (canSeeStaff()) {
+@if (isOnlyLate()) {
+  <!-- Đang chỉ xem việc quá hạn, bấm để xem hết -->
+  <p class="back">
+    <a class="button" routerLink="/labor/attendance/get-list">
+      {{ text.showAll }}
+    </a>
+  </p>
+}
+
+@if (canSeeStaff() && !isOnlyLate()) {
   <!-- Người làm tháng -->
   <section class="part">
     <h2>
@@ -79,7 +88,7 @@
 
   @if (store.hasItems()) {
     <ul class="list people">
-      @for (job of jobs(); track job.item.id) {
+      @for (job of shownJobs(); track job.item.id) {
         <!-- Một thợ khoán -->
         <li class="people__item">
           <app-attendance-job-row
@@ -109,7 +118,7 @@
       } @empty {
         <!-- Chưa có ai làm khoán -->
         <li class="people__item hint">
-          {{ text.emptyDescription }}
+          {{ isOnlyLate() ? text.noLate : text.emptyDescription }}
         </li>
       }
     </ul>

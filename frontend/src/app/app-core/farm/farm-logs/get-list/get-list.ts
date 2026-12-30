@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 
@@ -30,8 +30,11 @@ export class GetList {
   protected readonly common = VI.common;
   protected readonly icons = WORK_ICONS;
 
+  // ?plotId=...: bấm Nhật ký gần nhất ở thẻ đồi thì mở sẵn đồi đó
+  readonly plotIdParam = input<string>(undefined, { alias: 'plotId' });
+
   // Xem riêng một đồi. Đổi đồi thì về trang 1
-  protected readonly plotId = signal('');
+  protected readonly plotId = linkedSignal(() => this.plotIdParam() ?? '');
   protected readonly plotField = form(this.plotId);
   protected readonly page = linkedSignal({ source: this.plotId, computation: () => 1 });
   private readonly options = this.farmLogsService.getOptions();

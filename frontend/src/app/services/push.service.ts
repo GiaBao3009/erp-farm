@@ -32,6 +32,12 @@ export class PushService {
   readonly state = this.currentState.asReadonly();
   readonly isSaving = this.saving.asReadonly();
   readonly error = this.lastError.asReadonly();
+  // Trống là không có quyền xem Sự cố
+  readonly view = computed(() =>
+    this.isAllowed()
+      ? { state: this.state(), isSaving: this.isSaving(), error: this.error() }
+      : undefined,
+  );
   readonly isAllowed = computed(() => this.auth.can('incidents.reports', 'view'));
 
   // Gọi mỗi lần vào app: xem máy này đã bật chưa

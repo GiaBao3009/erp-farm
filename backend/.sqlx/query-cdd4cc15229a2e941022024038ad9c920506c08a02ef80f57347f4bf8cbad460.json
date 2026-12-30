@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT COUNT(DISTINCT o.worker_id)\n                   FROM work_orders o\n                   WHERE o.status = 'in_progress'\n                     AND EXISTS (SELECT 1 FROM attendances a WHERE a.work_order_id = o.id))\n                + (SELECT COUNT(*) FROM staff_days\n                   WHERE work_date = $1 AND status IN ('full', 'half')) AS \"count!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "cdd4cc15229a2e941022024038ad9c920506c08a02ef80f57347f4bf8cbad460"
+}

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
@@ -29,6 +29,9 @@ export class GetList {
   private readonly attendanceService = inject(AttendanceService);
   protected readonly store = inject(AttendanceStore);
 
+  // ?only=late: bấm Việc trễ ở Tổng quan thì chỉ xem thợ quá hạn
+  readonly only = input<string>();
+
   protected readonly text = VI.attendance;
   protected readonly common = VI.common;
   protected readonly canCreate = computed(() => this.auth.can('labor.attendance', 'create'));
@@ -43,6 +46,10 @@ export class GetList {
 
   protected readonly dateText = computed(() => longDate(this.store.today()));
   protected readonly jobs = computed(() => jobViews(this.store.items(), this.store.today()));
+  protected readonly isOnlyLate = computed(() => this.only() === 'late');
+  protected readonly shownJobs = computed(() =>
+    this.isOnlyLate() ? this.jobs().filter(({ group }) => group === 'late') : this.jobs(),
+  );
   protected readonly jobCounts = computed(() => countText(this.jobs()));
   protected readonly loadError = computed(() => {
     const error = this.store.day.error();

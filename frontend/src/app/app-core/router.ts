@@ -19,11 +19,9 @@ export interface MenuArea {
   icon: IconName;
   title: string;
   link: string;
-  // Nằm sẵn dưới đáy màn hình điện thoại. Không có thì vào từ trang Thêm
-  isOnPhone?: true;
-  // Tên ngắn trên menu điện thoại, không có thì dùng title
-  phoneTitle?: string;
-  // Một dòng nói trong mục có gì, hiện ở trang Thêm
+  // Tên ngắn ở hàng biểu tượng trên điện thoại, không có thì dùng title
+  shortTitle?: string;
+  // Một dòng nói trong mục có gì, hiện ở trang Thêm. Không có thì mục đã có nút dưới đáy
   note?: string;
   modules: readonly MenuModule[];
 }
@@ -36,17 +34,22 @@ export const MENU: readonly MenuArea[] = [
     icon: 'overview',
     title: VI.nav.overview,
     link: '/overview',
-    isOnPhone: true,
     modules: [{ link: '/overview/dashboard', screenCode: 'overview.dashboard' }],
   },
   {
     icon: 'farm',
     title: VI.nav.farm,
+    shortTitle: VI.nav.farmShort,
     link: '/farm',
-    isOnPhone: true,
-    phoneTitle: VI.nav.farmPhone,
+    note: VI.more.farm,
     modules: [
       { link: '/farm/plots', title: VI.farm.tab, screenCode: 'farm.plots' },
+      // Hy chốt 30/12/2026: Sự cố nằm trong Đồi canh tác. Đường dẫn và mã quyền giữ nguyên
+      {
+        link: '/incidents/reports',
+        title: VI.incidents.title,
+        screenCode: 'incidents.reports',
+      },
       { link: '/farm/farm-logs', title: VI.farmLogs.tab, screenCode: 'farm.farm-logs' },
     ],
   },
@@ -61,7 +64,6 @@ export const MENU: readonly MenuArea[] = [
     icon: 'labor',
     title: VI.nav.labor,
     link: '/labor',
-    isOnPhone: true,
     modules: [
       {
         link: '/labor/attendance',
@@ -119,13 +121,6 @@ export const MENU: readonly MenuArea[] = [
       { link: '/capital/payables', title: VI.payables.title, screenCode: 'capital.payables' },
     ],
   },
-  {
-    icon: 'alert',
-    title: VI.nav.incidents,
-    link: '/incidents',
-    note: VI.more.incidents,
-    modules: [{ link: '/incidents/reports', screenCode: 'incidents.reports' }],
-  },
   // Thời tiết không nằm trong menu: bấm khối thời tiết ở Tổng quan để mở.
   // Hy chốt 29/12/2026: Cẩm nang nằm chung menu với Sâu bệnh. Đường dẫn và mã quyền vẫn là farm/guides
   {
@@ -145,10 +140,11 @@ export const MENU: readonly MenuArea[] = [
 // Nói AI là một nút riêng, không nằm trong menu
 export const ASSISTANT_LINK = '/ai/assistant/main';
 
-// Hy chốt 28/12/2026: menu điện thoại chỉ còn 4 nút, các mục còn lại nằm trong trang Thêm.
+// Hy chốt 30/12/2026: menu điện thoại có 3 nút Tổng quan, Nói AI, Chấm công. Các mục khác là hàng
+// biểu tượng ở Tổng quan. Ai không xem được Tổng quan thì nút đầu là Thêm, mở trang này.
 export const MORE_LINK = '/settings/more/main';
 
-// Máy tính: nằm cuối cột trái. Điện thoại: nằm trong trang Thêm. Ai đăng nhập cũng vào được.
+// Cài đặt là pop-up ở Tổng quan. Chỉ người không xem được Tổng quan mới thấy trang này trong menu.
 export const SETTINGS_LINK = '/settings/menu/main';
 
 // Mục menu đang mở. Tìm theo module vì một module có thể nằm ở menu của mảng khác

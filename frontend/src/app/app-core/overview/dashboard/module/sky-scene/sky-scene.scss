@@ -1,0 +1,74 @@
+:host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0 0 1.25rem 1.25rem;
+  background: linear-gradient(
+    180deg,
+    var(--color-sky-top) 0%,
+    var(--color-sky-low) 62%,
+    var(--color-bg) 100%
+  );
+}
+
+svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 60px;
+}
+
+// Chọn chữ Lớn thì dòng thời tiết cần chỗ, nên bớt hình
+:host-context([data-text-size='large']) .detail {
+  display: none;
+}
+
+.sun-glow {
+  fill: var(--color-sun-glow);
+}
+
+.sun {
+  fill: var(--color-sun);
+}
+
+.night {
+  .sun-glow {
+    fill: var(--color-sky-low);
+  }
+
+  .sun {
+    fill: var(--color-raised);
+  }
+}
+
+.cloud {
+  fill: var(--color-raised);
+}
+
+.rain {
+  fill: none;
+  stroke: var(--color-cost-salaries);
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.hill-far {
+  fill: var(--color-hill-far);
+}
+
+.hill-near {
+  fill: var(--color-hill-near);
+}
+
+.trunk {
+  fill: var(--color-trunk);
+}
+
+.leaves {
+  fill: var(--color-leaves);
+}
+
+.leaves--light {
+  fill: var(--color-leaves-light);
+}

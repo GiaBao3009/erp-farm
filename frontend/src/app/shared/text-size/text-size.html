@@ -1,0 +1,18 @@
+<!-- Tên mục -->
+<strong id="text-size-name">
+  {{ text.title }}
+</strong>
+
+<!-- Ba cỡ chữ -->
+<div class="segmented" role="group" aria-labelledby="text-size-name">
+  @for (size of sizes; track size) {
+    <button
+      class="segmented__item"
+      type="button"
+      [attr.aria-pressed]="service.size() === size"
+      (click)="service.set(size)"
+    >
+      {{ text.sizes[size] }}
+    </button>
+  }
+</div>

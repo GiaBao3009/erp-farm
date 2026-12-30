@@ -1,138 +1,61 @@
-<!-- Hôm nay: ô ngày to, thứ, bên dưới là thời tiết -->
-<section class="card today">
-  <div class="today__date">
-    <p class="day" aria-hidden="true">
-      <strong>
-        {{ date() | date: 'd' }}
-      </strong>
-      {{ text.monthShort }}{{ date() | date: 'M' }}
-    </p>
-    <p class="today__name">
-      {{ dateText() }}
-    </p>
-  </div>
-
-  @if (forecast(); as forecast) {
-    <!-- Thời tiết, bấm để mở trang Thời tiết -->
-    <a class="weather" [routerLink]="canOpenWeather() ? '/weather/forecast/main' : null">
-      <span class="tile tile--info">
-        <app-icon name="weather" />
-      </span>
-      <span class="weather__text">
-        <strong> {{ forecast.now.temperature | number: '1.0-0' }}°C </strong>
-        <span class="weather__sky">
-          {{ sky() }}
-        </span>
-        <span class="hint">
-          {{ text.rain }}: {{ forecast.now.rainNext24h | quantity }} mm · {{ text.source }}
-        </span>
-      </span>
-      @if (canOpenWeather()) {
-        <app-icon name="next" />
-      }
-    </a>
-  }
-</section>
-
 <!-- 3 con số, bấm để mở chi tiết -->
 <div class="numbers">
   @if (peopleCount() !== null) {
-    <!-- Người làm hôm nay -->
+    <!-- Mỗi người một lần: thợ khoán đang làm dở, người làm tháng có chấm công hôm nay -->
     <a class="number number--info" routerLink="/labor/attendance">
-      <strong>
-        {{ peopleCount() }}
-      </strong>
+      <span class="number__top">
+        <strong>
+          {{ peopleCount() }}
+        </strong>
+        <app-icon name="people" />
+      </span>
       {{ text.people }}
     </a>
-    <!-- Việc trễ hạn -->
-    <a class="number" [class.number--danger]="lateCount() > 0" routerLink="/labor/attendance">
-      <strong>
-        {{ lateCount() }}
-      </strong>
+    <!-- Việc trễ hạn, mở đúng phần quá hạn -->
+    <a
+      class="number"
+      [class.number--danger]="lateCount() > 0"
+      routerLink="/labor/attendance/get-list"
+      [queryParams]="lateCount() > 0 ? { only: 'late' } : null"
+    >
+      <span class="number__top">
+        <strong>
+          {{ lateCount() }}
+        </strong>
+        <app-icon name="late" />
+      </span>
       {{ text.late }}
     </a>
   }
   @if (lowSupplyCount() !== null) {
-    <!-- Vật tư sắp hết -->
-    <a class="number" [class.number--warning]="lowSupplyCount()! > 0" routerLink="/warehouse/stock">
-      <strong>
-        {{ lowSupplyCount() }}
-      </strong>
+    <!-- Vật tư sắp hết, mở đúng bộ lọc sắp hết trong Kho -->
+    <a
+      class="number"
+      [class.number--warning]="lowSupplyCount()! > 0"
+      routerLink="/warehouse/stock/get-list"
+      [queryParams]="lowSupplyCount()! > 0 ? { only: 'low' } : null"
+    >
+      <span class="number__top">
+        <strong>
+          {{ lowSupplyCount() }}
+        </strong>
+        <app-icon name="stock" />
+      </span>
       {{ text.lowSupplies }}
     </a>
   }
 </div>
 
-<!-- Mỗi đồi một dòng -->
-<section class="card hills">
-  <h2 class="card-title">
-    <span class="tile">
-      <app-icon name="farm" />
-    </span>
-    {{ text.hills }}
-  </h2>
-  <ul class="list">
-    @for (hill of rows(); track hill.id) {
-      <!-- Một đồi: vạch màu, tên, ai đang làm gì, nhãn tình trạng -->
-      <li>
-        <a
-          class="strip hill"
-          [class]="'strip--' + hill.status"
-          [routerLink]="canOpenHill() ? '/farm/plots/get-list' : null"
-          [queryParams]="{ hillId: hill.id }"
-        >
-          <span class="hill__text">
-            <strong>
-              {{ hill.name }}
-            </strong>
-            @if (hill.note) {
-              <span class="hint">
-                {{ hill.note }}
-              </span>
-            }
-          </span>
-          <span class="badge" [class]="badges[hill.status]">
-            {{ hill.statusText }}
-          </span>
-        </a>
-      </li>
+@if (areas().length > 0) {
+  <!-- Hàng biểu tượng: các mục không có nút dưới đáy, chỉ hiện mục được xem -->
+  <nav class="card areas" [attr.aria-label]="text.areas">
+    @for (area of areas(); track area.link) {
+      <a class="area" [routerLink]="area.link">
+        <span class="tile" [class]="'tile--' + (tones[area.icon] ?? 'primary')">
+          <app-icon [name]="area.icon" />
+        </span>
+        {{ area.title }}
+      </a>
     }
-  </ul>
-</section>
-
-@if (suggestions().length > 0) {
-  <!-- Việc nên làm theo Cẩm nang, mỗi đồi một việc -->
-  <section class="card suggestions">
-    <h2 class="card-title">
-      <span class="tile">
-        <app-icon name="guide" />
-      </span>
-      {{ text.suggestions }}
-    </h2>
-    <ul class="list">
-      @for (item of suggestions(); track item.hillId) {
-        <li class="suggestion">
-          <a routerLink="/farm/guides/get-list" [queryParams]="{ hillId: item.hillId }">
-            <strong> {{ item.hillName }}: {{ item.taskName }} </strong>
-            <span class="hint">
-              {{ item.stageName }}
-            </span>
-          </a>
-          @if (canAssign()) {
-            <a
-              class="button button--primary"
-              routerLink="/labor/attendance/process"
-              [queryParams]="{
-                hillId: item.hillId,
-                taskName: item.taskName,
-                taskKind: item.kind,
-              }"
-            >
-              {{ text.assign }}
-            </a>
-          }
-        </li>
-      }
-    </ul>
-  </section>
+  </nav>
 }

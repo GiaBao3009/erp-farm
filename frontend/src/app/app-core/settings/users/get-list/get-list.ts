@@ -18,6 +18,7 @@ import { UsersService } from '../users.service';
 export class GetList {
   private readonly auth = inject(AuthService);
 
+  protected readonly backText = VI.settings.back;
   protected readonly text = VI.users;
   protected readonly common = VI.common;
   protected readonly users = inject(UsersService).getUsers();

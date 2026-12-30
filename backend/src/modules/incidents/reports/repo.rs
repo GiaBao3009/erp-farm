@@ -4,6 +4,12 @@ use uuid::Uuid;
 use super::model::{IncidentRow, IncidentSnapshot, OpenIncident, PlotOption};
 use crate::shared::photo::Photo;
 
+pub async fn count_open(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!" FROM incidents WHERE resolved_at IS NULL"#)
+        .fetch_one(db)
+        .await
+}
+
 /// Chưa xử lý đứng trước, rồi tới mới nhất.
 pub async fn list(
     db: impl PgExecutor<'_>,

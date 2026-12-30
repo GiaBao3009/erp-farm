@@ -45,6 +45,7 @@ export const EMPTY_DASHBOARD = {
   location: null as object | null,
   imageryKey: null as string | null,
   labor: {
+    peopleCount: 0,
     today: [] as object[],
   },
   payroll: { unpricedCount: 0, unpaidCount: 0 },
@@ -87,6 +88,9 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
   );
   // Danh sách rỗng mặc định, test nào cần dữ liệu thì khai báo lại sau hàm này
   await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/incidents/reports/open-count', (route) =>
+    route.fulfill({ json: { count: 0 } }),
+  );
   await page.route('**/api/farm/guides', (route) =>
     route.fulfill({ json: { stages: [], tasks: [], hills: [], progress: [] } }),
   );
@@ -207,3 +211,11 @@ export function horizontalOverflow(page: Page): Promise<number> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
 }
+
+// Người không xem được Tổng quan: Cài đặt là một trang riêng, điện thoại có nút Thêm
+export const NO_OVERVIEW = {
+  ...ADMIN,
+  permissions: Object.fromEntries(
+    Object.entries(ADMIN.permissions).filter(([code]) => code !== 'overview.dashboard'),
+  ),
+};

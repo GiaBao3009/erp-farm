@@ -20,11 +20,93 @@ h1 {
   padding: 0;
 }
 
-// Điện thoại: khối tóm tắt đã có thời tiết và các con số, không hiện hai lần
+// Điện thoại: mỗi thứ chỉ hiện một chỗ (Hy chốt 30/12/2026)
 @media (max-width: 47.99rem) {
-  .date-text,
+  .desktop-only,
   .stats,
-  .weather--loaded {
+  .side,
+  .bottom {
+    display: none;
+  }
+
+  // Đầu trang phủ hết bề ngang. Chọn chữ Lớn thì đầu trang vẫn giữ cỡ cũ, nên tính theo em
+  .top {
+    --top-gap: max(0.75rem, env(safe-area-inset-top));
+
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 0.625em;
+    margin: calc(-1 * var(--top-gap)) -1rem 0.75rem;
+    padding: max(10px, env(safe-area-inset-top)) 16px 0.25em;
+    font-size: min(16px, 1rem);
+  }
+
+  .top > :not(app-dashboard-sky-scene) {
+    position: relative;
+  }
+
+  .logo {
+    width: 2.75em;
+    height: 2.75em;
+    border-radius: 50%;
+  }
+
+  .top__name {
+    white-space: nowrap;
+
+    // Trên điện thoại tên app thay chỗ tên trang, trình đọc màn hình vẫn đọc tên trang
+    h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    p {
+      color: var(--color-text-muted);
+      font-size: 0.8125em;
+      line-height: 1.4;
+    }
+  }
+
+  .top__app {
+    color: var(--color-link);
+    font-size: 1.25em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .sky {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-self: start;
+    gap: 0.5em;
+    max-width: 100%;
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
+
+    strong {
+      font-size: 1.375em;
+      font-weight: 800;
+    }
+
+    app-icon {
+      --icon-size: 1rem;
+    }
+  }
+
+  .sky__text {
+    min-width: 0;
+    font-size: 0.875em;
+  }
+}
+
+@media (min-width: 48rem) {
+  .phone-only {
     display: none;
   }
 }

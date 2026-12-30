@@ -1,0 +1,76 @@
+<!-- Cỡ chữ và nền bản đồ, nhớ riêng trên máy này -->
+<section class="card">
+  <app-text-size />
+  @if (canSeeMap()) {
+    <app-map-style />
+  }
+  <p class="tip">
+    {{ text.onlyThisDevice }}
+  </p>
+</section>
+
+<!-- Báo sự cố về máy này -->
+@if (push(); as push) {
+  <section class="card">
+    <app-push-toggle
+      [state]="push.state"
+      [isSaving]="push.isSaving"
+      [error]="push.error"
+      (changed)="pushChanged.emit($event)"
+    />
+  </section>
+}
+
+<!-- Lối vào các trang quản lý, chỉ hiện mục được xem -->
+@if (links().length > 0) {
+  <nav class="card links" [attr.aria-label]="text.management">
+    @for (item of links(); track item.link) {
+      <a [routerLink]="item.link">
+        <app-icon [name]="item.icon" />
+        {{ item.title }}
+        <app-icon name="next" />
+      </a>
+    }
+  </nav>
+}
+
+<!-- Tài khoản đang đăng nhập, đổi mật khẩu, đăng xuất -->
+<section class="card">
+  <div class="account">
+    <span class="avatar" aria-hidden="true">
+      {{ user()?.fullName | initial }}
+    </span>
+    <p class="account__name">
+      <strong>
+        {{ user()?.fullName }}
+      </strong>
+      <span class="hint">
+        {{ user()?.phone }}
+      </span>
+    </p>
+  </div>
+  @if (logoutError(); as message) {
+    <!-- Chưa đăng xuất được -->
+    <p class="notice" role="alert">
+      {{ message }}
+    </p>
+  }
+  <div class="actions">
+    <a class="button" routerLink="/change-password">
+      {{ text.changePassword }}
+    </a>
+    <button class="button" type="button" (click)="loggedOut.emit()">
+      {{ text.logout }}
+    </button>
+  </div>
+</section>
+
+<!-- Kết nối máy chủ -->
+<section class="card server" [class.card--warning]="health.error()">
+  <p role="status">
+    {{ serverStatus() }}
+  </p>
+  <button class="button" type="button" [disabled]="health.isLoading()" (click)="health.reload()">
+    {{ text.server.retry }}
+  </button>
+</section>

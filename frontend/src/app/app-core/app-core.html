@@ -1,4 +1,4 @@
-<!-- Thanh điều hướng. Máy tính, máy tính bảng: cột trái. Điện thoại: tên app ở trên, menu ở dưới -->
+<!-- Thanh điều hướng của máy tính, máy tính bảng: cột trái -->
 <header class="rail">
   <!-- Biểu tượng và tên app -->
   <div class="brand">
@@ -13,44 +13,22 @@
   <!-- Menu chính -->
   <nav class="menu" [attr.aria-label]="text.nav.label">
     @for (item of menu(); track item.link) {
-      <!-- Một mục menu: biểu tượng + chữ. Điện thoại chỉ hiện mục chính, tên có thể ngắn hơn -->
+      <!-- Một mục menu: biểu tượng + chữ -->
       <a
-        [class.not-phone]="!item.isOnPhone"
         [class.active]="area() === item"
         [attr.aria-current]="area() === item ? 'page' : null"
         [routerLink]="item.link"
       >
         <app-icon [name]="item.icon" />
-        @if (item.phoneTitle) {
-          <span class="not-phone">
-            {{ item.title }}
-          </span>
-          <span class="phone-only">
-            {{ item.phoneTitle }}
-          </span>
-        } @else {
-          {{ item.title }}
-        }
+        {{ item.title }}
       </a>
     }
-
-    <!-- Điện thoại: mở trang chứa các mục còn lại -->
-    <a
-      class="phone-only"
-      [class.active]="isInMore()"
-      [attr.aria-current]="isInMore() ? 'page' : null"
-      [routerLink]="moreLink"
-    >
-      <app-icon name="more" />
-      {{ text.nav.more }}
-    </a>
   </nav>
 
-  <!-- Nút Nói AI. Máy tính: trên mục Cài đặt. Điện thoại: nổi trên menu, góc phải -->
+  <!-- Nút Nói AI -->
   @if (canAsk()) {
     <a
       class="ask"
-      [class.not-phone]="!isAskFloating()"
       [routerLink]="assistantLink"
       routerLinkActive="active"
       ariaCurrentWhenActive="page"
@@ -60,16 +38,18 @@
     </a>
   }
 
-  <!-- Máy tính: lối vào Cài đặt và tài khoản. Điện thoại vào từ trang Thêm -->
-  <a
-    class="settings-link not-phone"
-    routerLink="/settings"
-    routerLinkActive="active"
-    ariaCurrentWhenActive="page"
-  >
-    <app-icon name="settings" />
-    {{ text.nav.settings }}
-  </a>
+  <!-- Cài đặt: chỉ khi không có pop-up Cài đặt ở Tổng quan -->
+  @if (!canSeeOverview()) {
+    <a
+      class="settings-link"
+      routerLink="/settings/menu/main"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon name="settings" />
+      {{ text.nav.settings }}
+    </a>
+  }
 </header>
 
 <!-- Nội dung màn hình -->
@@ -85,6 +65,15 @@
           ariaCurrentWhenActive="page"
         >
           {{ tab.title }}
+          @if (tab.screenCode === 'incidents.reports' && incidentCount() > 0) {
+            <!-- Số sự cố chưa xử lý -->
+            <span class="tabs__count">
+              {{ incidentCount() }}
+              <span class="visually-hidden">
+                {{ text.incidents.openCount }}
+              </span>
+            </span>
+          }
         </a>
       }
     </nav>
@@ -92,3 +81,52 @@
 
   <router-outlet />
 </main>
+
+<!-- Menu của điện thoại: 3 nút dưới đáy, Nói AI tròn ở giữa -->
+<nav class="phone-menu" [attr.aria-label]="text.nav.label">
+  @if (canSeeOverview()) {
+    <!-- Tổng quan -->
+    <a
+      [class.active]="phoneSpot() === 'first'"
+      [attr.aria-current]="phoneSpot() === 'first' ? 'page' : null"
+      routerLink="/overview"
+    >
+      <app-icon name="overview" />
+      {{ text.nav.overview }}
+    </a>
+  } @else {
+    <!-- Không xem được Tổng quan: mở trang chứa các mục còn lại -->
+    <a
+      [class.active]="phoneSpot() === 'first'"
+      [attr.aria-current]="phoneSpot() === 'first' ? 'page' : null"
+      [routerLink]="moreLink"
+    >
+      <app-icon name="more" />
+      {{ text.nav.more }}
+    </a>
+  }
+
+  @if (canAsk()) {
+    <!-- Nói AI -->
+    <a
+      class="phone-menu__ask"
+      [attr.aria-current]="phoneSpot() === 'ask' ? 'page' : null"
+      [routerLink]="assistantLink"
+    >
+      <app-icon name="microphone" />
+      {{ text.assistant.title }}
+    </a>
+  }
+
+  @if (labor(); as item) {
+    <!-- Chấm công -->
+    <a
+      [class.active]="phoneSpot() === 'labor'"
+      [attr.aria-current]="phoneSpot() === 'labor' ? 'page' : null"
+      [routerLink]="item.link"
+    >
+      <app-icon [name]="item.icon" />
+      {{ item.title }}
+    </a>
+  }
+</nav>

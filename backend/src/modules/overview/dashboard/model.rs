@@ -75,6 +75,9 @@ pub struct HillSummary {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaborSummary {
+    /// Mỗi người một lần: thợ khoán đã vào làm mà chưa xong, cộng người làm tháng hôm nay
+    /// được chấm cả ngày hoặc nửa ngày (Hy chốt 30/12/2026)
+    pub people_count: i64,
     /// Danh sách ngày hôm nay, không có tiền
     pub today: Vec<DayItem>,
 }

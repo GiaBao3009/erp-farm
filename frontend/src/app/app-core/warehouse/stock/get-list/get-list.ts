@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
@@ -35,6 +35,9 @@ const CATEGORY_ICONS: Record<SupplyCategory, IconName> = {
 export class GetList {
   private readonly auth = inject(AuthService);
 
+  // ?only=low: bấm Sắp hết hàng ở Tổng quan thì mở sẵn bộ lọc Sắp hết
+  readonly only = input<string>();
+
   protected readonly text = VI.warehouse;
   protected readonly common = VI.common;
   protected readonly filters: readonly { key: Filter; label: string }[] = [
@@ -59,7 +62,7 @@ export class GetList {
   protected readonly pestNames = VI.pestNames;
   protected readonly photoUrl = supplyPhotoUrl;
 
-  protected readonly filter = signal<Filter>('all');
+  protected readonly filter = linkedSignal<Filter>(() => (this.only() === 'low' ? 'low' : 'all'));
   // Đổi nhóm vật tư thì bỏ lọc theo sâu bệnh, nhóm thuốc
   protected readonly pest = linkedSignal<Filter, PestCode | undefined>({
     source: this.filter,

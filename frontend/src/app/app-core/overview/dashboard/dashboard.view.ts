@@ -1,7 +1,6 @@
 import { dueText, dueTone } from '~/shared/due-badge/due-badge';
 import { hillText } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
-import { formatQuantity } from '~/shared/quantity-pipe';
 import { daysBetween, shortDate } from '~/shared/vn-time';
 import { VndPipe } from '~/shared/vnd-pipe';
 
@@ -68,17 +67,18 @@ export function hillViews(hills: readonly HillSummary[], jobs: readonly Job[]): 
   });
 }
 
-// Những gì cần chú ý, gấp nhất đứng đầu: việc trễ, tiền quá hạn, sự cố, hạn hôm nay,
-// tiền sắp tới hạn, cách ly, vật tư sắp hết, gợi ý tuần này của AI
+// Những gì cần chú ý, gấp nhất đứng đầu: tiền quá hạn, sự cố, hạn hôm nay, tiền sắp tới hạn,
+// cách ly, gợi ý tuần này của AI. Hy chốt 30/12/2026: không có việc trễ và hàng sắp hết, vì
+// Tổng quan đã có hai con số đó
 export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): Notice[] {
   if (!data) return [];
   const text = VI.overview.topMenu;
   const jobNotice = (job: Job): Notice => ({
     id: `job-${job.key}`,
     icon: 'labor',
-    tone: job.due === 'late' ? 'danger' : 'warning',
+    tone: 'warning',
     title: `${job.taskName}, ${hillText(job.hillName)}`,
-    note: job.due === 'late' ? text.late.replace('{days}', String(job.days)) : text.today,
+    note: text.today,
     link: '/labor/attendance/get-list',
   });
   const money = [
@@ -86,7 +86,6 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
     ...(data.payablesDue ?? []).map((item) => moneyNotice('payable', text.payableDue, item)),
   ];
   return [
-    ...jobs.filter((job) => job.due === 'late').map(jobNotice),
     ...money.filter(({ tone }) => tone === 'danger'),
     ...(data.openIncidents ?? []).map((incident): Notice => ({
       id: `incident-${incident.id}`,
@@ -105,14 +104,6 @@ export function listNotices(data: Dashboard | undefined, jobs: readonly Job[]): 
       title: `${item.hillName}: ${text.quarantine}`,
       note: text.quarantineUntil.replace('{date}', shortDate(item.until)),
       link: '/farm/farm-logs/get-list',
-    })),
-    ...(data.lowSupplies ?? []).map((supply): Notice => ({
-      id: `supply-${supply.id}`,
-      icon: 'stock',
-      tone: 'warning',
-      title: supply.name,
-      note: text.low.replace('{quantity}', `${formatQuantity(supply.quantity)} ${supply.unit}`),
-      link: '/warehouse/stock/get-list',
     })),
     ...adviceNotice(data.weeklyAdviceCount ?? 0),
   ];

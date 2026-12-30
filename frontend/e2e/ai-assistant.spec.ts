@@ -115,7 +115,8 @@ test('nói để giao việc: gửi đoạn ghi âm WAV, mở form đã điền 
 
   await page.getByRole('button', { name: 'Bấm để nói' }).click();
   await expect(page.getByText('Đang nghe')).toBeVisible();
-  await page.waitForTimeout(400);
+  // Nói dưới nửa giây thì trình duyệt chưa kịp ghi tiếng nào, file rỗng
+  await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Nói xong' }).click();
 
   await expect(page).toHaveURL('/labor/attendance/process');

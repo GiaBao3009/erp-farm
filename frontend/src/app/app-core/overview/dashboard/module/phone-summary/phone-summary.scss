@@ -7,108 +7,40 @@
   }
 }
 
-.card {
-  margin: 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.today {
-  gap: 0;
-  padding: 0.875rem 1rem;
-}
-
-.today__date {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding-bottom: 0.75rem;
-}
-
-// Ô ngày như tờ lịch
-.day {
-  display: grid;
-  place-content: center;
-  width: 3.75rem;
-  height: 3.75rem;
-  border-radius: 1rem;
-  background: var(--color-primary-soft);
-  color: var(--color-link);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-
-  strong {
-    font-size: var(--text-number);
-    font-weight: 800;
-    line-height: 1.05;
-  }
-}
-
-.today__name {
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-
-.weather {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border);
-  color: inherit;
-  text-decoration: none;
-}
-
-.weather__text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-
-  strong {
-    font-size: var(--text-number);
-    font-weight: 800;
-    line-height: 1.2;
-  }
-
-  .hint {
-    flex-basis: 100%;
-    font-size: var(--text-note);
-  }
-}
-
-.weather__sky {
-  font-weight: 600;
-}
-
 .numbers {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 // Mỗi con số một nền màu: xanh trời là người, đỏ là trễ, vàng là sắp hết. Bằng 0 thì nền xanh lá
 .number {
   display: grid;
-  align-content: start;
-  padding: 0.875rem;
-  border-radius: var(--radius);
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 3.875rem;
+  padding: 0.625rem;
+  border-radius: 1.125rem;
   background: var(--color-primary-soft);
   color: var(--color-link);
-  font-size: var(--text-note);
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 700;
   line-height: 1.3;
+  letter-spacing: -0.0125rem;
   text-decoration: none;
 
   strong {
-    font-size: var(--text-hero);
+    font-size: var(--text-number);
     font-weight: 800;
-    line-height: 1.15;
+    line-height: 1.1;
   }
+}
+
+.number__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .number--info {
@@ -126,75 +58,33 @@
   color: var(--color-warning);
 }
 
-.hills {
-  padding: 1rem;
-
-  .list {
-    display: grid;
-    gap: 0.5rem;
-  }
+.areas {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.75rem 0.375rem;
 }
 
-.hill {
+.area {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.5rem;
-  color: inherit;
+  align-content: start;
+  justify-items: center;
+  gap: 0.375rem;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
   text-decoration: none;
-}
 
-.hill__text {
-  display: grid;
+  .tile {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
 
-  strong {
-    font-size: var(--text-item);
-  }
-
-  .hint {
-    font-size: var(--text-note);
-  }
-}
-
-// Cùng màu với bản đồ vườn
-.strip--late {
-  --strip-color: var(--color-map-late);
-}
-
-.strip--today {
-  --strip-color: var(--color-map-today);
-}
-
-.strip--onTime {
-  --strip-color: var(--color-map-on-time);
-}
-
-.strip--idle {
-  --strip-color: var(--color-map-idle);
-}
-
-.strip--forest {
-  --strip-color: var(--color-map-idle);
-}
-
-.suggestions {
-  gap: 0;
-  background: var(--color-primary-soft);
-}
-
-.suggestion {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-
-  > a:first-child {
-    display: grid;
-    align-content: center;
-    min-height: 3rem;
-    color: inherit;
-    text-decoration: none;
+    app-icon {
+      --icon-size: 1.5rem;
+    }
   }
 }

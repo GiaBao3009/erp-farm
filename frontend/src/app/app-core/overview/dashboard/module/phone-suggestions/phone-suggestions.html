@@ -1,0 +1,46 @@
+<!-- Tên khối, nhắc bấm vào thì có gì -->
+<header class="head">
+  <h2>
+    {{ text.suggestions }}
+  </h2>
+  @if (canAssign()) {
+    <span class="head__note">
+      {{ text.assignHint }}
+    </span>
+  }
+</header>
+
+<!-- Mỗi đồi một việc -->
+<ul class="list">
+  @for (item of suggestions(); track item.hillId) {
+    <li>
+      @if (canAssign()) {
+        <!-- Mở phiếu giao việc, điền sẵn đồi và việc -->
+        <a
+          class="job"
+          routerLink="/labor/attendance/process"
+          [queryParams]="{
+            hillId: item.hillId,
+            taskName: item.taskName,
+            taskKind: item.kind,
+          }"
+        >
+          <span>
+            <strong>{{ item.hillName }}</strong>
+            {{ item.taskName }}
+          </span>
+          <app-icon name="next" />
+        </a>
+      } @else {
+        <!-- Xem việc này trong Cẩm nang -->
+        <a class="job" routerLink="/farm/guides/get-list" [queryParams]="{ hillId: item.hillId }">
+          <span>
+            <strong>{{ item.hillName }}</strong>
+            {{ item.taskName }}
+          </span>
+          <app-icon name="next" />
+        </a>
+      }
+    </li>
+  }
+</ul>

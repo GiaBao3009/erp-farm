@@ -2,8 +2,10 @@ use chrono::NaiveDate;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-use super::model::{Hill, HillInput, Plot, TreeAge, TreeChange, TreeChangeInput, TreeChangeKind};
-use crate::shared::photo::Photo;
+use super::model::{
+    Hill, HillInput, LastLog, Plot, TreeAge, TreeChange, TreeChangeInput, TreeChangeKind,
+};
+use crate::{modules::farm::farm_logs::model::FarmLogKind, shared::photo::Photo};
 
 /// Tên lô ngầm của mỗi đồi, không hiện trên màn hình.
 const PLOT_NAME: &str = "Lô 1";
@@ -195,6 +197,21 @@ pub async fn list_hill_missing(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Hill
            JOIN plots p ON p.id = m.plot_id
            WHERE m.missing > 0
            GROUP BY p.hill_id"#
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Dòng nhật ký mới nhất của từng đồi. Việc ghi cho tất cả các đồi tính cho mọi đồi đang canh tác.
+pub async fn list_last_logs(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastLog>> {
+    sqlx::query_as!(
+        LastLog,
+        r#"SELECT DISTINCT ON (p.hill_id)
+                  p.hill_id, l.kind AS "kind: FarmLogKind", l.note, l.done_on
+           FROM plots p
+           JOIN farm_logs l ON l.plot_id = p.id OR (l.plot_id IS NULL AND p.is_active)
+           WHERE l.cancelled_at IS NULL
+           ORDER BY p.hill_id, l.done_on DESC, l.id DESC"#
     )
     .fetch_all(db)
     .await

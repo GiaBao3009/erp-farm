@@ -24,6 +24,20 @@ pub async fn list_hills(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<HillSummary
     .await
 }
 
+pub async fn count_people(db: impl PgExecutor<'_>, date: NaiveDate) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"SELECT (SELECT COUNT(DISTINCT o.worker_id)
+                   FROM work_orders o
+                   WHERE o.status = 'in_progress'
+                     AND EXISTS (SELECT 1 FROM attendances a WHERE a.work_order_id = o.id))
+                + (SELECT COUNT(*) FROM staff_days
+                   WHERE work_date = $1 AND status IN ('full', 'half')) AS "count!""#,
+        date
+    )
+    .fetch_one(db)
+    .await
+}
+
 pub async fn count_payroll(db: impl PgExecutor<'_>) -> sqlx::Result<PayrollSummary> {
     sqlx::query_as!(
         PayrollSummary,

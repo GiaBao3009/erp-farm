@@ -29,7 +29,7 @@
   class="popup"
   aria-labelledby="top-menu-title"
   (click)="closeOnBackdrop($event)"
-  (close)="tab.set(undefined)"
+  (close)="onClose()"
 >
   @if (tab(); as current) {
     <div class="popup__frame">
@@ -172,69 +172,16 @@
           }
 
           @case ('settings') {
-            <!-- Người đang đăng nhập -->
-            <div class="row">
-              <span class="avatar" aria-hidden="true">
-                {{ user()?.fullName | initial }}
-              </span>
-              <span class="row__text">
-                <strong>
-                  {{ user()?.fullName }}
-                </strong>
-                <span class="hint">
-                  {{ user()?.phone }}
-                </span>
-              </span>
-            </div>
-
-            <!-- Nền bản đồ vườn -->
-            <app-map-style />
-
-            <!-- Báo sự cố về điện thoại này -->
-            @if (push.isAllowed()) {
-              <app-push-toggle
-                [state]="push.state()"
-                [isSaving]="push.isSaving()"
-                [error]="push.error()"
-                (changed)="push.setEnabled($event)"
-              />
-            }
-
-            <!-- Lối vào các cài đặt -->
-            <ul class="rows">
-              <li>
-                <a class="row" routerLink="/settings/menu/main">
-                  <span class="tile tile--neutral">
-                    <app-icon name="settings" />
-                  </span>
-                  <strong class="row__text">
-                    {{ text.allSettings }}
-                  </strong>
-                  <app-icon name="next" />
-                </a>
-              </li>
-              <li>
-                <a class="row" routerLink="/change-password">
-                  <span class="tile tile--neutral">
-                    <app-icon name="edit" />
-                  </span>
-                  <strong class="row__text">
-                    {{ settingsText.changePassword }}
-                  </strong>
-                  <app-icon name="next" />
-                </a>
-              </li>
-            </ul>
-
-            <!-- Đăng xuất -->
-            @if (logoutError(); as message) {
-              <p class="notice" role="alert">
-                {{ message }}
-              </p>
-            }
-            <button class="button" type="button" (click)="logout()">
-              {{ settingsText.logout }}
-            </button>
+            <!-- Mọi cài đặt của app -->
+            <app-settings-panel
+              [user]="user()"
+              [links]="settingsLinks()"
+              [push]="push.view()"
+              [canSeeMap]="true"
+              [logoutError]="logoutError()"
+              (pushChanged)="push.setEnabled($event)"
+              (loggedOut)="logout()"
+            />
           }
         }
       </div>

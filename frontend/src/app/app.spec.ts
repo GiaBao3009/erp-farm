@@ -22,7 +22,8 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
     const navigation = router.navigateByUrl(url);
-    await vi.waitFor(() => respond(TestBed.inject(HttpTestingController)));
+    // Lần đầu còn phải nạp mã của trang, máy bận thì lâu hơn 1 giây mặc định
+    await vi.waitFor(() => respond(TestBed.inject(HttpTestingController)), { timeout: 10_000 });
     await navigation;
     // Không chờ whenStable: màn Cài đặt còn gọi /api/health
     fixture.detectChanges();
@@ -43,8 +44,13 @@ describe('App', () => {
     );
 
     expect(url).toBe('/farm/plots/get-list');
-    // Đồi canh tác và nút Thêm của điện thoại
-    expect(element.querySelectorAll('nav a').length).toBe(2);
+    // Máy tính: Đồi canh tác, Cài đặt nằm ngoài menu. Điện thoại: nút Thêm
+    const names = [...element.querySelectorAll('.menu a, .settings-link, .phone-menu a')];
+    expect(names.map((link) => link.textContent?.trim())).toEqual([
+      'Đồi canh tác',
+      'Cài đặt',
+      'Thêm',
+    ]);
   });
 
   it('mở thẳng URL không có quyền thì bị chuyển đi', async () => {

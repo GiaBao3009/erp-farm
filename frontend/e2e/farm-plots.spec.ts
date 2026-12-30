@@ -17,6 +17,7 @@ const HILL = {
   areaHa: '2.500',
   plots: [PLOT],
   missingTotal: 0,
+  lastLog: null as { kind: string; note: string; doneOn: string } | null,
 };
 
 test.beforeEach(async ({ page }) => {
@@ -30,6 +31,8 @@ test.beforeEach(async ({ page }) => {
 test('xem các đồi, thêm đồi mới', async ({ page }) => {
   await page.goto('/farm/plots/get-list');
   await expect(page.getByText('2,5 ha')).toBeVisible();
+  // Cẩm nang muốn xem thì tự mở, không đặt ở thẻ đồi (Hy chốt 30/12/2026)
+  await expect(page.locator('main').getByRole('link', { name: /Cẩm nang/ })).toHaveCount(0);
   // Hy bỏ phần lô 28/12/2026
   await expect(page.locator('main')).not.toContainText(/lô/i);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -87,26 +90,54 @@ test('đổi tên đồi, để trống diện tích', async ({ page }) => {
   });
 });
 
-test('ô Chưa ghi bấm vào là sửa đồi, có tuổi cây thì mở Cẩm nang', async ({ page }) => {
+test('số cây và tuổi cây to nhất, ô Chưa ghi bấm vào là sửa đồi', async ({ page }) => {
   const bare = { ...HILL, areaHa: null };
   const age = { yearNumber: 3, years: 2, months: 6 };
   const plot = { ...PLOT, id: 'plot-2', treeCount: 200, plantingYear: 2024, plantingMonth: 6, age };
   const grown = { ...HILL, id: 'hill-2', name: 'Đồi 2', plots: [plot] };
-  await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [bare, grown] }));
+  const forest = {
+    ...HILL,
+    id: 'hill-5',
+    name: 'Đồi 5',
+    areaHa: null,
+    plots: [{ ...PLOT, id: 'plot-5', isActive: false }],
+  };
+  await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [bare, grown, forest] }));
 
-  for (const label of ['Diện tích Đồi 1: Chưa ghi', 'Số cây Đồi 1: Chưa ghi']) {
+  for (const label of ['Số cây Đồi 1: Chưa ghi', 'Tuổi cây Đồi 1: Chưa ghi']) {
     await page.goto('/farm/plots/get-list');
     await page.getByRole('link', { name: label }).click();
     await expect(page).toHaveURL('/farm/plots/process/hill-1');
   }
 
   await page.goto('/farm/plots/get-list');
-  await expect(page.getByText('6/2024')).toBeVisible();
+  await expect(page.getByText('2,5 ha, trồng 6/2024')).toBeVisible();
+  await expect(page.getByText('Đủ cây')).toBeVisible();
   await expect(page.getByText('2 năm 6 tháng')).toBeVisible();
+  await expect(page.getByText('Chưa ghi số cây và ngày trồng.')).toBeVisible();
+  // Tuổi cây chỉ để xem, không mở đi đâu
+  await expect(page.getByText('Năm thứ 3')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Năm thứ 3' })).toHaveCount(0);
+  const size = (text: string) =>
+    page
+      .getByText(text, { exact: true })
+      .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  expect(await size('Năm thứ 3')).toBeGreaterThan(await size('Đồi 2'));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await horizontalOverflow(page)).toBe(0);
-  await page.getByRole('link', { name: 'Năm thứ 3' }).click();
-  await expect(page).toHaveURL('/farm/guides/get-list?hillId=hill-2');
+});
+
+test('nhật ký gần nhất ở thẻ đồi mở đúng nhật ký của đồi đó', async ({ page }) => {
+  const lastLog = { kind: 'spraying', note: '', doneOn: '2026-12-30' };
+  await page.route('**/api/farm/plots', (route) => route.fulfill({ json: [{ ...HILL, lastLog }] }));
+  await page.route('**/api/farm/farm-logs/options', (route) =>
+    route.fulfill({ json: { plots: [{ id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1' }] } }),
+  );
+  await page.goto('/farm/plots/get-list');
+  const loading = page.waitForRequest(/farm-logs\?.*plotId=plot-1/);
+  await page.getByRole('link', { name: /Nhật ký gần nhất.*Phun thuốc, 30\/12/ }).click();
+  await loading;
+  await expect(page.getByRole('combobox')).toHaveValue('plot-1');
 });
 
 test('xóa đồi đã có dữ liệu thì báo cách ẩn', async ({ page }) => {
@@ -148,12 +179,9 @@ test('mỗi đồi hiện hôm nay ai đang làm gì', async ({ page }) => {
   await page.goto('/farm/plots/get-list');
 
   const today = page.getByRole('region', { name: 'Hôm nay Đồi 1' });
-  await expect(today.getByText('Cắt cỏ')).toHaveCount(1);
-  await expect(today.getByRole('listitem').filter({ hasText: 'An' })).toContainText('Đang làm');
-  await expect(today.getByRole('listitem').filter({ hasText: 'Bình' })).toContainText(
-    'Chưa vào làm',
-  );
-  await expect(today).toContainText('Sửa máy bơm');
+  // Mỗi việc một dòng, tên người ghi cạnh nhau. Có người đã vào làm thì việc đang làm
+  await expect(today).toContainText(/Cắt cỏ, An, Bình\s*Đang làm/);
+  await expect(today).toContainText(/Sửa máy bơm, Người A\s*Đang làm/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await horizontalOverflow(page)).toBe(0);
 });
@@ -198,7 +226,7 @@ test('sổ cây: ghi cây chết, xóa dòng ghi sai, mất sóng vẫn một m�
     return route.fulfill({ status: 204 });
   });
   await page.goto('/farm/plots/get-list');
-  await page.getByRole('link', { name: '175 cây' }).click();
+  await page.getByRole('link', { name: 'Số cây Đồi 1: 175 cây' }).click();
   await expect(page.getByRole('heading', { name: 'Sổ cây Đồi 1' })).toBeVisible();
   await expect(page.getByText('−5')).toBeVisible();
 
@@ -260,7 +288,7 @@ test('sổ cây: thấy chỗ cây chết chưa dặm, bấm Đã dặm rồi L�
   // Thẻ đồi báo còn thiếu mấy cây
   await page.goto('/farm/plots/get-list');
   await expect(page.getByText('Cần dặm 2')).toBeVisible();
-  await page.getByRole('link', { name: '175 cây' }).click();
+  await page.getByRole('link', { name: 'Số cây Đồi 1: 175 cây' }).click();
 
   // Danh sách chỗ chưa dặm, có ảnh để tìm
   const missing = page.getByRole('region', { name: 'Cây chết chưa dặm' });

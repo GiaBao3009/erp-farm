@@ -18,13 +18,12 @@ interface MoreItem {
 const TONES: Partial<Record<IconName, string>> = {
   finance: 'warning',
   capital: 'success',
-  alert: 'danger',
   camera: 'info',
   weather: 'info',
   settings: 'neutral',
 };
 
-// Trang Thêm trên điện thoại: các mục không có nút dưới đáy
+// Trang Thêm trên điện thoại, cho người không xem được Tổng quan: các mục không có nút dưới đáy
 @Component({
   imports: [Icon, RouterLink],
   selector: 'app-more-main',
@@ -38,11 +37,12 @@ export class Main {
   protected readonly tones = TONES;
 
   protected readonly items = computed((): MoreItem[] => {
-    // Bước 1: Các mảng của menu mà điện thoại không hiện sẵn, chỉ lấy mảng được xem
-    const areas = MENU.filter(
-      ({ isOnPhone, modules }) =>
-        !isOnPhone && modules.some(({ screenCode }) => this.auth.can(screenCode, 'view')),
-    ).map(({ icon, title, note = '', link }) => ({ icon, title, note, link }));
+    // Bước 1: Các mảng của menu không có nút dưới đáy, chỉ lấy mảng được xem
+    const areas = MENU.flatMap(({ icon, title, note, link, modules }) =>
+      note && modules.some(({ screenCode }) => this.auth.can(screenCode, 'view'))
+        ? { icon, title, note, link }
+        : [],
+    );
 
     // Bước 2: Thêm Thời tiết và Cài đặt, hai mục không nằm trong menu
     const weather: MoreItem[] = this.auth.can('weather.forecast', 'view')

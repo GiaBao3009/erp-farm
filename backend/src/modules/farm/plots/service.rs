@@ -11,7 +11,10 @@ use super::{
     repo,
 };
 use crate::{
-    auth::model::CurrentUser,
+    auth::{
+        model::CurrentUser,
+        screen::{Action, FARM_FARM_LOGS},
+    },
     error::AppError,
     modules::labor::{attendance, staff},
     shared::{
@@ -23,19 +26,30 @@ use crate::{
 
 const DUPLICATE_HILL: &str = "Đã có đồi tên này";
 
-pub async fn list(db: &PgPool) -> Result<Vec<HillSummary>, AppError> {
+/// Nhật ký gần nhất chỉ gửi cho người được xem Nhật ký canh tác.
+pub async fn list(db: &PgPool, actor: &CurrentUser) -> Result<Vec<HillSummary>, AppError> {
     let hills = repo::list_hills(db).await?;
     let mut plots = repo::list_plots(db).await?;
     let missing = repo::list_hill_missing(db).await?;
+    let mut last_logs = if actor.permissions.allows(FARM_FARM_LOGS.code, Action::View) {
+        repo::list_last_logs(db).await?
+    } else {
+        Vec::new()
+    };
     Ok(hills
         .into_iter()
         .map(|hill| {
+            let last_log = last_logs
+                .iter()
+                .position(|log| log.hill_id == hill.id)
+                .map(|index| last_logs.swap_remove(index));
             let own = plots.extract_if(.., |plot| plot.hill_id == hill.id);
             HillSummary {
                 missing_total: missing
                     .iter()
                     .find(|item| item.hill_id == hill.id)
                     .map_or(0, |item| item.missing),
+                last_log,
                 hill: HillWithPlots {
                     plots: own.collect(),
                     hill,

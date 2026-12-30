@@ -17,8 +17,11 @@ use crate::{
     state::AppState,
 };
 
-pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<HillSummary>>, AppError> {
-    Ok(Json(service::list(&state.db).await?))
+pub async fn list(
+    State(state): State<AppState>,
+    Extension(actor): Extension<CurrentUser>,
+) -> Result<Json<Vec<HillSummary>>, AppError> {
+    Ok(Json(service::list(&state.db, &actor).await?))
 }
 
 pub async fn today(State(state): State<AppState>) -> Result<Json<PlotsToday>, AppError> {

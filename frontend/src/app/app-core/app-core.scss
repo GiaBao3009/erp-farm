@@ -1,135 +1,19 @@
-// Điện thoại: tên app ở trên, menu nổi ở dưới
+// Điện thoại: nội dung ở trên, menu 3 nút nổi ở dưới
 :host {
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-  grid-template-areas: 'brand' 'main' 'menu';
+  grid-template: 1fr auto / minmax(0, 1fr);
+  grid-template-areas: 'main' 'menu';
   min-height: 100dvh;
 }
 
 .rail {
-  display: contents;
-}
-
-.brand {
-  grid-area: brand;
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: max(0.75rem, env(safe-area-inset-top)) 0 0.25rem 1rem;
-  font-weight: 700;
-
-  .logo {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius);
-  }
-}
-
-.menu a,
-.settings-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-
-  &:hover {
-    color: var(--color-text);
-  }
-
-  &.active {
-    background: var(--color-primary-soft);
-    color: var(--color-link);
-  }
-}
-
-.menu {
-  grid-area: menu;
-  position: sticky;
-  bottom: max(0.5rem, env(safe-area-inset-bottom));
-  z-index: 1;
-  display: grid;
-  // Mục đang mở rộng hơn vì biểu tượng và chữ nằm ngang
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  justify-content: space-between;
-  margin: 0 0.5rem;
-  padding: 0.25rem;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-pill);
-  background: var(--color-nav);
-  box-shadow: var(--shadow-nav);
-
-  a {
-    flex-direction: column;
-    gap: 0.125rem;
-    min-width: 3rem;
-    min-height: 3.25rem;
-    padding: 0 0.1875rem;
-    border-radius: var(--radius-pill);
-    font-size: 0.75rem;
-    line-height: 1.25;
-    text-align: center;
-  }
-}
-
-// Điện thoại: mục đang mở là viên thuốc xanh đậm
-@media (max-width: 47.99rem) {
-  .menu a.active {
-    flex-direction: row;
-    gap: 0.375rem;
-    padding: 0 0.75rem;
-    background: var(--color-primary-strong);
-    color: var(--color-on-primary);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-}
-
-.ask {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0 1.125rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-strong);
-  color: var(--color-on-primary);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--color-primary);
-  }
-}
-
-// Điện thoại: nút nổi góc phải, ngay trên menu
-@media (max-width: 47.99rem) {
-  .ask {
-    position: fixed;
-    right: 1rem;
-    bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.25rem);
-    z-index: 1;
-    box-shadow: var(--shadow-nav);
-  }
+  display: none;
 }
 
 main {
   grid-area: main;
   min-width: 0;
-  padding: 0.75rem 1rem 1.5rem;
-}
-
-// Điện thoại: chừa chỗ để nút Nói AI không che dòng cuối
-@media (max-width: 47.99rem) {
-  .rail:has(.ask:not(.not-phone)) + main {
-    padding-bottom: 5rem;
-  }
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 1.5rem;
 }
 
 .tabs {
@@ -141,39 +25,82 @@ main {
 
     .segmented__item {
       flex: none;
-      padding: 0 0.4375rem;
+      padding: 0 0.625rem;
       font-size: 0.875rem;
     }
   }
 }
 
-// Phần chỉ hiện trên một cỡ màn hình
-@media (max-width: 47.99rem) {
-  .menu .not-phone,
-  .ask.not-phone,
-  .settings-link {
-    display: none;
+// Số sự cố chưa xử lý
+.tabs__count {
+  position: relative;
+  min-width: 1.375rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+.phone-menu {
+  grid-area: menu;
+  position: sticky;
+  bottom: max(0.625rem, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 1rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-nav);
+  box-shadow: var(--shadow-nav);
+
+  a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: max(48px, 3.125rem);
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
   }
 
-  // Bỏ dòng tên app để nội dung lên sát đầu màn hình
-  .brand {
-    height: env(safe-area-inset-top);
-    padding: 0;
-    overflow: hidden;
+  .active {
+    background: var(--color-primary-soft);
+    color: var(--color-link);
+  }
+
+  // Tròn, to hơn hai nút bên và nhô lên khỏi thanh
+  .phone-menu__ask {
+    flex: none;
+    width: 4.375rem;
+    height: 4.375rem;
+    margin-block: -0.625rem;
+    border-radius: 50%;
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
   }
 }
 
-@media (min-width: 48rem) {
-  .menu .phone-only {
-    display: none;
-  }
-}
-
-// Máy tính bảng và máy tính: thanh điều hướng thành cột trái, đứng yên khi cuộn
+// Máy tính bảng và máy tính: menu là cột trái, đứng yên khi cuộn
 @media (min-width: 48rem) {
   :host {
     grid-template: 1fr / auto minmax(0, 1fr);
     grid-template-areas: 'rail main';
+  }
+
+  .phone-menu {
+    display: none;
   }
 
   .rail {
@@ -193,11 +120,15 @@ main {
   }
 
   .brand {
-    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-weight: 700;
 
     .logo {
       width: 3rem;
       height: 3rem;
+      border-radius: var(--radius);
     }
   }
 
@@ -211,38 +142,56 @@ main {
   }
 
   .menu {
-    position: static;
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
+    display: grid;
     gap: 0.25rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
   }
 
   .menu a,
   .settings-link {
+    display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 0.25rem;
     width: 4.75rem;
     min-height: 3.75rem;
+    border-radius: var(--radius);
+    color: var(--color-text-muted);
     font-size: 0.75rem;
+    font-weight: 600;
     text-align: center;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-text);
+    }
+
+    &.active {
+      background: var(--color-primary-soft);
+      color: var(--color-link);
+    }
   }
 
   .ask {
+    display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 0.125rem;
     width: 4.75rem;
+    min-height: 3rem;
     padding: 0.5rem 0.25rem;
     border-radius: var(--radius);
+    background: var(--color-primary-strong);
+    color: var(--color-on-primary);
     font-size: 0.75rem;
-  }
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
 
-  .settings-link {
-    align-self: center;
+    &:hover {
+      background: var(--color-primary);
+    }
   }
 
   main {
@@ -255,7 +204,6 @@ main {
   .rail {
     align-items: stretch;
     width: 13rem;
-    padding: 1.25rem 0.75rem;
   }
 
   .brand {
@@ -279,23 +227,23 @@ main {
     flex: 1;
   }
 
-  .ask {
-    flex-direction: row;
-    gap: 0.5rem;
-    width: 100%;
-    border-radius: var(--radius-pill);
-    font-size: 0.9375rem;
-  }
-
   .menu a,
   .settings-link {
     flex-direction: row;
     justify-content: flex-start;
     gap: 0.75rem;
     width: 100%;
-    text-align: left;
     min-height: 3rem;
     padding: 0 0.875rem;
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  .ask {
+    flex-direction: row;
+    gap: 0.5rem;
+    width: 100%;
+    border-radius: var(--radius-pill);
     font-size: 0.9375rem;
   }
 

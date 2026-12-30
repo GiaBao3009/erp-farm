@@ -18,6 +18,7 @@ import { PermissionGroupsService } from '../permission-groups.service';
 export class GetList {
   private readonly auth = inject(AuthService);
 
+  protected readonly backText = VI.settings.back;
   protected readonly text = VI.permissionGroups;
   protected readonly common = VI.common;
   protected readonly groups = inject(PermissionGroupsService).getGroups();

@@ -37,23 +37,34 @@ describe('GetList (Các đồi)', () => {
         name: 'Đồi Bắc',
         areaHa: '1.250',
         missingTotal: 0,
+        lastLog: { kind: 'spraying', note: 'Xịt ngừa nấm', doneOn: '2026-12-28' },
         plots: [plot],
       },
     ]);
 
     expect(content).toContain('Đồi Bắc');
-    expect(content).toContain('1,25 ha');
-    expect(content).toContain('0 cây');
-    expect(content).toContain('6/2024');
+    expect(content).toContain('1,25 ha, trồng 6/2024');
+    expect(content).toContain(VI.farm.enoughTrees);
+    expect(content).toContain('Xịt ngừa nấm, 28/12');
     expect(content).toContain('Năm thứ 3');
     expect(content).toContain('2 năm 6 tháng');
     expect(content).toContain(VI.farm.notFarmed);
   });
 
-  it('chưa đo thì báo chưa có diện tích', async () => {
-    const hill = { id: 'h', name: 'Đồi Bắc', areaHa: null, plots: [], missingTotal: 0 };
+  it('đồi chưa canh tác, chưa ghi gì thì không hiện ô số trống', async () => {
+    const plot = {
+      id: 'p',
+      treeCount: null,
+      plantingYear: null,
+      plantingMonth: null,
+      age: null,
+      isActive: false,
+    };
+    const hill = { id: 'h', name: 'Đồi 5', areaHa: null, plots: [plot], missingTotal: 0 };
+    const content = await render([{ ...hill, lastLog: null }]);
 
-    expect(await render([hill])).toContain(VI.farm.unknown);
+    expect(content).toContain(VI.farm.nothingPlanted);
+    expect(content).not.toContain(VI.farm.treeCount);
   });
 
   it('chưa có đồi thì hiện hướng dẫn', async () => {

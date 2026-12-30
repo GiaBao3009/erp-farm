@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use uuid::Uuid;
 
 use crate::{
-    modules::labor::{attendance::model::DayItem, staff::model::StaffToday},
+    modules::{
+        farm::farm_logs::model::FarmLogKind,
+        labor::{attendance::model::DayItem, staff::model::StaffToday},
+    },
     shared::photo::PhotoInput,
 };
 
@@ -70,6 +73,18 @@ pub struct HillSummary {
     pub hill: HillWithPlots,
     /// Số cây chết chưa trồng dặm
     pub missing_total: i64,
+    /// Dòng nhật ký mới nhất, không tính dòng đã hủy. Trống là chưa ghi, hoặc không được xem nhật ký
+    pub last_log: Option<LastLog>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastLog {
+    #[serde(skip)]
+    pub hill_id: Uuid,
+    pub kind: FarmLogKind,
+    pub note: String,
+    pub done_on: NaiveDate,
 }
 
 /// Hôm nay ai đang làm gì, FE xếp vào từng đồi theo `plotId`.

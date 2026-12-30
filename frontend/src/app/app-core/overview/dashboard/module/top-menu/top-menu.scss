@@ -29,6 +29,15 @@
   }
 }
 
+// Đầu trang điện thoại hẹp, chọn chữ Lớn thì cụm nút vẫn giữ cỡ
+@media (max-width: 47.99rem) {
+  .top__button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
 // Số thông báo nằm góc trên của chuông
 .top__count {
   position: absolute;

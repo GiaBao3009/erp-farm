@@ -7,7 +7,7 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    model::{Incident, IncidentFilter, IncidentInput, PlotOption, ResolutionInput},
+    model::{Incident, IncidentFilter, IncidentInput, OpenCount, PlotOption, ResolutionInput},
     service,
 };
 use crate::{
@@ -27,6 +27,10 @@ pub async fn list(
     Query(filter): Query<IncidentFilter>,
 ) -> Result<Json<Page<Incident>>, AppError> {
     Ok(Json(service::list(&state.db, &filter, &page).await?))
+}
+
+pub async fn open_count(State(state): State<AppState>) -> Result<Json<OpenCount>, AppError> {
+    Ok(Json(service::open_count(&state.db).await?))
 }
 
 pub async fn plots(State(state): State<AppState>) -> Result<Json<Vec<PlotOption>>, AppError> {

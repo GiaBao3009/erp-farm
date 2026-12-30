@@ -118,3 +118,38 @@ async fn wrong_input_and_missing_rights_are_refused(db: PgPool) {
         .await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn open_count_ignores_resolved_incidents(db: PgPool) {
+    let reports = Reports::new(db).await;
+    reports.report(1, "Vỡ ống tưới", Value::Null).await;
+    reports.report(2, "Máy bơm kêu to", Value::Null).await;
+    let uri = format!("{REPORTS}/open-count");
+    let count = async || reports.app.get(&uri, &reports.admin).await.body["count"].clone();
+    assert_eq!(count().await, 2);
+
+    let id = reports.list("").await[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let body = json!({ "isResolved": true, "note": "" });
+    reports
+        .send(Method::PUT, &format!("/{id}/resolution"), body)
+        .await;
+    assert_eq!(count().await, 1);
+
+    // Không có quyền Sự cố thì không đếm được
+    let user_id = reports.app.create_user(&reports.admin, "0911111111").await;
+    let permissions = json!({ "farm.plots": rights(true, false, false, false) });
+    reports
+        .app
+        .create_group(&reports.admin, "Xem đồi", &[&user_id], permissions)
+        .await;
+    let viewer = reports
+        .app
+        .caller("0911111111")
+        .await
+        .on("incidents.reports");
+    let denied = reports.app.get(&uri, &viewer).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+}

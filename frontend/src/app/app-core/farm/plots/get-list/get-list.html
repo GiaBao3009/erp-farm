@@ -32,12 +32,10 @@
   }
   <ul class="list hills">
     @for (hill of shownHills(); track hill.id) {
-      <!-- Một đồi: tên, diện tích. Bấm viên thuốc tên đồi để sửa -->
+      <!-- Một đồi. Số cây và tuổi cây to nhất vì là hai số cần xem nhất (Hy chốt 30/12/2026) -->
       <li class="card hill">
+        <!-- Tên đồi, bấm viên thuốc để sửa. Bên phải: diện tích, ngày trồng hoặc Chưa canh tác -->
         <header class="hill__header">
-          <span class="avatar" aria-hidden="true">
-            <app-icon name="farm" />
-          </span>
           <h2>
             @if (canUpdate()) {
               <a class="chip hill__name" [routerLink]="['../process', hill.id]">
@@ -48,118 +46,117 @@
               {{ hill.name }}
             }
           </h2>
-          <!-- Nhãn chưa canh tác -->
-          @for (plot of hill.plots; track plot.id) {
-            @if (!plot.isActive) {
-              <span class="badge badge--neutral">
-                {{ text.notFarmed }}
-              </span>
-            }
+          @if (hill.plots[0]?.isActive === false) {
+            <span class="badge badge--neutral">
+              {{ text.notFarmed }}
+            </span>
+          }
+          @if (aboutText(hill); as about) {
+            <span class="hint">
+              {{ about }}
+            </span>
           }
         </header>
 
-        <!-- Diện tích, số cây, ngày trồng, tuổi cây. Ô "Chưa ghi" bấm vào là mở trang sửa đồi -->
-        <dl class="hill__facts">
-          <div class="fact">
-            <dt>{{ text.areaShort }}</dt>
-            <dd>
-              @if (hill.areaHa; as area) {
-                {{ area | quantity }} ha
-              } @else if (canUpdate()) {
-                <a
-                  class="fact__link"
-                  [routerLink]="['../process', hill.id]"
-                  [attr.aria-label]="text.areaShort + ' ' + hill.name + ': ' + text.unknown"
-                >
-                  {{ text.unknown }}
-                </a>
-              } @else {
-                {{ text.unknown }}
-              }
-            </dd>
-          </div>
-          @for (plot of hill.plots; track plot.id) {
-            <div class="fact">
-              <dt>{{ text.treeCount }}</dt>
-              <dd>
-                @if (plot.treeCount !== null) {
-                  <!-- Mở sổ cây -->
-                  <a class="fact__link" [routerLink]="['../trees', plot.id]">
-                    {{ plot.treeCount }} {{ text.trees }}
-                  </a>
-                } @else if (canUpdate()) {
-                  <!-- Chưa có số cây thì sổ cây chưa ghi được, nên mở trang sửa đồi -->
-                  <a
-                    class="fact__link"
-                    [routerLink]="['../process', hill.id]"
-                    [attr.aria-label]="text.treeCount + ' ' + hill.name + ': ' + text.unknown"
-                  >
-                    {{ text.unknown }}
-                  </a>
-                } @else {
-                  {{ text.unknown }}
-                }
-              </dd>
-              <!-- Còn cây chết chưa dặm -->
-              @if (hill.missingTotal > 0) {
-                <dd class="fact__missing">{{ text.missing }} {{ hill.missingTotal }}</dd>
-              }
-            </div>
-            @if (plot.plantingYear; as year) {
+        @for (plot of hill.plots; track plot.id) {
+          @if (plot.isActive || plot.treeCount !== null || plot.plantingYear !== null) {
+            <dl class="hill__facts">
+              <!-- Số cây, bấm để mở Sổ cây. Chưa ghi thì mở trang sửa đồi -->
               <div class="fact">
-                <dt>{{ text.planted }}</dt>
-                <dd>
-                  @if (plot.plantingMonth; as month) {
-                    {{ month }}/{{ year }}
-                  } @else {
-                    {{ year }}
-                  }
-                </dd>
-              </div>
-            }
-            @if (plot.age; as age) {
-              <!-- Tuổi cây, bấm để xem việc nên làm ở tuổi này trong Cẩm nang -->
-              <div class="fact">
-                <dt>{{ text.age }}</dt>
-                <dd>
-                  @if (canViewGuides() && plot.isActive) {
+                <dt>{{ text.treeCount }}</dt>
+                <dd class="fact__value">
+                  @if (plot.treeCount !== null) {
                     <a
                       class="fact__link"
-                      routerLink="/farm/guides/get-list"
-                      [queryParams]="{ hillId: hill.id }"
+                      [routerLink]="['../trees', plot.id]"
+                      [attr.aria-label]="
+                        text.treeCount + ' ' + hill.name + ': ' + plot.treeCount + ' ' + text.trees
+                      "
                     >
-                      {{ text.yearNumber }} {{ age.yearNumber }}
+                      {{ plot.treeCount }}
+                    </a>
+                  } @else if (canUpdate()) {
+                    <a
+                      class="fact__link"
+                      [routerLink]="['../process', hill.id]"
+                      [attr.aria-label]="text.treeCount + ' ' + hill.name + ': ' + text.unknown"
+                    >
+                      {{ text.unknown }}
                     </a>
                   } @else {
-                    {{ text.yearNumber }} {{ age.yearNumber }}
+                    {{ text.unknown }}
                   }
                 </dd>
-                <dd class="fact__note">{{ ageText(age) }}</dd>
+                @if (hill.missingTotal > 0) {
+                  <dd class="fact__note fact__note--missing">
+                    {{ text.missing }} {{ hill.missingTotal }}
+                  </dd>
+                } @else if (plot.treeCount !== null) {
+                  <dd class="fact__note">{{ text.enoughTrees }}</dd>
+                }
               </div>
-            }
-          }
-        </dl>
 
-        <!-- Việc nên làm ở đồi này. Đồi chưa canh tác thì không có -->
-        @if (canViewGuides() && hill.plots[0]?.isActive) {
-          <a
-            class="button hill__guide"
-            routerLink="/farm/guides/get-list"
-            [queryParams]="{ hillId: hill.id }"
-            [attr.aria-label]="guideTitle + ' ' + hill.name"
-          >
-            <app-icon name="guide" />
-            {{ guideTitle }}
-          </a>
+              <!-- Tuổi cây, chỉ để xem -->
+              <div class="fact">
+                <dt>{{ text.age }}</dt>
+                @if (plot.age; as age) {
+                  <dd class="fact__value">{{ text.yearNumber }} {{ age.yearNumber }}</dd>
+                  <dd class="fact__note">{{ ageText(age) }}</dd>
+                } @else {
+                  <dd class="fact__value">
+                    @if (canUpdate()) {
+                      <a
+                        class="fact__link"
+                        [routerLink]="['../process', hill.id]"
+                        [attr.aria-label]="text.age + ' ' + hill.name + ': ' + text.unknown"
+                      >
+                        {{ text.unknown }}
+                      </a>
+                    } @else {
+                      {{ text.unknown }}
+                    }
+                  </dd>
+                  @if (plot.plantingYear) {
+                    <!-- Có năm mà chưa có tháng thì chưa tính được tuổi -->
+                    <dd class="fact__note">{{ text.needMonth }}</dd>
+                  }
+                }
+              </div>
+            </dl>
+          } @else {
+            <!-- Đồi chưa canh tác, chưa ghi gì -->
+            <p class="hint">
+              {{ text.nothingPlanted }}
+            </p>
+          }
         }
 
-        <!-- Hôm nay ai đang làm gì ở đồi này -->
-        @if (today.hasValue()) {
-          <app-plots-hill-today [hill]="hill" [today]="today.value()" />
-        } @else if (today.error()) {
-          <p class="hint">
-            {{ text.todayError }}
-          </p>
+        @if (hill.plots[0]?.isActive) {
+          <!-- Hôm nay ai đang làm gì ở đồi này -->
+          @if (today.hasValue()) {
+            <app-plots-hill-today [hill]="hill" [today]="today.value()" />
+          } @else if (today.error()) {
+            <p class="hint">
+              {{ text.todayError }}
+            </p>
+          }
+        }
+
+        @if (hill.lastLog; as log) {
+          <!-- Nhật ký gần nhất, bấm để mở nhật ký của đồi này -->
+          <a
+            class="hill__log"
+            routerLink="/farm/farm-logs/get-list"
+            [queryParams]="{ plotId: hill.plots[0].id }"
+          >
+            <span>
+              <span class="hint">
+                {{ text.lastLog }}
+              </span>
+              <strong> {{ log.note || kinds[log.kind] }}, {{ shortDate(log.doneOn) }} </strong>
+            </span>
+            <app-icon name="next" />
+          </a>
         }
       </li>
     } @empty {
@@ -174,3 +171,4 @@
     }
   </ul>
 }
+<!--END-->

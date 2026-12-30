@@ -352,3 +352,41 @@ async fn tree_book_needs_a_tree_count_first(db: PgPool) {
     let response = send(&app, &admin, Method::POST, &uri, body).await;
     assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test]
+async fn hills_show_the_latest_log(db: PgPool) {
+    let (app, admin) = setup(db).await;
+    // Đồi 1 phun thuốc hôm kia, đã hủy dòng tưới hôm qua. Bón phân cho tất cả các đồi 5 ngày trước
+    sqlx::query(
+        "INSERT INTO farm_logs (request_id, kind, plot_id, done_on, quarantine_days, note,
+                                created_by, cancelled_by, cancelled_at)
+         SELECT gen_random_uuid(), v.kind,
+                CASE WHEN v.is_hill_1 THEN
+                    (SELECT p.id FROM plots p JOIN hills h ON h.id = p.hill_id WHERE h.name = 'Đồi 1')
+                END,
+                CURRENT_DATE - v.ago, NULL, v.note, u.id,
+                CASE WHEN v.gone THEN u.id END, CASE WHEN v.gone THEN now() END
+         FROM (VALUES ('spraying', TRUE, 2, 'Xịt ngừa nấm', FALSE), ('watering', TRUE, 1, '', TRUE),
+                      ('fertilizing', FALSE, 5, '', FALSE)) v(kind, is_hill_1, ago, note, gone),
+              (SELECT id FROM users LIMIT 1) u",
+    )
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let hills = app.get(PLOTS, &admin).await.body;
+    assert_eq!(hills[0]["lastLog"]["kind"], "spraying");
+    assert_eq!(hills[0]["lastLog"]["note"], "Xịt ngừa nấm");
+    assert_eq!(hills[1]["lastLog"]["kind"], "fertilizing");
+    // Đồi 5 chưa canh tác nên việc của tất cả các đồi không tính
+    assert_eq!(hills[4]["lastLog"], Value::Null);
+
+    // Không được xem Nhật ký canh tác thì không gửi
+    let user_id = app.create_user(&admin, "0911111111").await;
+    let permissions = json!({ "farm.plots": rights(true, false, false, false) });
+    app.create_group(&admin, "Xem đồi", &[&user_id], permissions)
+        .await;
+    let viewer = app.caller("0911111111").await.on("farm.plots");
+    let hills = app.get(PLOTS, &viewer).await.body;
+    assert_eq!(hills[0]["lastLog"], Value::Null);
+}

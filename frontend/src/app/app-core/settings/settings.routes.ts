@@ -1,17 +1,19 @@
 import { Routes } from '@angular/router';
 
-import { screenGuard } from '~/services/auth-guard';
+import { morePageGuard, screenGuard, settingsPageGuard } from '~/services/auth-guard';
 
 export const settingsRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'menu' },
   {
-    // Ai đăng nhập cũng vào được: tài khoản của mình, đăng xuất
+    // Không cần quyền: tài khoản của mình, đăng xuất. Ai xem được Tổng quan thì mở pop-up ở đó
     path: 'menu',
+    canActivate: [settingsPageGuard],
     loadChildren: () => import('./menu/menu.routes').then((m) => m.menuRoutes),
   },
   {
-    // Ai đăng nhập cũng vào được: chỉ hiện mục được xem
+    // Không cần quyền: chỉ hiện mục được xem
     path: 'more',
+    canActivate: [morePageGuard],
     loadChildren: () => import('./more/more.routes').then((m) => m.moreRoutes),
   },
   {

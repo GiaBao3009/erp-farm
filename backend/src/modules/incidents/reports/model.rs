@@ -40,6 +40,12 @@ pub struct Incident {
     pub resolution_note: String,
 }
 
+/// Số sự cố chưa xử lý, hiện trên thẻ Sự cố.
+#[derive(Debug, Serialize)]
+pub struct OpenCount {
+    pub count: i64,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlotOption {

@@ -3,7 +3,7 @@
   <h2>
     {{ text.title }}
   </h2>
-  <a class="open" routerLink="/warehouse">
+  <a class="open" routerLink="/warehouse/stock/get-list" [queryParams]="{ only: 'low' }">
     {{ text.open }}
     <app-icon name="next" />
   </a>

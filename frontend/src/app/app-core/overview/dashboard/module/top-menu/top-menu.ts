@@ -1,4 +1,14 @@
-import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '~/services/auth.service';
@@ -8,9 +18,8 @@ import { HillPipe } from '~/shared/hill-pipe';
 import { VI } from '~/shared/i18n/vi';
 import { Icon, IconName } from '~/shared/icon/icon';
 import { WORK_ICONS } from '~/shared/icon/work-icons';
-import { InitialPipe } from '~/shared/initial-pipe';
-import { MapStylePicker } from '~/shared/map-style/map-style';
-import { PushToggle } from '~/shared/push-toggle/push-toggle';
+import { SETTINGS_LINKS } from '~/shared/settings-panel/settings-links';
+import { SettingsPanel } from '~/shared/settings-panel/settings-panel';
 import { shortDay } from '~/shared/vn-time';
 
 import { DashboardService } from '../../dashboard.service';
@@ -27,7 +36,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
 
 // Cụm 3 nút góc trên trang Tổng quan, bấm nút nào thì mở pop-up ở đúng mục đó
 @Component({
-  imports: [HillPipe, Icon, InitialPipe, MapStylePicker, PushToggle, RouterLink],
+  imports: [HillPipe, Icon, RouterLink, SettingsPanel],
   selector: 'app-dashboard-top-menu',
   styleUrl: './top-menu.scss',
   templateUrl: './top-menu.html',
@@ -38,15 +47,20 @@ export class TopMenu {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly notices = input.required<Notice[]>();
+  // Mở sẵn Cài đặt: vào từ đường dẫn cũ /settings hoặc bấm quay lại từ trang Người dùng
+  readonly isSettingsOpen = input(false);
+  readonly closed = output<void>();
 
   protected readonly text = VI.overview.topMenu;
   protected readonly common = VI.common;
-  protected readonly settingsText = VI.settings;
   protected readonly kinds = VI.farmLogs.kinds;
   protected readonly icons = WORK_ICONS;
   protected readonly tabIcons = TAB_ICONS;
   protected readonly user = this.auth.user;
   protected readonly push = inject(PushService);
+  protected readonly settingsLinks = computed(() =>
+    SETTINGS_LINKS.filter(({ screenCode }) => this.auth.can(screenCode, 'view')),
+  );
 
   // Lịch sử lấy từ Nhật ký canh tác nên ai xem được nhật ký mới thấy
   protected readonly tabs = computed((): Tab[] =>
@@ -89,6 +103,17 @@ export class TopMenu {
       works,
     }));
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.isSettingsOpen() && !this.dialog().nativeElement.open) this.open('settings');
+    });
+  }
+
+  protected onClose(): void {
+    this.tab.set(undefined);
+    this.closed.emit();
+  }
 
   protected open(tab: Tab): void {
     this.tab.set(tab);

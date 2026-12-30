@@ -1,52 +1,57 @@
-import { DayState, dayState } from '~/shared/day-state';
+import { dayState } from '~/shared/day-state';
 import { VI } from '~/shared/i18n/vi';
 
 import { Hill, PlotsToday } from './plots.type';
 
-export interface TodayPerson {
-  id: string;
-  name: string;
-  // Trống là nhân sự làm thường xuyên, không bấm Vào làm
-  state: DayState | undefined;
-}
+export type JobState = 'late' | 'waiting' | 'working' | 'done';
 
-// Một việc đang làm ở đồi hôm nay và những người làm việc đó
+export const JOB_BADGES: Record<JobState, string> = {
+  late: 'badge--danger',
+  waiting: 'badge--neutral',
+  working: 'badge--working',
+  done: 'badge--success',
+};
+
+// Một việc ở đồi hôm nay, tên những người làm việc đó và tình trạng chung
 export interface TodayJob {
   key: string;
   task: string;
-  isLate: boolean;
-  people: TodayPerson[];
+  names: string[];
+  state: JobState;
 }
 
 export function hillToday(hill: Hill, today: PlotsToday): TodayJob[] {
   const plotIds = new Set(hill.plots.map(({ id }) => id));
-  const jobs = new Map<string, TodayJob>();
+  const jobs = new Map<string, { task: string; names: string[]; states: JobState[] }>();
   // Việc của tất cả các đồi thì đồi nào đang canh tác cũng có
   const isActive = hill.plots.some((plot) => plot.isActive);
-  const addPerson = (plotId: string | null, task: string, isLate: boolean, person: TodayPerson) => {
+  const add = (plotId: string | null, task: string, name: string, state: JobState) => {
     if (plotId === null ? !isActive : !plotIds.has(plotId)) return;
     const key = task.toLowerCase();
-    const job = jobs.get(key) ?? {
-      key,
-      task,
-      isLate: false,
-      people: [],
-    };
-    job.isLate ||= isLate;
-    job.people.push(person);
+    const job = jobs.get(key) ?? { task, names: [], states: [] };
+    if (!job.names.includes(name)) job.names.push(name);
+    job.states.push(state);
     jobs.set(key, job);
   };
 
   for (const item of today.workers) {
-    const { id, workerName: name, plotId, taskName, status, isLate } = item;
-    addPerson(plotId, taskName, isLate && status === 'in_progress', {
-      id,
-      name,
-      state: dayState(item),
-    });
+    const isLate = item.isLate && item.status === 'in_progress';
+    add(item.plotId, item.taskName, item.workerName, isLate ? 'late' : dayState(item));
   }
-  for (const { id, name, plotId, kind, note } of today.staff) {
-    addPerson(plotId, note || VI.farmLogs.kinds[kind], false, { id, name, state: undefined });
+  // Người làm tháng không bấm Vào làm, đã ghi hôm nay thì coi là đang làm
+  for (const { name, plotId, kind, note } of today.staff) {
+    add(plotId, note || VI.farmLogs.kinds[kind], name, 'working');
   }
-  return [...jobs.values()];
+  return [...jobs].map(([key, { task, names, states }]) => ({
+    key,
+    task,
+    names,
+    state: jobState(states),
+  }));
+}
+
+// Có người trễ là trễ. Mọi người giống nhau thì theo mọi người, khác nhau là đang làm
+function jobState(states: readonly JobState[]): JobState {
+  if (states.includes('late')) return 'late';
+  return states.every((state) => state === states[0]) ? states[0] : 'working';
 }

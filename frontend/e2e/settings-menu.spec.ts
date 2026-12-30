@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { mockSession } from './session';
+import { mockSession, NO_OVERVIEW } from './session';
 
 test('mất kết nối máy chủ thì báo lỗi, bấm kiểm tra lại thì kết nối được', async ({ page }) => {
-  await mockSession(page);
+  await mockSession(page, NO_OVERVIEW);
   let serverUp = false;
   await page.route('**/api/health', (route) =>
     serverUp ? route.fulfill({ json: { status: 'ok' } }) : route.abort(),

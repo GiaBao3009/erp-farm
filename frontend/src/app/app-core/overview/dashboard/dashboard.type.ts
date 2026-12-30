@@ -26,6 +26,20 @@ export interface DayWork {
   startedOn: string | null;
 }
 
+export interface LaborSummary {
+  // Mỗi người một lần: thợ khoán đã vào làm mà chưa xong, cộng người làm tháng hôm nay
+  // được chấm cả ngày hoặc nửa ngày
+  peopleCount: number;
+  today: DayWork[];
+}
+
+// Một ô trong hàng biểu tượng của điện thoại
+export interface AreaLink {
+  icon: IconName;
+  title: string;
+  link: string;
+}
+
 export interface PayrollSummary {
   unpricedCount: number;
   unpaidCount: number;
@@ -61,7 +75,7 @@ export interface Dashboard {
   // Khóa tải ảnh vệ tinh, null thì bản đồ chỉ có hình vẽ
   imageryKey: string | null;
   // null là không có quyền xem
-  labor: { today: DayWork[] } | null;
+  labor: LaborSummary | null;
   payroll: PayrollSummary | null;
   lowSupplies: LowSupply[] | null;
   // Việc nên làm theo Cẩm nang, mỗi đồi một việc

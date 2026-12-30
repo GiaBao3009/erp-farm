@@ -3,9 +3,9 @@ import { Component, computed, input } from '@angular/core';
 import { VI } from '~/shared/i18n/vi';
 
 import { Hill, PlotsToday } from '../../plots.type';
-import { hillToday } from '../../plots.view';
+import { hillToday, JOB_BADGES } from '../../plots.view';
 
-// Tóm tắt một đồi hôm nay: ai đang làm gì
+// Tóm tắt một đồi hôm nay: việc gì, ai làm, tới đâu
 @Component({
   selector: 'app-plots-hill-today',
   styleUrl: './hill-today.scss',
@@ -16,6 +16,7 @@ export class HillToday {
   readonly today = input.required<PlotsToday>();
 
   protected readonly text = VI.farm;
-  protected readonly states = VI.attendance.state;
+  protected readonly badges = JOB_BADGES;
+  protected readonly states = { ...VI.attendance.state, late: VI.farm.late };
   protected readonly jobs = computed(() => hillToday(this.hill(), this.today()));
 }

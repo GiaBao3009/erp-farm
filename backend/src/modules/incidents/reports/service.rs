@@ -4,8 +4,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        Incident, IncidentFilter, IncidentInput, IncidentSnapshot, OpenIncident, PlotOption,
-        ResolutionInput,
+        Incident, IncidentFilter, IncidentInput, IncidentSnapshot, OpenCount, OpenIncident,
+        PlotOption, ResolutionInput,
     },
     repo,
 };
@@ -47,6 +47,12 @@ pub async fn list(
             })
             .collect(),
         has_more: page.has_more,
+    })
+}
+
+pub async fn open_count(db: &PgPool) -> Result<OpenCount, AppError> {
+    Ok(OpenCount {
+        count: repo::count_open(db).await?,
     })
 }
 

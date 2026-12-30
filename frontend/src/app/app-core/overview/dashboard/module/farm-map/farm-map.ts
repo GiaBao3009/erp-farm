@@ -5,7 +5,7 @@ import { VI } from '~/shared/i18n/vi';
 import { Icon } from '~/shared/icon/icon';
 import { MapStyleService } from '~/shared/map-style/map-style.service';
 
-import { FarmLocation, HillStatus, HillView } from '../../dashboard.type';
+import { FarmLocation, HillStatus, HillView, Job } from '../../dashboard.type';
 import { IMAGERY_TILE_SIZE, IMAGERY_TRANSFORM, imageryTiles } from './farm-imagery';
 import { HILL_SHAPES, MAP_HEIGHT, MAP_WIDTH } from './farm-shapes';
 
@@ -28,6 +28,8 @@ export class FarmMap {
   // Quyền xem màn hình Đồi canh tác, quyền thêm người vào Danh sách ngày
   readonly canOpenHill = input.required<boolean>();
   readonly canAssign = input.required<boolean>();
+  // Việc của đồi đang chọn
+  readonly jobs = input.required<Job[]>();
   // undefined là xem cả vườn
   readonly selected = output<string | undefined>();
 

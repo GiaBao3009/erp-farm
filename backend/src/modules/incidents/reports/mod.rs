@@ -33,6 +33,10 @@ pub fn router() -> Router<AppState> {
             )),
         )
         .route(
+            "/api/incidents/reports/open-count",
+            guard(get(handler::open_count), View, SCREENS),
+        )
+        .route(
             "/api/incidents/reports/plots",
             guard(get(handler::plots), View, SCREENS),
         )

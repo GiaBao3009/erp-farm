@@ -166,7 +166,7 @@
 }
 
 <!-- Đồi đang chọn: tình trạng, mở Đồi canh tác, giao việc. Chưa chọn thì hướng dẫn -->
-<div class="panel" aria-live="polite">
+<div class="panel" aria-live="polite" [class.panel--hint]="!selectedHill()">
   @if (selectedHill(); as hill) {
     <p class="panel__name">
       <strong>
@@ -176,8 +176,20 @@
         {{ hill.note }}
       </span>
     </p>
+    <!-- Điện thoại: ai đang làm gì. Máy tính đã có khối Việc bên phải -->
+    <ul class="list panel__jobs">
+      @for (job of jobs(); track job.key) {
+        <li>
+          <strong>{{ job.taskName }}</strong>: {{ job.workerNames.join(', ') }}
+        </li>
+      } @empty {
+        <li class="hint">
+          {{ text.noWork }}
+        </li>
+      }
+    </ul>
     <div class="actions">
-      <button class="button" type="button" (click)="selected.emit(undefined)">
+      <button class="button show-all" type="button" (click)="selected.emit(undefined)">
         {{ text.showAll }}
       </button>
       @if (canOpenHill()) {

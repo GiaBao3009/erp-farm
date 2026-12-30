@@ -173,3 +173,55 @@ async fn popup_shows_recent_work_quarantine_and_open_incidents(db: PgPool) {
     let denied = labor.app.get(&uri, &staff).await;
     assert_eq!(denied.status, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test]
+async fn people_working_are_counted_once(db: PgPool) {
+    let labor = Labor::new(db).await;
+    // An làm hai việc, Bình đã xong, Chín chưa vào làm. Thời hạn dài để việc trễ, việc tới hạn đều có
+    labor
+        .add(1, &["An", "Bình"], &vn_day(-9), &vn_day(-2))
+        .await;
+    labor
+        .add(20, &["An", "Chín"], &vn_day(-1), &vn_day(3))
+        .await;
+    let admin = labor.admin.on(SCREEN);
+    let count =
+        async || labor.app.get(DASHBOARD, &admin).await.body["labor"]["peopleCount"].clone();
+    assert_eq!(count().await, 0);
+
+    sqlx::query(
+        "INSERT INTO attendances (work_order_id, work_date, check_in_at, created_by)
+         SELECT o.id, $1, now(), (SELECT id FROM users LIMIT 1)
+         FROM work_orders o JOIN workers w ON w.id = o.worker_id
+         WHERE w.name IN ('An', 'Bình')",
+    )
+    .bind((Utc::now() + TimeDelta::hours(7)).date_naive())
+    .execute(&labor.app.db)
+    .await
+    .unwrap();
+    assert_eq!(count().await, 2);
+    sqlx::query(
+        "UPDATE work_orders SET status = 'done', done_at = now()
+         WHERE worker_id = (SELECT id FROM workers WHERE name = 'Bình')",
+    )
+    .execute(&labor.app.db)
+    .await
+    .unwrap();
+    assert_eq!(count().await, 1);
+
+    // Người làm tháng: chấm cả ngày, nửa ngày thì tính, nghỉ thì không
+    sqlx::query(
+        "WITH people AS (
+             INSERT INTO staff (name, position)
+             VALUES ('Người A', 'full'), ('Người B', 'half'), ('Người C', 'off')
+             RETURNING id, position
+         )
+         INSERT INTO staff_days (staff_id, work_date, status, marked_by)
+         SELECT id, $1, position, (SELECT id FROM users LIMIT 1) FROM people",
+    )
+    .bind((Utc::now() + TimeDelta::hours(7)).date_naive())
+    .execute(&labor.app.db)
+    .await
+    .unwrap();
+    assert_eq!(count().await, 3);
+}
