@@ -515,6 +515,7 @@ flowchart LR
 | Thẻ đồi: số cây, tuổi cây là chính, bỏ nút Cẩm nang (mục 5) | Hy yêu cầu |
 | Cách xử lý sâu bệnh đúng thì lưu vào Thư viện | Hy yêu cầu |
 | Thư viện thêm ảnh, phòng bệnh, chăm sóc theo năm. Chỉ về cây sầu riêng | Hy yêu cầu |
+| Cài đặt có Cỡ chữ: Nhỏ, Vừa, Lớn. Chữ không tràn viền | Hy yêu cầu, chờ xem bản mẫu |
 | Hiện "Cách xử lý" trong Sâu bệnh | **Chưa duyệt**, Hy nói còn góp ý |
 | Cách đếm mới của "Người làm" | Đề xuất |
 | Dòng "Nhật ký gần nhất" trên thẻ đồi | Đề xuất |
@@ -584,7 +585,10 @@ flowchart TD
 | Mở Kho lọc sẵn Sắp hết | `warehouse/stock/get-list` nhận tham số trên đường dẫn | Không | `warehouse-stock.spec.ts` |
 | Đếm Người làm | Đọc số từ máy chủ | `overview/dashboard/service.rs` | `overview_dashboard.rs` |
 | Thẻ đồi | `farm/plots/get-list`, `module/hill-today` | `farm/plots`, chỉ khi có dòng Nhật ký gần nhất | `farm-plots.spec.ts` |
+| Cỡ chữ | `shared/text-size` (mới, làm giống `shared/map-style`), `settings/menu/main` (ai cũng thấy, không cần quyền Tổng quan), pop-up Cài đặt ở Tổng quan, `styles.scss` | Không | `settings-menu.spec.ts`, thêm phép dò chữ tràn ở mức Lớn |
 | Kết quả xử lý, Vườn mình đã làm | `pests/diagnoses`, `pests/library` | `pests/diagnoses`, migration mới | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts`, `pests-library.spec.ts` |
 | AI đọc nhật ký kỹ hơn | `farm/guides/module/ask-box` | `farm/guides/advice/service.rs`, `prompt.rs`, `read.rs` | `farm_guides_advice.rs` |
+
+Thử mức Lớn (118%) trên app ngày 30/12/2026, ba chỗ phải sửa khi làm Cỡ chữ: nút "Chụp nhãn, tự điền" ở `warehouse/stock/supply` (390px), ba con số ở Tổng quan (768px), nút Chỉ đường che nhãn đồi trên bản đồ (390px).
 
 Thứ tự nên làm: menu và Sự cố, rồi Tổng quan, thẻ đồi, Thư viện, kết quả xử lý, cuối cùng là AI đọc nhật ký.

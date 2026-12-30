@@ -85,6 +85,9 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 - Màu từng phần của tổng chi phí giữ cố định: Tiền khoán xanh lá, Lương xanh dương, Vật tư cam, Chi phí khác tím.
 - Font Be Vietnam Pro. Bốn cỡ chữ: `--text-hero` (con số chính), `--text-number`, `--text-item`, `--text-note`. Không tự đặt cỡ khác.
 - Chữ to nhỏ rõ ràng: con số quan trọng to nhất, dòng giải thích nhỏ và nhạt.
+- **Chữ không được tràn hay chạm viền ô** (Hy yêu cầu 30/12/2026). Chữ có dấu cách thì cho xuống dòng, không khóa một dòng bằng `nowrap` trong ô hẹp. Con số trong ô co theo bề rộng **thẻ** (`cqi`), không theo bề rộng màn hình. Thẻ quá hẹp thì mỗi số một hàng.
+- Thử chữ bằng nội dung dài nhất có thể gặp ("Năm thứ 12", tên người dài), ở 320, 360, 390, 768, 1100, 1280px và ở cỡ chữ Lớn.
+- **Cỡ chữ: Nhỏ 90%, Vừa 100%, Lớn 118%** (Hy yêu cầu 30/12/2026, app chưa có, ba mức % chờ Hy duyệt). Chọn trong Cài đặt, đổi cả app, nhớ riêng từng máy, mặc định Vừa. Đổi ở `font-size` của `html`, nên mọi cỡ chữ và khoảng cách phải dùng `rem`, không dùng `px`. Ô nhập luôn từ 16px trở lên và nút luôn từ 44px trở lên, kể cả ở mức Nhỏ.
 
 ## 5. Nút và form
 
