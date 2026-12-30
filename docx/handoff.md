@@ -6,6 +6,7 @@
 
 ## Đang làm
 
+- **30/12/2026:** Đợt sắp làm: Tổng quan điện thoại gọn, Sự cố vào Đồi canh tác, thẻ đồi, lưu cách xử lý vào Thư viện. **Mới có bản mẫu, chưa có trong app, chờ Hy duyệt.** Luồng, tình trạng từng phần và chỗ cần sửa: mục 8 của `knowledge/logic.md`.
 - **30/12/2026:** Thẻ Thư viện cạnh Sâu bệnh: 17 mục, ảnh mẫu có ghi tác giả, cách chữa theo tài liệu. Không có migration, không có API. Xem `knowledge/thu-vien.md`. Hy đã duyệt đưa vào app, **chưa đẩy GitHub**. Phần "Cách xử lý" trong Sâu bệnh Hy chưa duyệt, mới có ở bản mẫu.
 - **30/12/2026:** Sâu bệnh: AI đoán bệnh, ghi bệnh thật, gửi kèm ảnh vườn đã rõ bệnh. Migration `20261230110000`. AI thật chưa thử vì chưa có khóa Gemini. Quản lý vườn cần tick quyền Sửa ở "AI Cẩm nang: chụp, hỏi AI". Xem `knowledge/sau-benh.md`. **Hy đã duyệt 30/12/2026, chưa đẩy GitHub**.
 - **30/12/2026:** Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai ở nút chuông, đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**. Hai migration `20261230100000`, `20261230101000`. Ghép chung với Chấm công ở nhánh `feat/cham-cong-ai-cam-nang`. Chưa có khóa thì chưa thử được với Gemini thật. Xem `knowledge/cam-nang.md`.
