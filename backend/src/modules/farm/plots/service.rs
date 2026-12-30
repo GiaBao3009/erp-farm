@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use super::{
     model::{
-        HillInput, HillSummary, HillWithPlots, PlotsToday, TreeBook, TreeChange, TreeChangeInput,
-        TreeChangeKind,
+        HillInput, HillSummary, HillTrees, HillWithPlots, PlotsToday, TreeBook, TreeChange,
+        TreeChangeInput, TreeChangeKind,
     },
     repo,
 };
@@ -128,6 +128,11 @@ pub async fn remove_hill(db: &PgPool, actor: &CurrentUser, id: Uuid) -> Result<(
     record(&mut tx, actor, "delete", Some(&before), None).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Số cây từng đồi, cho Hỏi AI.
+pub async fn hill_trees(db: &PgPool) -> Result<Vec<HillTrees>, AppError> {
+    Ok(repo::list_hill_trees(db).await?)
 }
 
 pub async fn trees(db: &PgPool, plot_id: Uuid) -> Result<TreeBook, AppError> {

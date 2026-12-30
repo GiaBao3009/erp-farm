@@ -28,6 +28,9 @@ pub struct Advice {
     pub asked_on: NaiveDate,
     /// Ngày của dòng nhật ký mới nhất đã gửi AI. Trống là chưa có ghi chép
     pub log_until: Option<NaiveDate>,
+    /// Người hỏi không được xem Nhật ký thì không gửi nhật ký cho AI
+    #[serde(default)]
+    pub is_log_hidden: bool,
     /// Ngày cuối của dự báo đã gửi AI. Trống là không có dự báo
     pub forecast_until: Option<NaiveDate>,
     pub hills: Vec<HillAdvice>,
@@ -42,6 +45,8 @@ pub enum AdviceState {
     Assigned,
     /// Không cần làm gì
     Nothing,
+    /// Hỏi chuyện đã làm: `why` là câu trả lời, không có việc để giao
+    Answered,
     /// Đồi chưa chọn giai đoạn
     NoStage,
     /// AI không trả lời cho đồi này, hoặc nêu tên thuốc, liều lượng nên app bỏ

@@ -93,9 +93,11 @@
                 </span>
               </p>
               <div class="hill__text">
-                <strong>
-                  {{ hill.title }}
-                </strong>
+                @if (hill.title) {
+                  <strong>
+                    {{ hill.title }}
+                  </strong>
+                }
                 <span>
                   {{ hill.reason }}
                 </span>

@@ -170,3 +170,12 @@ pub struct TreeChangeInput {
     pub photo: Option<PhotoInput>,
     pub dead_change_id: Option<Uuid>,
 }
+
+/// Số cây của một đồi, cho Hỏi AI.
+pub struct HillTrees {
+    pub hill_name: String,
+    /// Đang sống. Trống là chưa ghi số cây
+    pub alive: Option<i32>,
+    pub dead: i64,
+    pub missing: i64,
+}

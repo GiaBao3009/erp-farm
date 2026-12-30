@@ -30,6 +30,8 @@ export function hillRow(hill: HillAdvice): HillRow {
     }
     case 'nothing':
       return { ...hill, title: text.nothing, reason: hill.why, foot: '' };
+    case 'answered':
+      return { ...hill, title: '', reason: hill.why, foot: '' };
     case 'no_stage':
       return { ...hill, title: text.noStage, reason: text.noStageNote, foot: '' };
     case 'unusable':
@@ -44,8 +46,9 @@ function daysText({ startDate, endDate }: HillAdvice): string {
 }
 
 // "Dựa trên: nhật ký tới ngày 28/12, dự báo tới ngày 05/01."
-export function basisText({ logUntil, forecastUntil }: Advice): string {
-  const logs = logUntil ? `${text.logUntil} ${shortDate(logUntil)}` : text.noLogs;
+export function basisText({ forecastUntil, isLogHidden, logUntil }: Advice): string {
+  const noLogs = isLogHidden ? text.hiddenLogs : text.noLogs;
+  const logs = logUntil ? `${text.logUntil} ${shortDate(logUntil)}` : noLogs;
   const forecast = forecastUntil
     ? `${text.forecastUntil} ${shortDate(forecastUntil)}`
     : text.noForecast;

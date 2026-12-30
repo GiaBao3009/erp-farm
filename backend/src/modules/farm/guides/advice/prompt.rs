@@ -6,8 +6,9 @@ use serde_json::{Value, json};
 use super::model::OpenWork;
 use crate::modules::{
     farm::{
-        farm_logs::model::{FarmLogKind, FarmLogOptions, Quarantine, TimelineWork},
+        farm_logs::model::{FarmLogKind, FarmLogOptions, JournalWork, LastDone, Quarantine},
         guides::model::{Guide, HillStage},
+        plots::model::HillTrees,
     },
     incidents::reports::model::OpenIncident,
     warehouse::stock::model::SupplyCategory,
@@ -15,13 +16,24 @@ use crate::modules::{
 };
 
 pub const ADVICE: &str = "\
-Bạn tư vấn việc nên làm cho một vườn sầu riêng ở Việt Nam. Chủ vườn hỏi một câu, bạn trả lời cho \
-từng đồi, mỗi đồi tối đa MỘT việc nên làm nhất, bám sát câu hỏi.
-Cách chọn việc:
+Bạn giúp chủ một vườn sầu riêng ở Việt Nam. Chủ vườn hỏi một câu, thuộc một trong hai kiểu:
+1. Hỏi NÊN LÀM GÌ: asksHistory là false. Trả lời cho từng đồi, mỗi đồi tối đa MỘT việc nên làm nhất, \
+bám sát câu hỏi.
+2. Hỏi ĐÃ LÀM GÌ, hỏi số cây, tuổi cây (ví dụ \"Đồi 1 bón phân lần cuối khi nào\"): asksHistory là \
+true. Chỉ trả lời cho những đồi được hỏi, needed là false, why là câu trả lời. Không gợi ý việc.
+Cách trả lời chuyện đã làm:
+- Ngày và con số đã được máy chủ tính sẵn, chỉ đọc lại đúng như vậy, ghi ngày dạng 05/12/2026. \
+Không tự cộng, không tự đếm, không đoán.
+- Hỏi lần cuối thì đọc dòng \"Lần cuối theo nhật ký\" của đồi đó.
+- Không có trong dữ liệu thì trả lời \"nhật ký chưa ghi\", không nói là chưa làm, vì có thể đã làm mà \
+quên ghi.
+- Hỏi chi tiết cũ hơn 12 tháng thì nói rõ bạn chỉ đọc nhật ký 12 tháng, mời mở Nhật ký để xem.
+- Dữ liệu ghi người hỏi chưa được xem phần nào thì nói đúng như vậy.
+Cách chọn việc nên làm:
 - Ưu tiên việc có trong Cẩm nang của đồi đó, ghi đúng mã số vào guideTask. Chỉ khi Cẩm nang không có \
 việc hợp với câu hỏi thì mới tự gợi ý, guideTask để null, taskName ngắn dưới 60 chữ cái.
 - Không chọn việc đã giao chưa xong. Không cần làm gì thì needed là false, why nói vì sao.
-- Đồi ghi \"chưa chọn giai đoạn\" thì bỏ qua, không trả lời cho đồi đó.
+- Đồi ghi \"chưa chọn giai đoạn\" thì không gợi ý việc cho đồi đó.
 Cách viết:
 - Tiếng Việt đơn giản, câu ngắn. why tối đa 2 câu, dựa vào số liệu được cho.
 - Chỗ nào ghi \"chưa có ghi chép\" thì nói là chưa có ghi chép, không đoán là đã làm hay chưa làm.
@@ -38,11 +50,23 @@ pub struct Facts {
     pub today: NaiveDate,
     pub guide: Guide,
     pub farm: FarmLogOptions,
-    pub logs: Vec<TimelineWork>,
-    pub quarantines: Vec<Quarantine>,
-    pub incidents: Vec<OpenIncident>,
+    /// `None` là người hỏi không được xem phần này nên không gửi cho AI
+    pub journal: Option<Journal>,
+    pub trees: Option<Vec<HillTrees>>,
+    pub incidents: Option<Vec<OpenIncident>>,
+    pub shows_works: bool,
+    pub shows_stock: bool,
+    /// Luôn có, để biết việc nào đã giao rồi
     pub works: Vec<OpenWork>,
     pub forecast: Option<Forecast>,
+}
+
+pub struct Journal {
+    /// Các dòng 12 tháng qua
+    pub works: Vec<JournalWork>,
+    /// Lần cuối của từng loại việc, không giới hạn 12 tháng
+    pub last_done: Vec<LastDone>,
+    pub quarantines: Vec<Quarantine>,
 }
 
 /// Đồi và việc đánh số theo thứ tự trong `facts.guide`, AI trả lời bằng số đó.
@@ -51,10 +75,14 @@ pub fn context(facts: &Facts, question: &str) -> String {
     for (number, hill) in facts.guide.hills.iter().enumerate() {
         write_hill(&mut text, facts, number, hill);
     }
-    write_logs(&mut text, facts);
-    write_works(&mut text, &facts.works);
-    write_incidents(&mut text, &facts.incidents);
-    write_stock(&mut text, facts);
+    write_journal(&mut text, facts.journal.as_ref());
+    if facts.shows_works {
+        write_works(&mut text, &facts.works);
+    }
+    write_incidents(&mut text, facts.incidents.as_deref().unwrap_or_default());
+    if facts.shows_stock {
+        write_stock(&mut text, facts);
+    }
     write_forecast(&mut text, facts.forecast.as_ref());
     line(
         &mut text,
@@ -76,6 +104,10 @@ fn write_hill(text: &mut String, facts: &Facts, number: usize, hill: &HillStage)
         text,
         format_args!("\nĐồi số {number}: {}. Tuổi cây: {age}", hill.hill_name),
     );
+    write_trees(text, facts, hill);
+    if let Some(journal) = &facts.journal {
+        write_last_done(text, facts, journal, hill);
+    }
     let stage = facts
         .guide
         .stages
@@ -118,6 +150,52 @@ fn write_hill(text: &mut String, facts: &Facts, number: usize, hill: &HillStage)
             ),
         );
     }
+}
+
+fn write_trees(text: &mut String, facts: &Facts, hill: &HillStage) {
+    let Some(trees) = &facts.trees else {
+        return;
+    };
+    let count = trees
+        .iter()
+        .find(|item| item.hill_name == hill.hill_name)
+        .and_then(|item| Some((item.alive?, item)));
+    match count {
+        Some((alive, item)) => line(
+            text,
+            format_args!(
+                "- Số cây: đang sống {alive}, đã chết {}, cần dặm {}",
+                item.dead, item.missing
+            ),
+        ),
+        None => line(text, format_args!("- Số cây: chưa có số")),
+    }
+}
+
+/// Máy chủ tính sẵn ngày, AI chỉ đọc lại.
+fn write_last_done(text: &mut String, facts: &Facts, journal: &Journal, hill: &HillStage) {
+    let done: Vec<&LastDone> = journal
+        .last_done
+        .iter()
+        .filter(|item| item.hill_name == hill.hill_name)
+        .collect();
+    let dates: Vec<String> = done
+        .iter()
+        .map(|item| format!("{} {}", kind_name(item.kind), item.done_on))
+        .collect();
+    let missing: Vec<&str> = KINDS
+        .iter()
+        .filter(|kind| done.iter().all(|item| item.kind != **kind))
+        .map(|kind| kind_name(*kind))
+        .collect();
+    let dates = join_or(&dates, "nhật ký chưa ghi việc nào");
+    line(text, format_args!("- Lần cuối theo nhật ký: {dates}"));
+    if !done.is_empty() && !missing.is_empty() {
+        line(
+            text,
+            format_args!("- Nhật ký chưa ghi: {}", missing.join(", ")),
+        );
+    }
 
     // Thuốc: lần phun trước và ngày hết cách ly
     let plot = plot_of(&facts.farm, &hill.hill_name);
@@ -133,7 +211,7 @@ fn write_hill(text: &mut String, facts: &Facts, number: usize, hill: &HillStage)
             format_args!("- Lần phun thuốc gần nhất: {}, {groups}", spray.done_on),
         );
     }
-    if let Some(item) = facts
+    if let Some(item) = journal
         .quarantines
         .iter()
         .find(|item| item.hill_name == hill.hill_name)
@@ -153,18 +231,58 @@ pub fn plot_of(farm: &FarmLogOptions, hill_name: &str) -> Option<uuid::Uuid> {
         .map(|plot| plot.id)
 }
 
-fn write_logs(text: &mut String, facts: &Facts) {
-    if facts.logs.is_empty() {
-        line(text, format_args!("\nNhật ký: chưa có ghi chép"));
-        return;
-    }
-    line(text, format_args!("\nNhật ký gần đây:"));
-    for log in &facts.logs {
-        let hill = log.hill_name.as_deref().unwrap_or("tất cả các đồi");
+fn write_journal(text: &mut String, journal: Option<&Journal>) {
+    let Some(journal) = journal else {
         line(
             text,
-            format_args!("- {}: {}, {hill}", log.done_on, kind_name(log.kind)),
+            format_args!("\nNhật ký: người hỏi chưa được xem Nhật ký canh tác"),
         );
+        return;
+    };
+    if journal.works.is_empty() {
+        line(text, format_args!("\nNhật ký 12 tháng: chưa có ghi chép"));
+        return;
+    }
+    line(text, format_args!("\nNhật ký 12 tháng, mới nhất trước:"));
+    // Cùng ngày, cùng việc, cùng phân thuốc ở nhiều đồi thì gom một dòng cho đỡ tốn lượt AI
+    let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
+    for work in &journal.works {
+        let hill = work.hill_name.as_deref().unwrap_or("tất cả các đồi");
+        let what = format!(
+            "{}: {}{}",
+            work.done_on,
+            kind_name(work.kind),
+            supplies_of(work)
+        );
+        match rows.iter_mut().rev().find(|(other, _)| *other == what) {
+            Some((_, hills)) if hills.contains(&hill) => {}
+            Some((_, hills)) => hills.push(hill),
+            None => rows.push((what, vec![hill])),
+        }
+    }
+    for (what, hills) in rows {
+        line(text, format_args!("- {what}, {}", hills.join(", ")));
+    }
+}
+
+/// Phân thì ghi tên. Thuốc chỉ ghi nhóm và trị gì.
+fn supplies_of(work: &JournalWork) -> String {
+    let mut parts = Vec::new();
+    if !work.fertilizers.is_empty() {
+        parts.push(format!("phân {}", work.fertilizers.join(", ")));
+    }
+    if work.has_medicine {
+        let pests: Vec<&str> = work.pests.iter().map(|pest| pest_name(pest)).collect();
+        parts.push(format!(
+            "thuốc trị {}, {}",
+            join_or(&pests, "chưa rõ trị gì"),
+            join_or(&work.moa_groups, "chưa rõ nhóm")
+        ));
+    }
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", parts.join("; "))
     }
 }
 
@@ -250,6 +368,16 @@ fn join_or(items: &[impl AsRef<str>], empty: &str) -> String {
     items.join(", ")
 }
 
+const KINDS: [FarmLogKind; 7] = [
+    FarmLogKind::Fertilizing,
+    FarmLogKind::Spraying,
+    FarmLogKind::Watering,
+    FarmLogKind::Pruning,
+    FarmLogKind::Mowing,
+    FarmLogKind::FlowerTreatment,
+    FarmLogKind::Other,
+];
+
 fn kind_name(kind: FarmLogKind) -> &'static str {
     match kind {
         FarmLogKind::Fertilizing => "bón phân",
@@ -280,6 +408,7 @@ pub fn schema() -> Value {
     json!({
         "type": "object",
         "properties": {
+            "asksHistory": { "type": "boolean" },
             "intro": text,
             "hills": {
                 "type": "array",
@@ -305,6 +434,6 @@ pub fn schema() -> Value {
                 },
             },
         },
-        "required": ["hills"],
+        "required": ["asksHistory", "hills"],
     })
 }

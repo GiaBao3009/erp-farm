@@ -144,9 +144,8 @@ test('Tổng quan trên điện thoại gợi ý việc nên làm', async ({ pag
     route.fulfill({ json: { ...EMPTY_DASHBOARD, suggestions: [suggestion] } }),
   );
   await page.goto('/overview/dashboard/main');
-  const box = page.locator('.suggestions');
-  await expect(box).toContainText('Đồi 1: Tỉa cành');
-  await box.getByRole('link', { name: 'Giao việc' }).click();
+  const box = page.locator('app-dashboard-phone-suggestions');
+  await box.getByRole('link', { name: /Đồi 1\s+Tỉa cành/ }).click();
   await expect(page).toHaveURL(/taskName=T%E1%BB%89a/);
 });
 
@@ -217,6 +216,7 @@ const ADVICE = {
   intro: 'Trời khô tới cuối tuần.',
   askedOn: '2026-12-28',
   logUntil: '2026-12-28',
+  isLogHidden: false,
   forecastUntil: null,
   hills: [
     HILL_ADVICE,
@@ -278,6 +278,30 @@ test('hỏi AI một câu, trả lời từng đồi, Giao việc mở phiếu �
   expect(values).toEqual(
     expect.arrayContaining(['Tỉa cành', 'pruning', '2099-01-05', '2099-01-07']),
   );
+});
+
+test('hỏi chuyện đã làm thì chỉ trả lời, không có nút Giao việc', async ({ page }) => {
+  await openGuide(page);
+  const answer = {
+    ...EMPTY_ADVICE,
+    state: 'answered',
+    why: 'Bón phân lần cuối ngày 05/12/2026.',
+  };
+  await page.route('**/api/farm/guides/advice', (route) =>
+    route.request().method() === 'GET'
+      ? route.fallback()
+      : route.fulfill({
+          json: { ...ADVICE, intro: '', logUntil: null, isLogHidden: true, hills: [answer] },
+        }),
+  );
+  const box = page.locator('app-guides-ask-box');
+  await box.getByRole('button', { name: 'Bón phân lần cuối khi nào?' }).click();
+  await expect(box.getByRole('listitem')).toHaveCount(1);
+  await expect(box.getByRole('listitem')).toContainText('Bón phân lần cuối ngày 05/12/2026.');
+  await expect(box).toContainText('không có nhật ký vì bạn chưa được xem');
+  await expect(box.getByRole('button', { name: 'Giao việc' })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await horizontalOverflow(page)).toBe(0);
 });
 
 test('hỏi AI không được thì báo lỗi, giữ câu đang gõ', async ({ page }) => {

@@ -50,7 +50,8 @@ export interface Guide {
 
 // todo: nên làm, giao được. assigned: đã giao, chưa xong. nothing: không cần làm.
 // no_stage: đồi chưa chọn giai đoạn. unusable: AI không trả lời, hoặc app bỏ vì có tên thuốc, liều
-export type AdviceState = 'todo' | 'assigned' | 'nothing' | 'no_stage' | 'unusable';
+// answered: hỏi chuyện đã làm, chỉ có câu trả lời
+export type AdviceState = 'todo' | 'assigned' | 'nothing' | 'answered' | 'no_stage' | 'unusable';
 
 export interface HillAdvice {
   hillId: string;
@@ -74,6 +75,8 @@ export interface Advice {
   askedOn: string;
   // null là chưa có nhật ký, không có dự báo
   logUntil: string | null;
+  // Người hỏi chưa được xem Nhật ký nên AI không đọc nhật ký
+  isLogHidden: boolean;
   forecastUntil: string | null;
   hills: HillAdvice[];
 }

@@ -380,3 +380,182 @@ async fn asking_needs_a_question_a_stage_a_key_and_permission(db: PgPool) {
         .await;
     assert_eq!(response.status, StatusCode::SERVICE_UNAVAILABLE);
 }
+
+/// Ghi thẳng vào database: nhật ký, và vật tư đã dùng nếu có.
+async fn add_log(db: &PgPool, hill: Option<&str>, kind: &str, days_ago: i32, supply: Option<&str>) {
+    sqlx::query(
+        "WITH l AS (
+             INSERT INTO farm_logs (request_id, kind, plot_id, done_on, note, created_by)
+             SELECT gen_random_uuid(), $2,
+                    (SELECT p.id FROM plots p JOIN hills h ON h.id = p.hill_id WHERE h.name = $1),
+                    (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $3, 'Bác Bảy làm', id
+             FROM users LIMIT 1
+             RETURNING id, done_on, created_by
+         )
+         INSERT INTO stock_movements (supply_id, kind, quantity, moved_on, farm_log_id, created_by)
+         SELECT s.id, 'issue', 1, l.done_on, l.id, l.created_by
+         FROM l JOIN supplies s ON s.name = $4",
+    )
+    .bind(hill)
+    .bind(kind)
+    .bind(days_ago)
+    .bind(supply)
+    .execute(db)
+    .await
+    .unwrap();
+}
+
+/// Phần chữ của một đồi trong câu gửi AI.
+fn hill_part(asked: &str, number: usize) -> String {
+    let start = asked.find(&format!("Đồi số {number}:")).unwrap();
+    asked[start..].split("\n\n").next().unwrap().into()
+}
+
+#[sqlx::test]
+async fn reads_twelve_months_of_the_journal_without_names(db: PgPool) {
+    let farm = Farm::new(db).await;
+    let guide = farm.start().await;
+    let hill = |number: usize| {
+        guide["hills"][number]["hillName"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let db = &farm.app.db;
+    sqlx::query(
+        "INSERT INTO supplies (name, category, unit, quantity, moa_groups, pests)
+         VALUES ('NPK 20-20-15', 'fertilizer', 'bao', 9, '{}', '{}'),
+                ('Siêu Rầy 25EC', 'pesticide', 'chai', 9, '{IRAC 4A}', '{planthopper}'),
+                ('Trị Nấm X', 'pesticide', 'chai', 9, '{}', '{}')",
+    )
+    .execute(db)
+    .await
+    .unwrap();
+    // Đồi 0: bón phân 200 ngày trước, sau đó 60 lần tưới. Hơn 50 dòng vẫn phải thấy lần bón
+    add_log(db, Some(&hill(0)), "fertilizing", 200, Some("NPK 20-20-15")).await;
+    for day in 1..=60 {
+        add_log(db, Some(&hill(0)), "watering", day, None).await;
+    }
+    add_log(db, Some(&hill(0)), "spraying", 70, Some("Siêu Rầy 25EC")).await;
+    add_log(db, Some(&hill(1)), "spraying", 70, Some("Siêu Rầy 25EC")).await;
+    add_log(db, Some(&hill(1)), "spraying", 80, Some("Trị Nấm X")).await;
+    // Cũ hơn 12 tháng: chỉ còn ở lần cuối
+    add_log(db, Some(&hill(1)), "pruning", 500, None).await;
+    // Mới hơn nhưng đã hủy
+    add_log(db, Some(&hill(0)), "fertilizing", 3, None).await;
+    sqlx::query(
+        "UPDATE farm_logs SET cancelled_at = now(), cancelled_by = created_by
+         WHERE kind = 'fertilizing' AND done_on > CURRENT_DATE - 10",
+    )
+    .execute(db)
+    .await
+    .unwrap();
+
+    farm.ask(json!({ "hills": [] })).await;
+    let asked = farm.questions().pop().unwrap();
+    let (first, second) = (hill_part(&asked, 0), hill_part(&asked, 1));
+    assert!(
+        first.contains(&format!("bón phân {}", vn_day(-200))),
+        "{first}"
+    );
+    assert!(
+        !asked.contains(&format!("{}: bón phân", vn_day(-3))),
+        "{asked}"
+    );
+    assert!(
+        second.contains(&format!("cắt tỉa {}", vn_day(-500))),
+        "{second}"
+    );
+    assert!(second.contains("Nhật ký chưa ghi: bón phân"), "{second}");
+    assert!(
+        !asked.contains(&format!("{}: cắt tỉa", vn_day(-500))),
+        "{asked}"
+    );
+    assert!(asked.contains(&format!("{}: bón phân (phân NPK 20-20-15)", vn_day(-200))));
+    assert!(
+        asked.contains("(thuốc trị chưa rõ trị gì, chưa rõ nhóm)"),
+        "{asked}"
+    );
+    // Hai đồi phun cùng ngày, cùng nhóm thì gom một dòng
+    let sprayed = format!("{}: phun thuốc (thuốc trị rầy, IRAC 4A), ", vn_day(-70));
+    let row = asked.lines().find(|row| row.contains(&sprayed)).unwrap();
+    assert!(row.contains(&hill(0)) && row.contains(&hill(1)), "{row}");
+    assert!(first.contains("Số cây: "), "{first}");
+    for part in ["Bảy", "Siêu Rầy", "Trị Nấm"] {
+        assert!(!asked.contains(part), "lộ {part}: {asked}");
+    }
+
+    // Việc của tất cả các đồi tính cho từng đồi
+    add_log(db, None, "mowing", 5, None).await;
+    farm.ask(json!({ "hills": [] })).await;
+    let asked = farm.questions().pop().unwrap();
+    for number in 0..2 {
+        assert!(hill_part(&asked, number).contains(&format!("cắt cỏ {}", vn_day(-5))));
+    }
+}
+
+#[sqlx::test]
+async fn a_question_about_the_past_is_only_answered(db: PgPool) {
+    let farm = Farm::new(db).await;
+    let guide = farm.start().await;
+    let hill = guide["hills"][1]["hillName"].as_str().unwrap();
+    add_log(&farm.app.db, Some(hill), "fertilizing", 20, None).await;
+    let day = |offset| {
+        let day = vn_day(offset);
+        format!("{}/{}/{}", &day[8..], &day[5..7], &day[..4])
+    };
+
+    // Chỉ hiện đồi được hỏi, kể cả đồi chưa chọn giai đoạn. AI đòi giao việc cũng bỏ
+    let answer = |why: String| {
+        json!({ "asksHistory": true, "hills": [
+            { "hill": 1, "needed": true, "taskName": "Bón phân", "why": why },
+        ] })
+    };
+    let advice = farm
+        .ask(answer(format!("Bón phân ngày {}.", day(-20))))
+        .await
+        .body;
+    assert_eq!(advice["hills"].as_array().unwrap().len(), 1);
+    assert_eq!(advice["hills"][0]["state"], "answered");
+    assert_eq!(advice["hills"][0]["taskName"], "");
+    assert_eq!(advice["logUntil"], vn_day(-20));
+    assert_eq!(advice["isLogHidden"], false);
+
+    // Ngày không có trong dữ liệu là AI đoán, app bỏ
+    let advice = farm
+        .ask(answer(format!("Bón phân ngày {}.", day(-21))))
+        .await
+        .body;
+    assert_eq!(advice["hills"][0]["state"], "unusable");
+    assert_eq!(advice["hills"][0]["why"], "");
+    let nothing = farm.ask(json!({ "asksHistory": true, "hills": [] })).await;
+    assert_eq!(nothing.status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[sqlx::test]
+async fn the_journal_is_left_out_for_people_who_cannot_read_it(db: PgPool) {
+    let farm = Farm::new(db).await;
+    let guide = farm.start().await;
+    let hill = guide["hills"][0]["hillName"].as_str().unwrap();
+    add_log(&farm.app.db, Some(hill), "watering", 20, None).await;
+    let user = farm.app.create_user(&farm.admin, "0900000003").await;
+    let permissions = json!({ "farm.guides": rights(true, false, false, false) });
+    farm.app
+        .create_group(&farm.admin, "Chỉ xem Cẩm nang", &[&user], permissions)
+        .await;
+    let caller = farm.app.caller("0900000003").await.on("farm.guides");
+    *farm.google.answer.lock().unwrap() = json!({ "hills": [] });
+    let body = json!({ "question": "Tưới lần cuối khi nào?" });
+    let response = farm
+        .app
+        .send(Method::POST, ADVICE, Some(&caller), Some(body))
+        .await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+    assert_eq!(response.body["isLogHidden"], true);
+    assert_eq!(response.body["logUntil"], Value::Null);
+    let asked = farm.questions().pop().unwrap();
+    assert!(asked.contains("chưa được xem Nhật ký"), "{asked}");
+    for part in [vn_day(-20).as_str(), "Lần cuối", "Số cây", "còn trong kho"] {
+        assert!(!asked.contains(part), "lộ {part}: {asked}");
+    }
+}

@@ -192,3 +192,24 @@ pub struct Quarantine {
     pub hill_name: String,
     pub until: NaiveDate,
 }
+
+/// Một dòng nhật ký để Hỏi AI đọc. Không có ghi chú, tên người, tiền, tên thuốc.
+pub struct JournalWork {
+    pub done_on: NaiveDate,
+    pub kind: FarmLogKind,
+    /// Trống là tất cả các đồi
+    pub hill_name: Option<String>,
+    /// Tên phân đã bón
+    pub fertilizers: Vec<String>,
+    /// Có dùng thuốc, kể cả thuốc chưa rõ nhóm
+    pub has_medicine: bool,
+    pub moa_groups: Vec<String>,
+    pub pests: Vec<String>,
+}
+
+/// Lần cuối của một loại việc ở một đồi, tìm trong cả nhật ký.
+pub struct LastDone {
+    pub hill_name: String,
+    pub kind: FarmLogKind,
+    pub done_on: NaiveDate,
+}

@@ -1,5 +1,5 @@
 //! Kiểm tra câu trả lời của AI. Nguồn, tên đồi, tên việc lấy từ dữ liệu của app, không tin lời AI.
-use chrono::{NaiveDate, TimeDelta};
+use chrono::{Datelike, NaiveDate, TimeDelta};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -24,8 +24,9 @@ const DOSE_UNITS: &[&str] = &[
 ];
 
 #[derive(Default, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct RawAdvice {
+    asks_history: bool,
     intro: Option<String>,
     hills: Vec<RawHill>,
 }
@@ -51,27 +52,113 @@ pub fn read(answer: Value, facts: &Facts, banned: &[String], question: &str) -> 
         .hills
         .iter()
         .enumerate()
-        .map(|(number, hill)| {
+        .filter_map(|(number, hill)| {
             let answer = raw.hills.iter().find(|item| item.hill == Some(number));
-            read_hill(answer, hill, facts, banned)
+            if raw.asks_history {
+                // Chỉ hiện những đồi được hỏi
+                return answer.map(|answer| read_history(answer, hill, facts, banned));
+            }
+            Some(read_hill(answer, hill, facts, banned))
         })
-        .collect();
+        .collect::<Vec<_>>();
     let intro = clean(raw.intro.as_deref(), MAX_TEXT);
+    let is_usable =
+        is_safe(&intro, banned) && (!raw.asks_history || has_known_dates(&intro, facts));
+    let intro = if is_usable { intro } else { String::new() };
+    // Hỏi chuyện đã làm mà không có câu nào dùng được thì coi như không đọc được
+    if raw.asks_history && hills.is_empty() && intro.is_empty() {
+        return None;
+    }
+    let journal = facts.journal.as_ref();
     Some(Advice {
         question: question.into(),
-        intro: if is_safe(&intro, banned) {
-            intro
-        } else {
-            String::new()
-        },
+        intro,
         asked_on: facts.today,
-        log_until: facts.logs.iter().map(|log| log.done_on).max(),
+        log_until: journal.and_then(|journal| {
+            let works = journal.works.iter().map(|work| work.done_on);
+            let last_done = journal.last_done.iter().map(|item| item.done_on);
+            works.chain(last_done).max()
+        }),
+        is_log_hidden: journal.is_none(),
         forecast_until: facts
             .forecast
             .as_ref()
             .and_then(|forecast| forecast.days.last())
             .map(|day| day.date),
         hills,
+    })
+}
+
+fn empty_advice(hill: &HillStage, facts: &Facts, state: AdviceState) -> HillAdvice {
+    let stage = facts
+        .guide
+        .stages
+        .iter()
+        .find(|stage| Some(stage.id) == hill.stage_id);
+    HillAdvice {
+        hill_id: hill.hill_id,
+        hill_name: hill.hill_name.clone(),
+        stage_name: stage.map(|stage| stage.name.clone()),
+        plot_id: plot_of(&facts.farm, &hill.hill_name),
+        state,
+        task_name: String::new(),
+        task_kind: None,
+        why: String::new(),
+        start_date: None,
+        end_date: None,
+        source: None,
+    }
+}
+
+/// Hỏi chuyện đã làm: chỉ có câu trả lời, không có việc để giao.
+fn read_history(raw: &RawHill, hill: &HillStage, facts: &Facts, banned: &[String]) -> HillAdvice {
+    let mut advice = empty_advice(hill, facts, AdviceState::Unusable);
+    let why = clean(raw.why.as_deref(), MAX_TEXT);
+    if !why.is_empty() && is_safe(&why, banned) && has_known_dates(&why, facts) {
+        advice.state = AdviceState::Answered;
+        advice.why = why;
+    }
+    advice
+}
+
+/// AI chỉ được đọc lại ngày máy chủ đã gửi. Câu nào có ngày lạ thì bỏ.
+fn has_known_dates(text: &str, facts: &Facts) -> bool {
+    let mut known = vec![facts.today];
+    known.extend(facts.guide.hills.iter().filter_map(|hill| hill.started_on));
+    let progress = facts.guide.progress.iter();
+    known.extend(progress.filter_map(|item| item.last_done_on));
+    if let Some(journal) = &facts.journal {
+        known.extend(journal.works.iter().map(|work| work.done_on));
+        known.extend(journal.last_done.iter().map(|item| item.done_on));
+        known.extend(journal.quarantines.iter().map(|item| item.until));
+        known.extend(facts.farm.last_sprays.iter().map(|spray| spray.done_on));
+    }
+    if facts.shows_works {
+        let works = facts.works.iter();
+        known.extend(works.flat_map(|work| [work.start_date, work.end_date]));
+    }
+    let mut words = text.split(|letter: char| !letter.is_ascii_digit() && !"/-".contains(letter));
+    words.all(|word| is_known_date(word, &known))
+}
+
+/// Chữ không phải ngày thì cho qua. "05/12", "05/12/2026" và "2026-12-05" là ngày, "12/2026" thì không.
+fn is_known_date(word: &str, known: &[NaiveDate]) -> bool {
+    let parts: Vec<&str> = word.trim_matches(['/', '-']).split(['/', '-']).collect();
+    let numbers: Vec<u32> = parts.iter().filter_map(|part| part.parse().ok()).collect();
+    if numbers.len() != parts.len() {
+        return true;
+    }
+    let (day, month, year) = match numbers[..] {
+        [year, month, day] if year > 31 => (day, month, Some(year)),
+        // "20-20-15" là số trên bao phân, không phải ngày
+        [day, month, year] if word.contains('/') || year > 31 => (day, month, Some(year)),
+        [day, month] if month <= 12 && word.contains('/') => (day, month, None),
+        _ => return true,
+    };
+    known.iter().any(|date| {
+        date.day() == day
+            && date.month() == month
+            && year.is_none_or(|year| date.year_ce().1 == year || date.year_ce().1 % 100 == year)
     })
 }
 
@@ -86,19 +173,7 @@ fn read_hill(
         .stages
         .iter()
         .find(|stage| Some(stage.id) == hill.stage_id);
-    let mut advice = HillAdvice {
-        hill_id: hill.hill_id,
-        hill_name: hill.hill_name.clone(),
-        stage_name: stage.map(|stage| stage.name.clone()),
-        plot_id: plot_of(&facts.farm, &hill.hill_name),
-        state: AdviceState::NoStage,
-        task_name: String::new(),
-        task_kind: None,
-        why: String::new(),
-        start_date: None,
-        end_date: None,
-        source: None,
-    };
+    let mut advice = empty_advice(hill, facts, AdviceState::NoStage);
     // Bước 1: Đồi chưa chọn giai đoạn thì AI nói gì cũng bỏ
     let Some(stage) = stage else {
         return advice;
@@ -239,6 +314,26 @@ mod tests {
             "nhóm frac 3",
         ] {
             assert!(!has_dose(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn only_dates_the_server_sent_are_kept() {
+        let known = ["2026-12-05".parse().unwrap()];
+        for word in [
+            "05/12",
+            "5/12/2026",
+            "5/12/26",
+            "2026-12-05",
+            "12/2026",
+            "3",
+            "20-20-15",
+            "",
+        ] {
+            assert!(is_known_date(word, &known), "{word}");
+        }
+        for word in ["06/12", "05/12/2025", "2026-12-06"] {
+            assert!(!is_known_date(word, &known), "{word}");
         }
     }
 

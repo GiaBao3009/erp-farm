@@ -3,8 +3,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    FarmLogFilter, FarmLogKind, FarmLogRow, LastSpray, PlotOption, Quarantine, RecentWork,
-    SavedLog, TimelineWork, UsedSupplyRow,
+    FarmLogFilter, FarmLogKind, FarmLogRow, JournalWork, LastDone, LastSpray, PlotOption,
+    Quarantine, RecentWork, SavedLog, TimelineWork, UsedSupplyRow,
 };
 use crate::modules::warehouse::stock::model::SupplyUse;
 
@@ -248,6 +248,70 @@ pub async fn list_quarantines(
            GROUP BY h.id
            ORDER BY h.name"#,
         today
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Nhật ký từ ngày `since` cho Hỏi AI, mới nhất đứng đầu. Dòng đã hủy thì bỏ.
+pub async fn list_journal(
+    db: impl PgExecutor<'_>,
+    since: NaiveDate,
+) -> sqlx::Result<Vec<JournalWork>> {
+    sqlx::query_as!(
+        JournalWork,
+        r#"SELECT l.done_on, l.kind AS "kind: FarmLogKind", h.name AS "hill_name?",
+                  ARRAY(
+                      SELECT DISTINCT s.name
+                      FROM stock_movements m
+                      JOIN supplies s ON s.id = m.supply_id
+                      WHERE m.farm_log_id = l.id AND s.category = 'fertilizer'
+                      ORDER BY s.name
+                  ) AS "fertilizers!",
+                  EXISTS (
+                      SELECT 1
+                      FROM stock_movements m
+                      JOIN supplies s ON s.id = m.supply_id
+                      WHERE m.farm_log_id = l.id AND s.category = 'pesticide'
+                  ) AS "has_medicine!",
+                  ARRAY(
+                      SELECT DISTINCT g.code
+                      FROM stock_movements m
+                      JOIN supplies s ON s.id = m.supply_id
+                      CROSS JOIN unnest(s.moa_groups) AS g (code)
+                      WHERE m.farm_log_id = l.id
+                      ORDER BY g.code
+                  ) AS "moa_groups!",
+                  ARRAY(
+                      SELECT DISTINCT g.code
+                      FROM stock_movements m
+                      JOIN supplies s ON s.id = m.supply_id
+                      CROSS JOIN unnest(s.pests) AS g (code)
+                      WHERE m.farm_log_id = l.id
+                      ORDER BY g.code
+                  ) AS "pests!"
+           FROM farm_logs l
+           LEFT JOIN plots p ON p.id = l.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
+           WHERE l.cancelled_at IS NULL AND l.done_on >= $1
+           ORDER BY l.done_on DESC, l.id DESC"#,
+        since
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// Việc của tất cả các đồi tính cho từng đồi đang canh tác.
+pub async fn list_last_done(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<LastDone>> {
+    sqlx::query_as!(
+        LastDone,
+        r#"SELECT h.name AS hill_name, l.kind AS "kind: FarmLogKind", MAX(l.done_on) AS "done_on!"
+           FROM farm_logs l
+           JOIN plots p ON p.id = l.plot_id OR (l.plot_id IS NULL AND p.is_active)
+           JOIN hills h ON h.id = p.hill_id
+           WHERE l.cancelled_at IS NULL
+           GROUP BY h.name, l.kind
+           ORDER BY h.name, MAX(l.done_on) DESC, l.kind"#
     )
     .fetch_all(db)
     .await

@@ -3,7 +3,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    Hill, HillInput, LastLog, Plot, TreeAge, TreeChange, TreeChangeInput, TreeChangeKind,
+    Hill, HillInput, HillTrees, LastLog, Plot, TreeAge, TreeChange, TreeChangeInput, TreeChangeKind,
 };
 use crate::{modules::farm::farm_logs::model::FarmLogKind, shared::photo::Photo};
 
@@ -333,4 +333,21 @@ pub async fn delete_tree_change(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Resu
         .execute(db)
         .await?;
     Ok(result.rows_affected() > 0)
+}
+
+pub async fn list_hill_trees(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<HillTrees>> {
+    sqlx::query_as!(
+        HillTrees,
+        r#"SELECT h.name AS hill_name, p.tree_count AS alive,
+                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS "dead!",
+                  COALESCE(SUM(m.missing), 0) AS "missing!"
+           FROM plots p
+           JOIN hills h ON h.id = p.hill_id
+           LEFT JOIN tree_changes c ON c.plot_id = p.id
+           LEFT JOIN tree_missing m ON m.id = c.id
+           WHERE p.is_active
+           GROUP BY p.id, h.name, p.tree_count"#
+    )
+    .fetch_all(db)
+    .await
 }

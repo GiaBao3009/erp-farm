@@ -5,7 +5,8 @@ use uuid::Uuid;
 use super::{
     model::{
         FarmLog, FarmLogFilter, FarmLogInput, FarmLogKind, FarmLogOptions, FarmLogRow,
-        FinishedWork, LastSpray, Quarantine, RecentWork, SavedLog, TimelineWork, UsedSupply,
+        FinishedWork, JournalWork, LastDone, LastSpray, Quarantine, RecentWork, SavedLog,
+        TimelineWork, UsedSupply,
     },
     repo,
 };
@@ -88,6 +89,15 @@ pub async fn last_sprays(db: &PgPool) -> Result<Vec<LastSpray>, AppError> {
 /// Việc gần nhất của từng loại, cho pop-up Lịch sử ở Tổng quan.
 pub async fn recent(db: &PgPool, today: NaiveDate) -> Result<Vec<RecentWork>, AppError> {
     Ok(repo::list_recent(db, today).await?)
+}
+
+/// Nhật ký cho Hỏi AI: các dòng từ ngày `since`, và lần cuối của từng loại việc ở từng đồi.
+pub async fn journal(
+    db: &PgPool,
+    since: NaiveDate,
+) -> Result<(Vec<JournalWork>, Vec<LastDone>), AppError> {
+    let works = repo::list_journal(db, since).await?;
+    Ok((works, repo::list_last_done(db).await?))
 }
 
 /// Những việc mới làm, mới nhất đứng đầu.
