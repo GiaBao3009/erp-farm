@@ -60,7 +60,7 @@ frontend/
 | `finance` | `expenses` (chi phí), `labor-costs` (nhân công), `capital` (tài chính) | |
 | `warehouse` | `stock` (kho) | |
 | `incidents` | `reports` (sự cố) | |
-| `pests` | `diagnoses` (AI sâu bệnh) | |
+| `pests` | `diagnoses` (AI sâu bệnh), `library` (thư viện ảnh, chỉ xem, dùng quyền của `diagnoses`) | |
 | `ai` | `assistant` (Nói AI) | |
 | `settings` | `menu`, `more` (trang Thêm), `users`, `permission-groups`, `ai-models` | `farm-info`, `audit-logs` |
 

@@ -12,4 +12,11 @@ export const pestsRoutes: Routes = [
     canActivate: [screenGuard],
     loadChildren: () => import('./diagnoses/diagnoses.routes').then((m) => m.diagnosesRoutes),
   },
+  {
+    // Thư viện ảnh mẫu, chỉ để xem nên dùng chung quyền Xem của Sâu bệnh
+    path: 'library',
+    data: { screenCode: 'pests.diagnoses' },
+    canActivate: [screenGuard],
+    loadChildren: () => import('./library/library.routes').then((m) => m.libraryRoutes),
+  },
 ];

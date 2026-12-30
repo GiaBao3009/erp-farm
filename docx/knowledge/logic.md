@@ -395,6 +395,7 @@ flowchart LR
 | Tài chính: Tổng quan, Sổ ghi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/overview`, `capital/ledger` |
 | Tài chính: Nợ | như trên | `capital/payables` | `capital/payables` |
 | Tiền từ đâu, nhãn hạn trả | [finance.md](finance.md) | `src/shared/money_source.rs` | `shared/money-source`, `shared/due-badge` |
+| Thư viện sâu bệnh | [thu-vien.md](thu-vien.md) | `pests/library` | Không có, nội dung nằm trong FE |
 | Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
 | Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
@@ -408,6 +409,7 @@ flowchart LR
 | Muốn đổi | Sửa hàm hoặc file này | Test phải chạy |
 |---|---|---|
 | Khi nào gửi tin sự cố, nội dung tin | `create` trong `incidents/reports/service.rs` | `backend/tests/push.rs` |
+| Thư viện: dấu hiệu, cách chữa, ảnh | `pests/library/library.data.ts`, `public/library/` | `library.data.spec.ts`, `pests-library.spec.ts` |
 | AI đoán bệnh: câu dặn, tên bệnh, lọc tên thuốc | `pests/diagnoses/prompt.rs`, `VI.pests.diseases` | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts` |
 | Gửi kèm mấy ảnh vườn, chọn ảnh nào | `MAX_SAMPLES` trong `pests/diagnoses/service.rs`, `list_samples` trong `repo.rs` | `pests_diagnoses.rs` |
 | Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |

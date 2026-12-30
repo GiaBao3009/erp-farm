@@ -1,0 +1,121 @@
+<!-- Nút quay lại lưới ảnh -->
+<p class="back">
+  <a class="button" routerLink="/pests/library/get-list">
+    {{ text.back }}
+  </a>
+</p>
+
+@if (entry(); as entry) {
+  <!-- Tên bệnh -->
+  <header class="page-header">
+    <h1>
+      {{ entry.name }}
+    </h1>
+  </header>
+
+  <div class="card detail">
+    <!-- Ảnh mẫu, mỗi ảnh ghi tên tác giả -->
+    @if (entry.photos.length > 0) {
+      <div class="photos" [class.photos--single]="entry.photos.length === 1">
+        @for (photo of entry.photos; track photo.url) {
+          <figure>
+            <img [src]="photo.url" [alt]="photo.caption" />
+            <figcaption>
+              {{ photo.caption }}
+            </figcaption>
+            <a class="credit" target="_blank" rel="noopener" [href]="photo.credit.url">
+              {{ text.photoBy }}: {{ photo.credit.author }}
+            </a>
+          </figure>
+        }
+      </div>
+    } @else {
+      <p class="no-photo">
+        {{ text.noAllowedPhoto }}
+      </p>
+    }
+
+    <div class="content">
+      <!-- Dấu hiệu nhận biết -->
+      <section>
+        <h2>
+          {{ text.signs }}
+        </h2>
+        <ul>
+          @for (sign of entry.signs; track sign) {
+            <li>
+              {{ sign }}
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Cách chữa: việc làm tay, nhóm thuốc, khi nào làm lại -->
+      <section class="cure">
+        <h2>
+          {{ text.cure }}
+        </h2>
+        @if (entry.cure; as cure) {
+          <h3>
+            {{ text.steps }}
+          </h3>
+          <ul>
+            @for (step of cure.steps; track step) {
+              <li>
+                {{ step }}
+              </li>
+            }
+          </ul>
+          <h3>
+            {{ text.medicine }}
+          </h3>
+          <p>
+            {{ cure.when }}
+          </p>
+          @if (cure.groups.length > 0) {
+            <p class="groups">
+              @for (group of cure.groups; track group) {
+                <span class="badge badge--neutral">
+                  {{ group }}
+                </span>
+              }
+            </p>
+          }
+          @if (cure.again) {
+            <h3>
+              {{ text.again }}
+            </h3>
+            <p>
+              {{ cure.again }}
+            </p>
+          }
+        } @else {
+          <p>
+            {{ entry.advice }}
+          </p>
+        }
+
+        <!-- Nguồn, nhắc xem nhãn thuốc -->
+        <p class="tip">
+          {{ text.from }} {{ entry.source }}.
+          @if (entry.cure) {
+            {{ text.labelTip }}
+          }
+        </p>
+      </section>
+
+      <!-- Mở tài liệu gốc -->
+      <p class="tip">
+        {{ text.documents }}:
+        @for (source of sources; track source.url; let last = $last) {
+          <a target="_blank" rel="noopener" [href]="source.url">{{ source.label }}</a>{{
+            last ? '.' : '; '
+          }}
+        }
+      </p>
+    </div>
+  </div>
+} @else {
+  <!-- Địa chỉ sai -->
+  <app-empty-state icon="camera" [title]="text.missingTitle" [description]="text.missing" />
+}

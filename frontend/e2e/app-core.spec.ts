@@ -58,12 +58,12 @@ for (const screen of SCREENS) {
   });
 }
 
-test('Cẩm nang và Sâu bệnh là hai thẻ của menu AI Cẩm nang, mở nhanh từ thẻ đồi', async ({
+test('Cẩm nang, Sâu bệnh, Thư viện là ba thẻ của menu AI Cẩm nang, mở nhanh từ thẻ đồi', async ({
   page,
 }) => {
   await page.goto('/pests');
   const tabs = page.getByRole('navigation', { name: 'Màn hình trong mục này' });
-  await expect(tabs.getByRole('link')).toHaveText([/Cẩm nang/, /Sâu bệnh/]);
+  await expect(tabs.getByRole('link')).toHaveText([/Cẩm nang/, /Sâu bệnh/, /Thư viện/]);
   await expect(page).toHaveURL('/farm/guides/get-list');
   await tabs.getByRole('link', { name: 'Sâu bệnh' }).click();
   await expect(page).toHaveURL('/pests/diagnoses/get-list');
@@ -118,6 +118,8 @@ test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ pag
     '/farm/farm-logs/get-list',
     '/farm/farm-logs/process',
     '/farm/guides/get-list',
+    '/pests/library/get-list',
+    '/pests/library/view/thoi-re',
     '/farm/guides/process',
     '/warehouse/stock/supply',
     '/warehouse/stock/receive',

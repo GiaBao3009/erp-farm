@@ -118,6 +118,7 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 | AI Cẩm nang (trước là AI Sâu bệnh) | Hai thẻ: Cẩm nang mở trước, Sâu bệnh. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
 | Chấm công | Một trang, không trả tiền. Người làm tháng ở trên, thợ khoán ở dưới | 30/12/2026 |
 | Chi phí | Ba thẻ: Chi phí, Tiền công, Vật tư. Lương và tiền khoán nằm ở Tiền công | 30/12/2026 |
+| Thư viện | Lưới ảnh, bấm vào mở trang riêng. Máy tính 4 cột, ảnh trái chữ phải; điện thoại 2 cột, xếp dọc. Chưa có ảnh thì ghi rõ, không vẽ thay. Dưới ảnh có tên tác giả | 30/12/2026 |
 | Sâu bệnh | Ảnh mở ra: AI nghi ngờ, cách kiểm tra, rồi hỏi Đúng, Sai, Chưa rõ. Nhãn từng ảnh: chờ kiểm tra vàng, AI đúng xanh lá, AI sai đỏ | 30/12/2026 |
 
 ### Chấm công (Hy chốt 30/12/2026)

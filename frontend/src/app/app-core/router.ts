@@ -136,6 +136,8 @@ export const MENU: readonly MenuArea[] = [
     modules: [
       { link: '/farm/guides', title: VI.guides.title, screenCode: 'farm.guides' },
       { link: '/pests/diagnoses', title: VI.pests.title, screenCode: 'pests.diagnoses' },
+      // Chỉ để xem, ai xem được Sâu bệnh thì xem được Thư viện
+      { link: '/pests/library', title: VI.library.title, screenCode: 'pests.diagnoses' },
     ],
   },
 ];

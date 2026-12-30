@@ -445,6 +445,7 @@ input[type='radio'] {
   cursor: pointer;
 
   &[aria-pressed='true'],
+  &[aria-current='true'],
   &:has(input:checked) {
     border-color: var(--color-primary-strong);
     background: var(--color-primary-strong);

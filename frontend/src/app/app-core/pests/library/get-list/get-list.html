@@ -1,0 +1,60 @@
+<!-- Tiêu đề -->
+<header class="page-header">
+  <h1>
+    {{ text.heading }}
+  </h1>
+</header>
+
+<!-- Lọc theo chỗ bị bệnh -->
+<nav class="chips" [attr.aria-label]="text.filterLabel">
+  <a class="chip" routerLink="/pests/library/get-list" [attr.aria-current]="part() ? null : 'true'">
+    {{ text.all }}
+  </a>
+  @for (item of parts; track item.part) {
+    <a
+      class="chip"
+      routerLink="/pests/library/get-list"
+      [queryParams]="{ part: item.part }"
+      [attr.aria-current]="part() === item.part ? 'true' : null"
+    >
+      {{ item.label }}
+    </a>
+  }
+</nav>
+
+<!-- Lưới ảnh mẫu, bấm vào để xem dấu hiệu và cách chữa -->
+<ul class="list grid">
+  @for (item of items(); track item.id) {
+    <li>
+      <a class="entry" [routerLink]="['/pests/library/view', item.id]">
+        <!-- Ảnh mẫu, chưa có thì ghi rõ -->
+        @if (item.photoUrl) {
+          <img class="entry__photo" alt="" loading="lazy" [src]="item.photoUrl" />
+        } @else {
+          <span class="entry__photo entry__photo--empty">
+            {{ text.noPhoto }}
+          </span>
+        }
+
+        <!-- Tên bệnh, chỗ bị -->
+        <span class="entry__text">
+          <strong>
+            {{ item.name }}
+          </strong>
+          <span class="hint">
+            {{ item.partNames }}
+          </span>
+        </span>
+      </a>
+    </li>
+  } @empty {
+    <li>
+      {{ text.empty }}
+    </li>
+  }
+</ul>
+
+<!-- Ảnh lấy ở đâu -->
+<p class="tip">
+  {{ text.photoTip }}
+</p>
