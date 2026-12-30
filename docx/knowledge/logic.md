@@ -516,6 +516,8 @@ flowchart LR
 | Cách xử lý sâu bệnh đúng thì lưu vào Thư viện | Hy yêu cầu |
 | Thư viện thêm ảnh, phòng bệnh, chăm sóc theo năm. Chỉ về cây sầu riêng | Hy yêu cầu |
 | Cài đặt có Cỡ chữ: Nhỏ, Vừa, Lớn. Chữ không tràn viền | Hy yêu cầu, chờ xem bản mẫu |
+| Máy tính: Cài đặt gộp vào cụm viên thuốc góc phải trên, bỏ khỏi cột trái | Hy yêu cầu, chờ xem bản mẫu |
+| Cụm viên thuốc hiện ở mọi màn trên máy tính | Đề xuất, đi kèm dòng trên |
 | Hiện "Cách xử lý" trong Sâu bệnh | **Chưa duyệt**, Hy nói còn góp ý |
 | Cách đếm mới của "Người làm" | Đề xuất |
 | Dòng "Nhật ký gần nhất" trên thẻ đồi | Đề xuất |
@@ -542,6 +544,7 @@ flowchart TD
 ```
 
 - Mục nào không có quyền thì ẩn. **Người không có quyền Tổng quan** (ví dụ cổ đông) vẫn phải có đường vào Cài đặt để đăng xuất, nên với họ giữ nút Thêm.
+- Máy tính: người không có quyền Tổng quan vẫn thấy cụm viên thuốc, chỉ còn nút Cài đặt. Người không xem được Nhật ký thì không có nút Lịch sử.
 - Không có quyền giao việc thì bấm Việc nên làm mở Cẩm nang của đồi đó.
 - Mỗi thứ chỉ có một chỗ ở Tổng quan: Chấm công ở menu đáy; Thời tiết, Cài đặt ở đầu trang; Sự cố, Nhật ký ở trong Đồi. Danh sách từng đồi gộp vào bản đồ.
 - Trên điện thoại, Thông báo không lặp việc trễ và vật tư sắp hết, vì đã có ba con số.
@@ -585,6 +588,7 @@ flowchart TD
 | Mở Kho lọc sẵn Sắp hết | `warehouse/stock/get-list` nhận tham số trên đường dẫn | Không | `warehouse-stock.spec.ts` |
 | Đếm Người làm | Đọc số từ máy chủ | `overview/dashboard/service.rs` | `overview_dashboard.rs` |
 | Thẻ đồi | `farm/plots/get-list`, `module/hill-today` | `farm/plots`, chỉ khi có dòng Nhật ký gần nhất | `farm-plots.spec.ts` |
+| Cài đặt vào cụm viên thuốc | Chuyển `overview/dashboard/module/top-menu` ra `shared/` để `app-core.html` dùng ở mọi màn, bỏ `settings-link`; điện thoại vẫn chỉ hiện ở Tổng quan | Không. Thông báo lấy từ `/api/overview/dashboard`, chỉ gọi khi có quyền | `app-core.spec.ts`, `settings-menu.spec.ts`, `overview-dashboard.spec.ts` |
 | Cỡ chữ | `shared/text-size` (mới, làm giống `shared/map-style`), `settings/menu/main` (ai cũng thấy, không cần quyền Tổng quan), pop-up Cài đặt ở Tổng quan, `styles.scss` | Không | `settings-menu.spec.ts`, thêm phép dò chữ tràn ở mức Lớn |
 | Kết quả xử lý, Vườn mình đã làm | `pests/diagnoses`, `pests/library` | `pests/diagnoses`, migration mới | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts`, `pests-library.spec.ts` |
 | AI đọc nhật ký kỹ hơn | `farm/guides/module/ask-box` | `farm/guides/advice/service.rs`, `prompt.rs`, `read.rs` | `farm_guides_advice.rs` |
