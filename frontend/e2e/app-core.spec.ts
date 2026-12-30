@@ -97,55 +97,54 @@ test('chữ trong menu không đè nhau trên điện thoại hẹp 360px', asyn
 });
 
 // Mỗi màn hình phải vừa khít ở mọi cỡ, kể cả máy tính bảng và màn hình rất rộng
-test('mọi màn hình không tràn ngang từ 360px tới 1920px', async ({ page }) => {
-  const paths = [
-    ...SCREENS.map(({ path }) => path),
-    '/weather/forecast/main',
-    '/settings/more/main',
-    '/incidents/reports/process',
-    '/ai/assistant/main',
-    '/settings/ai-models/main',
-    '/finance/expenses/process',
-    '/finance/labor-costs/get-list',
-    '/finance/supply-costs/get-list',
-    '/capital/overview/get-list',
-    '/capital/ledger/get-list',
-    '/capital/ledger/process',
-    '/capital/ledger/import',
-    '/capital/payables/get-list',
-    '/capital/payables/process',
-    '/farm/plots/process',
-    '/farm/farm-logs/get-list',
-    '/farm/farm-logs/process',
-    '/farm/guides/get-list',
-    '/pests/library/get-list',
-    '/pests/library/view/thoi-re',
-    '/farm/guides/process',
-    '/warehouse/stock/supply',
-    '/warehouse/stock/receive',
-    '/warehouse/stock/issue',
-    '/warehouse/stock/history',
-    '/labor/attendance/process',
-    '/labor/attendance/workers',
-    '/labor/work-orders/get-list',
-    '/labor/staff/get-list',
-    '/labor/staff/process',
-    '/labor/salaries/get-list',
-    '/settings/users/get-list',
-    '/settings/users/process',
-    '/settings/permission-groups/get-list',
-    '/settings/permission-groups/process',
-    '/change-password',
-  ];
-  for (const path of paths) {
+const PATHS = [
+  ...SCREENS.map(({ path }) => path),
+  '/weather/forecast/main',
+  '/settings/more/main',
+  '/incidents/reports/process',
+  '/ai/assistant/main',
+  '/settings/ai-models/main',
+  '/finance/expenses/process',
+  '/finance/labor-costs/get-list',
+  '/finance/supply-costs/get-list',
+  '/capital/overview/get-list',
+  '/capital/ledger/get-list',
+  '/capital/ledger/process',
+  '/capital/ledger/import',
+  '/capital/payables/get-list',
+  '/capital/payables/process',
+  '/farm/plots/process',
+  '/farm/farm-logs/get-list',
+  '/farm/farm-logs/process',
+  '/pests/library/get-list',
+  '/pests/library/view/thoi-re',
+  '/farm/guides/process',
+  '/warehouse/stock/supply',
+  '/warehouse/stock/receive',
+  '/warehouse/stock/issue',
+  '/warehouse/stock/history',
+  '/labor/attendance/process',
+  '/labor/attendance/workers',
+  '/labor/work-orders/get-list',
+  '/labor/staff/get-list',
+  '/labor/staff/process',
+  '/labor/salaries/get-list',
+  '/settings/users/get-list',
+  '/settings/users/process',
+  '/settings/permission-groups/get-list',
+  '/settings/permission-groups/process',
+  '/change-password',
+];
+for (const path of PATHS) {
+  test(`${path} không tràn ngang từ 360px tới 1920px`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     for (const width of [360, 600, 768, 820, 1024, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await horizontalOverflow(page), `${path} ở ${width}px`).toBe(0);
     }
-  }
-});
+  });
+}
 
 test('trang Thêm chỉ hiện mục được xem, Cài đặt thì ai cũng thấy', async ({ page }) => {
   await page.goto('/settings/more/main');
