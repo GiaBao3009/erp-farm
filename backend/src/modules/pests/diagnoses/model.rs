@@ -21,6 +21,7 @@ pub enum DiagnosisState {
 
 pub struct DiagnosisRow {
     pub id: Uuid,
+    pub hill_id: Option<Uuid>,
     pub plot_name: Option<String>,
     pub hill_name: Option<String>,
     pub note: String,
@@ -33,6 +34,70 @@ pub struct DiagnosisRow {
     pub is_unsure: bool,
     pub verified_by_name: Option<String>,
     pub verified_at: Option<DateTime<Utc>>,
+    pub outcome: Option<Outcome>,
+    pub treatments: Vec<String>,
+    pub outcome_note: String,
+    pub medicine_group: String,
+}
+
+/// Cây ra sao sau khi xử lý.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum Outcome {
+    /// Khỏi
+    Cured,
+    /// Có đỡ
+    Better,
+    /// Không đỡ
+    NotBetter,
+}
+
+/// Kết quả xử lý. `group` là `none` (không dùng thuốc), `other` (nhóm khác) hoặc mã IRAC, FRAC.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Treatment {
+    pub outcome: Outcome,
+    pub steps: Vec<String>,
+    #[serde(default)]
+    pub note: String,
+    pub group: String,
+}
+
+pub struct SuccessRow {
+    pub id: Uuid,
+    pub hill_name: Option<String>,
+    pub sign: String,
+    pub thumbnail: Vec<u8>,
+    pub created_at: DateTime<Utc>,
+    pub disease: String,
+    pub outcome: Outcome,
+    pub treatments: Vec<String>,
+    pub outcome_note: String,
+    pub medicine_group: String,
+}
+
+/// Một lần xử lý có kết quả, để Thư viện hiện "Vườn mình đã làm".
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Success {
+    pub id: Uuid,
+    pub hill_name: Option<String>,
+    /// Dấu hiệu ghi lúc chụp
+    pub sign: String,
+    pub thumbnail: String,
+    pub created_at: DateTime<Utc>,
+    pub disease: String,
+    pub treatment: Treatment,
+}
+
+/// Để chọn nhóm thuốc: Kho đang có nhóm nào, lần phun trước ở đồi này dùng nhóm nào.
+/// Không có tên thuốc, số lượng.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MedicineHints {
+    /// Mỗi loại thuốc còn trong Kho một dòng, một loại có thể có nhiều nhóm
+    pub in_stock: Vec<Vec<String>>,
+    pub last_groups: Vec<String>,
 }
 
 pub struct GuessRow {
@@ -77,6 +142,8 @@ pub struct DiseaseInput {
 #[serde(rename_all = "camelCase")]
 pub struct Diagnosis {
     pub id: Uuid,
+    /// Để giao việc đúng đồi
+    pub hill_id: Option<Uuid>,
     pub plot_name: Option<String>,
     pub hill_name: Option<String>,
     pub note: String,
@@ -95,6 +162,8 @@ pub struct Diagnosis {
     pub is_right: Option<bool>,
     pub verified_by_name: Option<String>,
     pub verified_at: Option<DateTime<Utc>>,
+    /// Trống là chưa ghi kết quả xử lý
+    pub treatment: Option<Treatment>,
 }
 
 #[derive(Debug, Serialize)]

@@ -1,0 +1,8 @@
+<app-library-head />
+
+<!-- Mỗi thẻ một nhóm việc phòng bệnh, kèm tài liệu gốc -->
+<div class="cards">
+  @for (card of cards; track card.title) {
+    <app-advice-card class="card" [card]="card" />
+  }
+</div>

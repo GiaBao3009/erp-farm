@@ -25,6 +25,8 @@ const SAVED = {
   isRight: null as boolean | null,
   verifiedByName: null as string | null,
   verifiedAt: null as string | null,
+  hillId: 'hill-1',
+  treatment: null as object | null,
 };
 const SUMMARY = { isEnabled: false, checkedCount: 0, rightCount: 0, waitingCount: 1 };
 
@@ -36,6 +38,10 @@ async function openScreen(page: Page, items: object[] = [], summary = SUMMARY): 
     route.fulfill({ json: [{ id: 'plot-1', name: 'Lô 1', hillName: 'Đồi 1' }] }),
   );
   await page.route('**/api/pests/diagnoses/summary', (route) => route.fulfill({ json: summary }));
+  await page.route('**/api/pests/diagnoses/successes', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/pests/diagnoses/*/medicines', (route) =>
+    route.fulfill({ json: { inStock: [], lastGroups: [] } }),
+  );
   await page.goto('/pests/diagnoses/get-list');
 }
 
@@ -189,7 +195,7 @@ test('lưu xong AI nêu bệnh nghi ngờ, ghi AI sai và bệnh thật', async 
   await page.getByRole('button', { name: 'Lưu bệnh thật' }).click();
   await expect(page.getByText('AI sai, bệnh thật: Khô cành')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sửa kết quả' }).click();
+  await page.getByRole('button', { name: 'Sửa tên bệnh' }).click();
   await page.getByRole('button', { name: 'Đúng', exact: true }).click();
   await expect(page.getByText('AI đúng: Thán thư')).toBeVisible();
   expect(sent).toEqual([{ disease: null }, { disease: 'Khô cành' }, { disease: 'Thán thư' }]);
@@ -212,4 +218,117 @@ test('đếm AI đoán đúng, lọc ảnh chờ kiểm tra', async ({ page }) =
   await page.getByRole('button', { name: 'Chờ kiểm tra (1)' }).click();
   await request;
   await expectAccessible(page);
+});
+
+test('rõ bệnh thì hiện cách xử lý, ghi kết quả, đổi tên bệnh có hỏi lại', async ({ page }) => {
+  await mockSession(page);
+  let item = {
+    ...SAVED,
+    disease: 'Nứt thân xì mủ',
+    verifiedByName: 'Quản trị' as string | null,
+    verifiedAt: '2026-12-29T01:00:00Z' as string | null,
+  };
+  const sent: object[] = [];
+  await openScreen(page);
+  await page.route('**/api/pests/diagnoses?*', (route) =>
+    route.fulfill({ json: { items: [item], hasMore: false } }),
+  );
+  await page.route('**/api/pests/diagnoses/successes', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'photo-2',
+          hillName: 'Đồi 3',
+          sign: 'Thân chảy nhựa',
+          thumbnail: PNG.toString('base64'),
+          createdAt: '2026-12-24T01:00:00Z',
+          disease: 'nứt thân xì mủ',
+          treatment: { outcome: 'cured', steps: ['Tỉa cành'], note: '', group: 'none' },
+        },
+      ],
+    }),
+  );
+  await page.route('**/api/pests/diagnoses/*/medicines', (route) =>
+    route.fulfill({
+      json: { inStock: [['FRAC 4', 'FRAC M03'], ['FRAC P07']], lastGroups: ['FRAC P07'] },
+    }),
+  );
+  await page.route('**/api/pests/diagnoses/photo-1/photo', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PNG }),
+  );
+  await page.route('**/api/pests/diagnoses/photo-1/outcome', (route) => {
+    const treatment = route.request().postDataJSON() as object;
+    sent.push(treatment);
+    item = { ...item, treatment };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/pests/diagnoses/photo-1/disease', (route) => {
+    const { disease } = route.request().postDataJSON() as { disease: string };
+    item = { ...item, disease, treatment: null };
+    return route.fulfill({ status: 204 });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Lá vàng từ mép/ }).click();
+
+  // Nhóm Kho có, nhóm trùng lần phun trước, vườn mình đã làm
+  await expect(page.getByText('FRAC 4 + M03, Kho có')).toBeVisible();
+  await expect(page.getByText('Lần phun trước ở Đồi 1 đã dùng FRAC P07.')).toBeVisible();
+  await expect(page.getByText('Đồi 3, 24/12/2026: khỏi')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Giao việc', exact: true })).toHaveAttribute(
+    'href',
+    /hillId=hill-1&taskName=C%E1%BA%A1o/,
+  );
+  await expectAccessible(page);
+
+  // Thiếu gì báo nấy
+  await page.getByRole('button', { name: 'Ghi kết quả' }).click();
+  const save = page.getByRole('button', { name: 'Lưu vào Thư viện' });
+  const alert = page.getByRole('alert');
+  await save.click();
+  await expect(alert).toHaveText('Chọn cây ra sao');
+  await page.getByRole('button', { name: 'Có đỡ' }).click();
+  await save.click();
+  await expect(alert).toHaveText('Chọn việc đã làm');
+  await page.getByRole('button', { name: 'Làm rãnh cho thoát nước' }).click();
+  await save.click();
+  await expect(alert).toHaveText('Chọn nhóm thuốc, hoặc Không dùng thuốc');
+  await page.getByRole('button', { name: 'Không dùng thuốc' }).click();
+  await page.getByLabel('Ghi thêm, nếu có').fill('Làm sáng sớm');
+  await expectAccessible(page);
+  await save.click();
+  await expect(page.getByText('Có đỡ. Đã lưu vào Thư viện, mục Nứt thân xì mủ.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem trong Thư viện' })).toHaveAttribute(
+    'href',
+    '/pests/library/view/nut-than-xi-mu',
+  );
+  expect(sent).toEqual([
+    {
+      outcome: 'better',
+      steps: ['Làm rãnh cho thoát nước'],
+      note: 'Làm sáng sớm',
+      group: 'none',
+    },
+  ]);
+
+  // Xóa ảnh thì nói rõ mất luôn cách đã lưu
+  await page.getByRole('button', { name: 'Xóa ảnh' }).click();
+  await expect(page.getByText('cách xử lý đã lưu trong Thư viện cũng mất')).toBeVisible();
+  await page.getByRole('button', { name: 'Không xóa' }).click();
+
+  // Đổi tên bệnh thì hỏi lại rồi mới bỏ kết quả
+  await page.getByRole('button', { name: 'Sửa tên bệnh, ghi lại từ đầu' }).click();
+  await page.getByRole('button', { name: 'Thiếu dinh dưỡng' }).click();
+  await page.getByRole('button', { name: 'Lưu bệnh thật' }).click();
+  await expect(page.getByText('kết quả xử lý đã ghi sẽ bỏ')).toBeVisible();
+  await page.getByRole('button', { name: 'Đúng, đổi' }).click();
+  await expect(page.getByText('Chưa có hướng xử lý từ tài liệu tin cậy')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ghi kết quả' })).toBeVisible();
+});
+
+test('cây khỏe thì không hỏi kết quả xử lý', async ({ page }) => {
+  await mockSession(page);
+  await openScreen(page, [{ ...SAVED, disease: 'Cây khỏe', verifiedAt: '2026-12-29T01:00:00Z' }]);
+  await page.getByRole('button', { name: /Lá vàng từ mép/ }).click();
+  await expect(page.getByText('Cây khỏe, không cần xử lý.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kết quả xử lý' })).toHaveCount(0);
 });

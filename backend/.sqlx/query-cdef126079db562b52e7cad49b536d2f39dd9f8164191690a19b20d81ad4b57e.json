@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.name AS hill_name, p.tree_count AS alive,\n                  COALESCE(SUM(c.quantity) FILTER (WHERE c.kind = 'dead'), 0) AS \"dead!\",\n                  COALESCE(SUM(m.missing), 0) AS \"missing!\"\n           FROM plots p\n           JOIN hills h ON h.id = p.hill_id\n           LEFT JOIN tree_changes c ON c.plot_id = p.id\n           LEFT JOIN tree_missing m ON m.id = c.id\n           WHERE p.is_active\n           GROUP BY p.id, h.name, p.tree_count",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "alive",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "tree_count"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "dead!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "missing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "cdef126079db562b52e7cad49b536d2f39dd9f8164191690a19b20d81ad4b57e"
+}

@@ -34,6 +34,7 @@
     </div>
     <p class="hint">
       {{ text.tip }}
+      {{ text.cureTip }}
     </p>
 
     <!-- Xem lại ảnh vừa chụp, ghi chú rồi lưu -->
@@ -244,11 +245,32 @@
           <!-- Bệnh thật, người ở vườn ghi sau khi kiểm tra -->
           <app-disease-box [canEdit]="canVerify()" [diagnosis]="item" (saved)="reload()" />
 
+          <!-- Rõ bệnh rồi mới hiện cách xử lý, ghi kết quả -->
+          @if (item.disease) {
+            <app-cure-box
+              [canAssign]="canAssign()"
+              [diagnosis]="item"
+              [hints]="hints()"
+              [successes]="successes()"
+            />
+          }
+          @if (item.canTreat) {
+            <app-outcome-box
+              #outcomeBox
+              [canEdit]="canVerify()"
+              [disease]="item.disease"
+              [isBusy]="isBusy()"
+              [serverError]="outcomeError()"
+              [treatment]="item.treatment"
+              (saved)="saveOutcome(item.id, $event, outcomeBox)"
+            />
+          }
+
           <p class="hint">{{ text.by }}: {{ item.createdByName }}</p>
           @if (canDelete()) {
             @if (confirmingId() === item.id) {
               <p>
-                {{ item.disease ? text.deleteKnownConfirm : text.deleteConfirm }}
+                {{ item.deleteText }}
               </p>
               <div class="actions">
                 <button class="button" type="button" (click)="confirmingId.set(undefined)">

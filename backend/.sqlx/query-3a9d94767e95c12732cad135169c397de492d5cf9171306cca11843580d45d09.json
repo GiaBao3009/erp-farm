@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.id, p.name AS \"plot_name?\", h.name AS \"hill_name?\", d.note, d.thumbnail,\n                  u.full_name AS created_by_name, d.created_at,\n                  d.asked_at IS NOT NULL AS \"is_asked!\", d.sample_count, d.disease, d.is_unsure,\n                  v.full_name AS \"verified_by_name?\", d.verified_at\n           FROM pest_diagnoses d\n           LEFT JOIN plots p ON p.id = d.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           JOIN users u ON u.id = d.created_by\n           LEFT JOIN users v ON v.id = d.verified_by\n           WHERE ($1::int IS NULL OR d.created_at >= now() - make_interval(days => $1))\n             AND ($4::bool IS NULL OR (d.disease <> '') = $4)\n           ORDER BY d.created_at DESC, d.id DESC\n           LIMIT $2 OFFSET $3",
+  "query": "SELECT d.id, p.name AS \"plot_name?\", p.hill_id AS \"hill_id?\", h.name AS \"hill_name?\", d.note, d.thumbnail,\n                  u.full_name AS created_by_name, d.created_at,\n                  d.asked_at IS NOT NULL AS \"is_asked!\", d.sample_count, d.disease, d.is_unsure,\n                  v.full_name AS \"verified_by_name?\", d.verified_at,\n                  d.outcome AS \"outcome: Outcome\", d.treatments, d.outcome_note, d.medicine_group\n           FROM pest_diagnoses d\n           LEFT JOIN plots p ON p.id = d.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           JOIN users u ON u.id = d.created_by\n           LEFT JOIN users v ON v.id = d.verified_by\n           WHERE ($1::int IS NULL OR d.created_at >= now() - make_interval(days => $1))\n             AND ($4::bool IS NULL OR (d.disease <> '') = $4)\n           ORDER BY d.created_at DESC, d.id DESC\n           LIMIT $2 OFFSET $3",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "hill_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "plots",
+            "name": "hill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "hill_name?",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "note",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "thumbnail",
         "type_info": "Bytea",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "created_by_name",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -81,13 +92,13 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "is_asked!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "sample_count",
         "type_info": "Int4",
         "origin": {
@@ -98,7 +109,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "disease",
         "type_info": "Text",
         "origin": {
@@ -109,7 +120,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "is_unsure",
         "type_info": "Bool",
         "origin": {
@@ -120,7 +131,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "verified_by_name?",
         "type_info": "Text",
         "origin": {
@@ -131,13 +142,57 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "verified_at",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
             "table": "pest_diagnoses",
             "name": "verified_at"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "outcome: Outcome",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "treatments",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "treatments"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "outcome_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "outcome_note"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "medicine_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "medicine_group"
           }
         }
       }
@@ -158,13 +213,18 @@
       false,
       false,
       false,
+      false,
       null,
       false,
       false,
       false,
       false,
-      true
+      true,
+      true,
+      false,
+      false,
+      false
     ]
   },
-  "hash": "a50a0e142dcfc9f0bba72975f87debf872b87b0372c347d88cb6e3b2df995118"
+  "hash": "3a9d94767e95c12732cad135169c397de492d5cf9171306cca11843580d45d09"
 }

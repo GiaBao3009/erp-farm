@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.done_on, l.kind AS \"kind: FarmLogKind\", h.name AS \"hill_name?\",\n                  ARRAY(\n                      SELECT DISTINCT s.name\n                      FROM stock_movements m\n                      JOIN supplies s ON s.id = m.supply_id\n                      WHERE m.farm_log_id = l.id AND s.category = 'fertilizer'\n                      ORDER BY s.name\n                  ) AS \"fertilizers!\",\n                  EXISTS (\n                      SELECT 1\n                      FROM stock_movements m\n                      JOIN supplies s ON s.id = m.supply_id\n                      WHERE m.farm_log_id = l.id AND s.category = 'pesticide'\n                  ) AS \"has_medicine!\",\n                  ARRAY(\n                      SELECT DISTINCT g.code\n                      FROM stock_movements m\n                      JOIN supplies s ON s.id = m.supply_id\n                      CROSS JOIN unnest(s.moa_groups) AS g (code)\n                      WHERE m.farm_log_id = l.id\n                      ORDER BY g.code\n                  ) AS \"moa_groups!\",\n                  ARRAY(\n                      SELECT DISTINCT g.code\n                      FROM stock_movements m\n                      JOIN supplies s ON s.id = m.supply_id\n                      CROSS JOIN unnest(s.pests) AS g (code)\n                      WHERE m.farm_log_id = l.id\n                      ORDER BY g.code\n                  ) AS \"pests!\"\n           FROM farm_logs l\n           LEFT JOIN plots p ON p.id = l.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE l.cancelled_at IS NULL AND l.done_on >= $1\n           ORDER BY l.done_on DESC, l.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "done_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "done_on"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "fertilizers!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "has_medicine!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "moa_groups!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "pests!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ff4d4ad0310344a168a64feb53d73de218affb0ab58be3d844df131ceb99a6c3"
+}

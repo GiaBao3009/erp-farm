@@ -1,0 +1,17 @@
+<h2>
+  {{ card().title }}
+</h2>
+
+<!-- Các việc -->
+<ul>
+  @for (step of card().steps; track step) {
+    <li>
+      {{ step }}
+    </li>
+  }
+</ul>
+
+<!-- Tài liệu gốc -->
+@if (card().sources; as sources) {
+  <app-source-links [sources]="sources" />
+}

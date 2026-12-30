@@ -1,0 +1,116 @@
+<h3>
+  {{ text.result }}
+</h3>
+
+@if (draft(); as value) {
+  <!-- Cây ra sao -->
+  <fieldset class="choice">
+    <legend>
+      {{ text.outcome }}
+    </legend>
+    @for (item of outcomes; track item.value) {
+      <button
+        class="chip"
+        type="button"
+        [attr.aria-pressed]="value.outcome === item.value"
+        (click)="change({ outcome: item.value })"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </fieldset>
+
+  <!-- Đã làm gì, chọn nhiều việc được -->
+  <fieldset class="choice">
+    <legend>
+      {{ text.steps }}
+    </legend>
+    @for (step of steps(); track step) {
+      <button
+        class="chip"
+        type="button"
+        [attr.aria-pressed]="value.steps.includes(step)"
+        (click)="toggleStep(step)"
+      >
+        {{ step }}
+      </button>
+    }
+  </fieldset>
+
+  <!-- Ghi thêm -->
+  <label class="field">
+    {{ text.note }}
+    <input
+      #note
+      autocomplete="off"
+      maxlength="300"
+      type="text"
+      [value]="value.note"
+      (input)="change({ note: note.value })"
+    />
+  </label>
+
+  <!-- Nhóm thuốc đã dùng -->
+  <fieldset class="choice">
+    <legend>
+      {{ text.usedGroup }}
+    </legend>
+    @for (item of groups(); track item.value) {
+      <button
+        class="chip"
+        type="button"
+        [attr.aria-pressed]="value.group === item.value"
+        (click)="change({ group: item.value })"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </fieldset>
+
+  @if (error() ?? serverError(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+    </p>
+  }
+
+  <!-- Nút Thôi, Lưu -->
+  <div class="actions">
+    <button class="button" type="button" (click)="close()">
+      {{ text.cancel }}
+    </button>
+    <button class="button button--primary" type="button" [disabled]="isBusy()" (click)="save()">
+      {{ value.outcome === 'not_better' ? text.saveOnly : text.saveToLibrary }}
+    </button>
+  </div>
+} @else if (result(); as value) {
+  <!-- Kết quả đã ghi -->
+  <p class="saved" [class.saved--failed]="isFailed()">
+    {{ value.title }}
+  </p>
+  <p>
+    {{ value.done }}
+    {{ value.medicine }}.
+  </p>
+  <div class="links">
+    @if (!isFailed()) {
+      <a class="button" [routerLink]="['/pests/library/view', libraryId()]">
+        {{ text.openLibrary }}
+      </a>
+    }
+    @if (canEdit()) {
+      <button class="button" type="button" (click)="open()">
+        {{ text.redo }}
+      </button>
+    }
+  </div>
+} @else {
+  <!-- Chưa ghi kết quả -->
+  <p>
+    {{ text.resultHint }}
+  </p>
+  @if (canEdit()) {
+    <button class="button" type="button" (click)="open()">
+      {{ text.record }}
+    </button>
+  }
+}

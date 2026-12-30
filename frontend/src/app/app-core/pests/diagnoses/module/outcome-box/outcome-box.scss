@@ -1,0 +1,58 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-small);
+}
+
+h3,
+p {
+  margin: 0;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    float: none;
+    width: 100%;
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 700;
+  }
+
+  // Tên việc có thể dài, cho xuống dòng
+  .chip {
+    height: auto;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+.field,
+.actions {
+  width: 100%;
+}
+
+.saved {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.saved--failed {
+  color: var(--color-left-text);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

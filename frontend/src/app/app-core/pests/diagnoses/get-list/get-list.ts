@@ -6,6 +6,8 @@ import { AuthService } from '~/services/auth.service';
 import { apiErrorMessage } from '~/shared/api-error';
 import { EmptyState } from '~/shared/empty-state/empty-state';
 import { VI } from '~/shared/i18n/vi';
+import { findEntry, isSameDisease, successesOf } from '~/shared/pest-library/find-entry';
+import { Treatment } from '~/shared/pest-library/library.type';
 import { PhotoPicker } from '~/shared/photo-picker/photo-picker';
 import { createRequestId } from '~/shared/request-id';
 import { jpegUrl, ShrunkPhoto } from '~/shared/shrink-photo';
@@ -14,11 +16,22 @@ import { VN_TIMEZONE } from '~/shared/vn-time';
 
 import { DiagnosesService } from '../diagnoses.service';
 import { Diagnosis, DiagnosisState } from '../diagnoses.type';
+import { CureBox } from '../module/cure-box/cure-box';
 import { DiseaseBox } from '../module/disease-box/disease-box';
+import { OutcomeBox } from '../module/outcome-box/outcome-box';
 
 // Chụp chỗ nghi bị sâu bệnh, AI nêu bệnh nghi ngờ, người ở vườn ghi bệnh thật
 @Component({
-  imports: [DatePipe, DiseaseBox, EmptyState, FormField, FormRoot, PhotoPicker],
+  imports: [
+    CureBox,
+    DatePipe,
+    DiseaseBox,
+    EmptyState,
+    FormField,
+    FormRoot,
+    OutcomeBox,
+    PhotoPicker,
+  ],
   selector: 'app-diagnoses-get-list',
   styleUrl: './get-list.scss',
   templateUrl: './get-list.html',
@@ -33,6 +46,7 @@ export class GetList {
   protected readonly canCreate = computed(() => this.auth.can('pests.diagnoses', 'create'));
   protected readonly canDelete = computed(() => this.auth.can('pests.diagnoses', 'delete'));
   protected readonly canVerify = computed(() => this.auth.can('pests.diagnoses', 'update'));
+  protected readonly canAssign = computed(() => this.auth.can('labor.attendance', 'create'));
   protected readonly summary = this.diagnosesService.getSummary();
   protected readonly plots = this.diagnosesService.getPlots();
 
@@ -67,6 +81,8 @@ export class GetList {
           place: item.hillName ?? VI.pests.noPlot,
           thumbnailUrl: jpegUrl(item.thumbnail),
           verdict: verdictOf(item),
+          canTreat: !!item.disease && !isSameDisease(item.disease, VI.pests.healthy),
+          deleteText: deleteTextOf(item),
         }))
       : [],
   );
@@ -80,6 +96,22 @@ export class GetList {
   protected readonly photo = this.diagnosesService.getPhoto(this.openId);
   protected readonly photoUrl = signal<string | undefined>(undefined);
   protected readonly openError = computed(() => errorText(this.photo.error()));
+  // Đã rõ bệnh và tài liệu có nêu nhóm thuốc thì mới hỏi Kho, lần phun trước
+  protected readonly medicines = this.diagnosesService.getMedicines(() => {
+    const open = this.items().find(({ id }) => id === this.openId());
+    return open && findEntry(open.disease)?.cure?.groups.length ? open.id : undefined;
+  });
+  protected readonly hints = computed(() =>
+    this.medicines.hasValue() ? this.medicines.value() : { inStock: [], lastGroups: [] },
+  );
+  private readonly successList = this.diagnosesService.getSuccesses();
+  // Những lần khác đã xử lý đúng bệnh này
+  protected readonly successes = computed(() => {
+    const open = this.items().find(({ id }) => id === this.openId());
+    if (!open?.disease || !this.successList.hasValue()) return [];
+    return successesOf(this.successList.value(), open.disease).filter(({ id }) => id !== open.id);
+  });
+  protected readonly outcomeError = signal<string | undefined>(undefined);
   protected readonly confirmingId = signal<string | undefined>(undefined);
   protected readonly isBusy = signal(false);
   // Ảnh đang chờ AI trả lời
@@ -110,6 +142,7 @@ export class GetList {
 
   protected toggle(id: string): void {
     this.confirmingId.set(undefined);
+    this.outcomeError.set(undefined);
     this.openId.update((openId) => (openId === id ? undefined : id));
   }
 
@@ -132,6 +165,22 @@ export class GetList {
     }
   }
 
+  // Ghi kết quả xử lý. Lưu được thì lịch sử tải lại, ô ghi đóng
+  protected async saveOutcome(id: string, treatment: Treatment, box: OutcomeBox): Promise<void> {
+    if (this.isBusy()) return;
+    this.isBusy.set(true);
+    this.outcomeError.set(undefined);
+    try {
+      await this.diagnosesService.saveOutcome(id, treatment);
+      box.close();
+      this.reload();
+    } catch (error) {
+      this.outcomeError.set(apiErrorMessage(error));
+    } finally {
+      this.isBusy.set(false);
+    }
+  }
+
   // Hỏi AI. Lỗi thì ảnh vẫn còn, bấm hỏi lại được
   protected async ask(id: string): Promise<void> {
     if (this.askingId()) return;
@@ -150,6 +199,7 @@ export class GetList {
   protected reload(): void {
     this.diagnoses.reload();
     this.summary.reload();
+    this.successList.reload();
   }
 
   private async save(): Promise<void> {
@@ -183,4 +233,10 @@ function verdictOf(item: Diagnosis): { label: string; tone: string } {
   if (item.isRight === false) return { label: `${verdict.wrong} ${item.disease}`, tone: 'danger' };
   if (item.disease) return { label: `${verdict.known} ${item.disease}`, tone: 'success' };
   return { label: item.isUnsure ? verdict.unsure : verdict.waiting, tone: 'working' };
+}
+
+// Câu hỏi lại trước khi xóa, nói rõ mất gì
+function deleteTextOf({ disease, treatment }: Diagnosis): string {
+  if (treatment && treatment.outcome !== 'not_better') return VI.pests.deleteTreatedConfirm;
+  return disease ? VI.pests.deleteKnownConfirm : VI.pests.deleteConfirm;
 }

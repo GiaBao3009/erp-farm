@@ -3,6 +3,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 
 import { apiErrorMessage } from '~/shared/api-error';
 import { VI } from '~/shared/i18n/vi';
+import { isSameDisease } from '~/shared/pest-library/find-entry';
 import { VN_TIMEZONE } from '~/shared/vn-time';
 
 import { DiagnosesService } from '../../diagnoses.service';
@@ -38,6 +39,9 @@ export class DiseaseBox {
     VI.pests.otherDisease,
   ]);
 
+  // Tên bệnh mới đang chờ xác nhận, vì đổi bệnh thì bỏ kết quả xử lý đã ghi
+  protected readonly pending = signal<{ disease: string | null } | undefined>(undefined);
+
   protected pick(name: string): void {
     this.picked.set(name);
     this.error.set(undefined);
@@ -48,6 +52,7 @@ export class DiseaseBox {
     this.isPicking.set(false);
     this.picked.set(undefined);
     this.otherName.set('');
+    this.pending.set(undefined);
     this.error.set(undefined);
   }
 
@@ -58,10 +63,19 @@ export class DiseaseBox {
       this.error.set(VI.pests.diseaseRequired);
       return;
     }
-    void this.save(name);
+    this.request(name);
   }
 
-  // `null` là đã xem mà vẫn chưa rõ
+  // Đã ghi kết quả xử lý mà đổi sang bệnh khác thì hỏi lại. `null` là đã xem mà vẫn chưa rõ
+  protected request(disease: string | null): void {
+    const { disease: before, treatment } = this.diagnosis();
+    if (treatment && !isSameDisease(before, disease ?? '')) {
+      this.pending.set({ disease });
+      return;
+    }
+    void this.save(disease);
+  }
+
   protected async save(disease: string | null): Promise<void> {
     if (this.isBusy()) return;
     this.isBusy.set(true);

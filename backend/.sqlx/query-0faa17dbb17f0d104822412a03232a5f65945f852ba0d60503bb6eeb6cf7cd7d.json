@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pest_diagnoses\n         SET outcome = $2, treatments = $3, outcome_note = $4, medicine_group = $5,\n             outcome_by = $6, outcome_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0faa17dbb17f0d104822412a03232a5f65945f852ba0d60503bb6eeb6cf7cd7d"
+}

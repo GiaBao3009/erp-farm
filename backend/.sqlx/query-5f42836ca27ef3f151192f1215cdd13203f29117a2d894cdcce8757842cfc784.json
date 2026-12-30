@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT moa_groups\n         FROM supplies\n         WHERE is_active AND category = 'pesticide' AND quantity > 0 AND moa_groups <> '{}'\n         ORDER BY moa_groups",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "moa_groups",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "supplies",
+            "name": "moa_groups"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5f42836ca27ef3f151192f1215cdd13203f29117a2d894cdcce8757842cfc784"
+}

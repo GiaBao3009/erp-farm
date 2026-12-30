@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.name AS hill_name, l.kind AS \"kind: FarmLogKind\", MAX(l.done_on) AS \"done_on!\"\n           FROM farm_logs l\n           JOIN plots p ON p.id = l.plot_id OR (l.plot_id IS NULL AND p.is_active)\n           JOIN hills h ON h.id = p.hill_id\n           WHERE l.cancelled_at IS NULL\n           GROUP BY h.name, l.kind\n           ORDER BY h.name, MAX(l.done_on) DESC, l.kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hill_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: FarmLogKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "farm_logs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "done_on!",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "0470ffec94b07bc0cc15ca802921d9bed8763e4e0f46c80b9965b5342a698d9b"
+}

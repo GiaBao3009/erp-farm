@@ -246,3 +246,138 @@ async fn ai_guesses_and_a_person_writes_the_real_disease(db: PgPool) {
     let removed = app.send(Method::DELETE, &uris[1], Some(&admin), None).await;
     assert_eq!(removed.status, StatusCode::NO_CONTENT);
 }
+
+#[sqlx::test]
+async fn a_treatment_that_worked_goes_to_the_library(db: PgPool) {
+    let app = TestApp::new(db);
+    let admin = app.admin().await.on("pests.diagnoses");
+    let plots = app.get(&format!("{URL}/plots"), &admin).await;
+    let plot_id = plots.body[0]["id"].clone();
+    let saved = app
+        .send(Method::POST, URL, Some(&admin), Some(photo(1, &plot_id)))
+        .await;
+    let uri = format!("{URL}/{}", saved.body.as_str().unwrap());
+    let put = async |path: &str, body: Value| {
+        app.send(
+            Method::PUT,
+            &format!("{uri}/{path}"),
+            Some(&admin),
+            Some(body),
+        )
+        .await
+        .status
+    };
+    let successes = async || {
+        let body = app.get(&format!("{URL}/successes"), &admin).await.body;
+        body.as_array().unwrap().clone()
+    };
+    let cured = json!({
+        "outcome": "cured", "steps": ["Cạo sạch vỏ thối"], "note": " Làm sáng sớm ",
+        "group": "FRAC 4 + M03",
+    });
+
+    // Chưa rõ bệnh, hoặc cây khỏe, thì chưa ghi kết quả được
+    assert_eq!(
+        put("outcome", cured.clone()).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    put("disease", json!({ "disease": "Cây khỏe" })).await;
+    assert_eq!(
+        put("outcome", cured.clone()).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    put("disease", json!({ "disease": "Nứt thân xì mủ" })).await;
+
+    // Thiếu việc đã làm, hoặc ghi tên thuốc thay cho nhóm
+    for (key, value) in [
+        ("steps", json!([])),
+        ("group", json!("Thuốc A")),
+        ("group", json!("")),
+    ] {
+        let mut wrong = cured.clone();
+        wrong[key] = value;
+        wrong["note"] = json!("");
+        assert_eq!(
+            put("outcome", wrong).await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+
+    // Khỏi, có đỡ thì vào Thư viện. Không đỡ thì không
+    assert_eq!(put("outcome", cured.clone()).await, StatusCode::NO_CONTENT);
+    let found = successes().await;
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["disease"], "Nứt thân xì mủ");
+    assert_eq!(found[0]["treatment"]["note"], "Làm sáng sớm");
+    assert_eq!(found[0]["treatment"]["group"], "FRAC 4 + M03");
+    let mut failed = cured.clone();
+    failed["outcome"] = json!("not_better");
+    failed["group"] = json!("none");
+    put("outcome", failed).await;
+    assert!(successes().await.is_empty());
+
+    // Ghi lại đúng tên bệnh cũ thì giữ kết quả, đổi bệnh khác thì bỏ
+    put("outcome", cured).await;
+    put("disease", json!({ "disease": "nứt thân xì mủ" })).await;
+    assert_eq!(successes().await.len(), 1);
+    put("disease", json!({ "disease": "Thối rễ" })).await;
+    assert!(successes().await.is_empty());
+    let list = app.get(&format!("{URL}?days=30"), &admin).await.body;
+    assert_eq!(list["items"][0]["treatment"], Value::Null);
+    let actions = app.audit_actions("pest_diagnoses").await;
+    assert_eq!(
+        actions.iter().filter(|action| *action == "outcome").count(),
+        3
+    );
+}
+
+#[sqlx::test]
+async fn medicine_hints_only_show_groups(db: PgPool) {
+    let app = TestApp::new(db);
+    let admin = app.admin().await.on("pests.diagnoses");
+    let plots = app.get(&format!("{URL}/plots"), &admin).await;
+    let plot_id = plots.body[0]["id"].clone();
+    let saved = app
+        .send(Method::POST, URL, Some(&admin), Some(photo(1, &plot_id)))
+        .await;
+    // Thuốc A còn hàng và đã phun ở đồi này, Thuốc B hết hàng
+    sqlx::query(
+        "WITH s AS (
+             INSERT INTO supplies (name, category, unit, quantity, moa_groups)
+             VALUES ('Thuốc A', 'pesticide', 'chai', 5, '{FRAC 4,FRAC M03}'),
+                    ('Thuốc B', 'pesticide', 'chai', 0, '{FRAC 40}')
+             RETURNING id, name
+         ), l AS (
+             INSERT INTO farm_logs (request_id, kind, plot_id, done_on, note, created_by)
+             SELECT gen_random_uuid(), 'spraying', $1::uuid, CURRENT_DATE, '', id
+             FROM users LIMIT 1 RETURNING id, created_by
+         )
+         INSERT INTO stock_movements (request_id, supply_id, kind, quantity, moved_on, farm_log_id, created_by)
+         SELECT gen_random_uuid(), s.id, 'issue', 1, CURRENT_DATE, l.id, l.created_by FROM s, l
+         WHERE s.name = 'Thuốc A'",
+    )
+    .bind(plot_id.as_str().unwrap())
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let uri = format!("{URL}/{}/medicines", saved.body.as_str().unwrap());
+    let hints = app.get(&uri, &admin).await.body;
+    let groups = json!(["FRAC 4", "FRAC M03"]);
+    assert_eq!(hints, json!({ "inStock": [groups], "lastGroups": groups }));
+
+    // Không được xem Kho, Nhật ký thì không gửi
+    let user_id = app.create_user(&admin, "0911111111").await;
+    let permissions = json!({ "pests.diagnoses": rights(true, false, false, false) });
+    app.create_group(&admin, "Xem bệnh", &[&user_id], permissions)
+        .await;
+    let viewer = app.caller("0911111111").await.on("pests.diagnoses");
+    let hints = app.get(&uri, &viewer).await.body;
+    assert_eq!(hints, json!({ "inStock": [], "lastGroups": [] }));
+    let body = json!({ "outcome": "cured", "steps": ["Tỉa cành"], "group": "none" });
+    let outcome = uri.replace("medicines", "outcome");
+    let denied = app
+        .send(Method::PUT, &outcome, Some(&viewer), Some(body))
+        .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+}

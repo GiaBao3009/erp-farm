@@ -29,26 +29,77 @@
           </figure>
         }
       </div>
-    } @else {
-      <p class="no-photo">
-        {{ text.noAllowedPhoto }}
-      </p>
+    } @else if (!isOwn()) {
+      <div class="missing">
+        <p class="no-photo">
+          {{ text.noAllowedPhoto }}
+        </p>
+        <!-- Trang có hình trong tài liệu gốc -->
+        @if (entry.reference; as reference) {
+          <a class="reference" target="_blank" rel="noopener" [href]="reference.url">
+            <strong>
+              {{ text.reference }}
+            </strong>
+            <span class="hint">
+              {{ reference.pages }}
+            </span>
+          </a>
+        }
+      </div>
     }
 
     <div class="content">
       <!-- Dấu hiệu nhận biết -->
-      <section>
-        <h2>
-          {{ text.signs }}
-        </h2>
-        <ul>
-          @for (sign of entry.signs; track sign) {
-            <li>
-              {{ sign }}
-            </li>
-          }
-        </ul>
-      </section>
+      @if (entry.signs.length > 0) {
+        <section>
+          <h2>
+            {{ text.signs }}
+          </h2>
+          <ul>
+            @for (sign of entry.signs; track sign) {
+              <li>
+                {{ sign }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- Cách phòng riêng của bệnh này -->
+      @if (entry.prevention; as prevention) {
+        <section class="box">
+          <h2>
+            {{ text.prevention }}
+          </h2>
+          <ul>
+            @for (step of prevention.steps; track step) {
+              <li>
+                {{ step }}
+              </li>
+            }
+          </ul>
+          <app-source-links [sources]="prevention.sources" />
+        </section>
+      } @else if (!entry.isHealthy && !isOwn()) {
+        <section class="box">
+          <h2>
+            {{ text.prevention }}
+          </h2>
+          <p>
+            {{ text.noPrevention }}
+          </p>
+        </section>
+      }
+
+      <!-- Vườn mình đã làm và có kết quả -->
+      @if (successes().length > 0) {
+        <section class="box">
+          <h2>
+            {{ treatmentText.own }}
+          </h2>
+          <app-success-list [successes]="successes()" />
+        </section>
+      }
 
       <!-- Cách chữa: việc làm tay, nhóm thuốc, khi nào làm lại -->
       <section class="cure">
@@ -105,17 +156,17 @@
       </section>
 
       <!-- Mở tài liệu gốc -->
-      <p class="tip">
-        {{ text.documents }}:
-        @for (source of sources; track source.url; let last = $last) {
-          <a target="_blank" rel="noopener" [href]="source.url">{{ source.label }}</a>{{
-            last ? '.' : '; '
-          }}
-        }
-      </p>
+      @if (!isOwn()) {
+        <section>
+          <h3>
+            {{ text.documents }}
+          </h3>
+          <app-source-links [sources]="sources" />
+        </section>
+      }
     </div>
   </div>
-} @else {
+} @else if (!successList.isLoading()) {
   <!-- Địa chỉ sai -->
   <app-empty-state icon="camera" [title]="text.missingTitle" [description]="text.missing" />
 }

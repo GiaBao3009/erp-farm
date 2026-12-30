@@ -36,6 +36,11 @@ const DUPLICATE_SUPPLY: &str = "Đã có vật tư tên này";
 const NOT_ENOUGH_TO_REVERSE: &str =
     "Hàng của phiếu nhập này đã xuất bớt nên không hủy được. Hủy phiếu xuất trước";
 
+/// Nhóm thuốc còn trong Kho, để Sâu bệnh nhắc nhóm nào có sẵn.
+pub async fn groups_in_stock(db: &PgPool) -> Result<Vec<Vec<String>>, AppError> {
+    Ok(repo::list_groups_in_stock(db).await?)
+}
+
 pub async fn overview(db: &PgPool, actor: &CurrentUser) -> Result<StockOverview, AppError> {
     let counts = repo::count_on(db, repo::today(db).await?).await?;
     let supplies = repo::list_supplies(db).await?;

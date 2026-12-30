@@ -1,33 +1,20 @@
-export type LibraryPart = 'leaf' | 'trunk' | 'root' | 'fruit' | 'insect';
+import { SourceLink } from '~/shared/pest-library/library.type';
 
-export interface PhotoCredit {
-  author: string;
-  url: string;
-}
-
-export interface LibraryPhoto {
-  url: string;
-  caption: string;
-  credit: PhotoCredit;
-}
-
-// Cách chữa có trong tài liệu
-export interface LibraryCure {
+// Một thẻ lời khuyên: tiêu đề và các việc
+export interface AdviceCard {
+  title: string;
   steps: string[];
-  when: string;
-  groups: string[];
-  // Khi nào làm lại, trống nếu tài liệu không nêu
-  again: string;
+  sources?: SourceLink[];
 }
 
-export interface LibraryEntry {
-  id: string;
-  name: string;
-  parts: LibraryPart[];
-  photos: LibraryPhoto[];
-  signs: string[];
-  source: string;
-  cure?: LibraryCure;
-  // Lời dặn khi tài liệu không có cách chữa riêng
-  advice?: string;
+// Cách chăm sóc của một năm
+export interface CareYear {
+  // Nằm trên địa chỉ: ?year=2
+  year: string;
+  label: string;
+  heading: string;
+  cards: AdviceCard[];
+  // Lượng phân cho một cây, cả năm. Trống là tài liệu không có bảng
+  fertilizer: { label: string; amount: string }[];
+  sources: SourceLink[];
 }

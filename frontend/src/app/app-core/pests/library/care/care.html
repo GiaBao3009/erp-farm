@@ -1,0 +1,70 @@
+<app-library-head />
+
+<!-- Chọn năm -->
+<nav class="chips" [attr.aria-label]="text.yearLabel">
+  @for (item of years; track item.year) {
+    <a
+      class="chip"
+      routerLink="/pests/library/care"
+      [queryParams]="{ year: item.year }"
+      [attr.aria-current]="care().year === item.year ? 'true' : null"
+    >
+      {{ item.label }}
+    </a>
+  }
+</nav>
+
+<!-- Tên năm, vườn có đang ở năm này không -->
+<div class="heading">
+  <h2>
+    {{ care().heading }}
+  </h2>
+  @if (isCurrent()) {
+    <span class="badge badge--success">
+      {{ text.currentYear }}
+    </span>
+  }
+</div>
+
+<div class="cards">
+  <!-- Việc chính, theo mùa, đừng làm -->
+  @for (card of care().cards; track card.title) {
+    <app-advice-card class="card" [card]="card" />
+  }
+
+  <!-- Bảng lượng phân tham khảo -->
+  @if (care().fertilizer.length > 0) {
+    <section class="card">
+      <h2>
+        {{ text.fertilizer }}
+      </h2>
+      <dl class="amounts">
+        @for (row of care().fertilizer; track row.label) {
+          <div>
+            <dt>
+              {{ row.label }}
+            </dt>
+            <dd>
+              {{ row.amount }}
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="tip">
+        {{ text.fertilizerTip }}
+      </p>
+    </section>
+  }
+</div>
+
+<!-- Sang Cẩm nang để giao việc -->
+@if (canOpenGuides()) {
+  <p class="guides">
+    <a class="button button--wrap" routerLink="/farm/guides">
+      {{ text.openGuides }}
+    </a>
+  </p>
+}
+
+<!-- Tài liệu gốc -->
+<app-source-links [sources]="care().sources" />

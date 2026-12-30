@@ -11,10 +11,28 @@
     </span>
   </p>
   @if (canEdit()) {
-    <button class="button" type="button" (click)="isEditing.set(true)">
-      {{ text.editDisease }}
+    <button class="button button--wrap" type="button" (click)="isEditing.set(true)">
+      {{ diagnosis().treatment ? text.renameDisease : text.editDisease }}
     </button>
   }
+} @else if (pending(); as change) {
+  <!-- Đổi bệnh thì mất kết quả xử lý, hỏi lại -->
+  <p>
+    {{ text.renameConfirm }}
+  </p>
+  <div class="actions">
+    <button class="button" type="button" (click)="close()">
+      {{ text.cancel }}
+    </button>
+    <button
+      class="button button--danger"
+      type="button"
+      [disabled]="isBusy()"
+      (click)="save(change.disease)"
+    >
+      {{ text.renameYes }}
+    </button>
+  </div>
 } @else if (canEdit()) {
   @if (firstGuess() && !isPicking()) {
     <!-- AI đã đoán: hỏi đúng hay sai -->
@@ -24,14 +42,14 @@
         class="button button--primary"
         type="button"
         [disabled]="isBusy()"
-        (click)="save(firstGuess()!)"
+        (click)="request(firstGuess()!)"
       >
         {{ text.yes }}
       </button>
       <button class="button" type="button" (click)="isPicking.set(true)">
         {{ text.no }}
       </button>
-      <button class="button" type="button" [disabled]="isBusy()" (click)="save(null)">
+      <button class="button" type="button" [disabled]="isBusy()" (click)="request(null)">
         {{ text.unsure }}
       </button>
     </fieldset>
@@ -73,7 +91,7 @@
           {{ text.cancel }}
         </button>
       } @else {
-        <button class="button" type="button" [disabled]="isBusy()" (click)="save(null)">
+        <button class="button" type="button" [disabled]="isBusy()" (click)="request(null)">
           {{ text.unsure }}
         </button>
       }

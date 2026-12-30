@@ -1,0 +1,84 @@
+<h3>
+  {{ text.cure }}
+</h3>
+
+@if (entry()?.cure; as cure) {
+  <!-- Việc làm tay -->
+  <h4>
+    {{ libraryText.steps }}
+  </h4>
+  <ul>
+    @for (step of cure.steps; track step) {
+      <li>
+        {{ step }}
+      </li>
+    }
+  </ul>
+
+  <!-- Nhóm thuốc: xanh là Kho có, vàng là vừa phun lần trước -->
+  <h4>
+    {{ libraryText.medicine }}
+  </h4>
+  <p>
+    {{ cure.when }}
+  </p>
+  @if (groups().length > 0) {
+    <p class="groups">
+      @for (group of groups(); track group.name) {
+        <span class="badge" [class]="'badge--' + group.tone">
+          {{ group.name }}{{ group.hasStock ? ', ' + text.inStock : '' }}
+        </span>
+      }
+    </p>
+  }
+  @if (repeated(); as names) {
+    <p class="warning">
+      {{ text.lastSpray }} {{ diagnosis().hillName }} {{ text.used }} {{ names }}.
+      {{ text.changeGroup }}
+    </p>
+  }
+
+  <!-- Khi nào làm lại -->
+  @if (cure.again) {
+    <h4>
+      {{ libraryText.again }}
+    </h4>
+    <p>
+      {{ cure.again }}
+    </p>
+  }
+
+  <!-- Giao việc đầu tiên, trang giao việc sửa lại được -->
+  @if (canAssign()) {
+    <a
+      class="button"
+      routerLink="/labor/attendance/process"
+      [queryParams]="{ hillId: diagnosis().hillId, taskName: cure.steps[0] }"
+    >
+      {{ text.assign }}
+    </a>
+  }
+} @else {
+  <!-- Không có trong tài liệu, hoặc cây khỏe -->
+  <p>
+    {{ advice() }}
+  </p>
+}
+
+<!-- Nguồn, nhắc xem nhãn thuốc -->
+@if (entry(); as entry) {
+  <p class="tip">
+    {{ libraryText.from }} {{ entry.source }}.
+    @if (entry.cure) {
+      {{ libraryText.labelTip }}
+    }
+  </p>
+}
+
+<!-- Vườn mình đã làm và có kết quả -->
+@if (successes().length > 0) {
+  <h4>
+    {{ text.ownDone }}
+  </h4>
+  <app-success-list [successes]="successes()" />
+}

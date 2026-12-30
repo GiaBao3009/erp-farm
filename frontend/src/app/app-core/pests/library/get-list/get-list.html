@@ -1,9 +1,4 @@
-<!-- Tiêu đề -->
-<header class="page-header">
-  <h1>
-    {{ text.heading }}
-  </h1>
-</header>
+<app-library-head />
 
 <!-- Lọc theo chỗ bị bệnh -->
 <nav class="chips" [attr.aria-label]="text.filterLabel">
@@ -20,7 +15,22 @@
       {{ item.label }}
     </a>
   }
+  <a
+    class="chip"
+    routerLink="/pests/library/get-list"
+    [queryParams]="{ part: ownPart }"
+    [attr.aria-current]="part() === ownPart ? 'true' : null"
+  >
+    {{ treatmentText.own }}
+  </a>
 </nav>
+
+<!-- Không tải được phần Vườn mình đã làm, phần còn lại vẫn xem được -->
+@if (successes.error()) {
+  <p class="notice" role="alert">
+    {{ text.ownFailed }}
+  </p>
+}
 
 <!-- Lưới ảnh mẫu, bấm vào để xem dấu hiệu và cách chữa -->
 <ul class="list grid">
@@ -42,14 +52,14 @@
             {{ item.name }}
           </strong>
           <span class="hint">
-            {{ item.partNames }}
+            {{ item.note }}
           </span>
         </span>
       </a>
     </li>
   } @empty {
     <li>
-      {{ text.empty }}
+      {{ part() === ownPart ? text.emptyOwn : text.empty }}
     </li>
   }
 </ul>

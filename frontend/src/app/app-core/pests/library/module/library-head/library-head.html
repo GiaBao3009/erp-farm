@@ -1,0 +1,20 @@
+<!-- Tiêu đề -->
+<header class="page-header">
+  <h1>
+    {{ text.heading }}
+  </h1>
+</header>
+
+<!-- Chọn phần -->
+<nav class="segmented" [attr.aria-label]="text.viewLabel">
+  @for (view of text.views; track view.link) {
+    <a
+      class="segmented__item"
+      ariaCurrentWhenActive="page"
+      routerLinkActive="active"
+      [routerLink]="view.link"
+    >
+      {{ view.label }}
+    </a>
+  }
+</nav>

@@ -22,7 +22,7 @@ use crate::{
 
 const SCREENS: &[Screen] = &[PESTS_DIAGNOSES];
 
-/// Ảnh sâu bệnh: chụp, lưu, hỏi AI nghi bệnh gì, ghi bệnh thật.
+/// Ảnh sâu bệnh: chụp, lưu, hỏi AI nghi bệnh gì, ghi bệnh thật, ghi kết quả xử lý.
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
@@ -42,6 +42,10 @@ pub fn router() -> Router<AppState> {
             guard(get(handler::summary), View, SCREENS),
         )
         .route(
+            "/api/pests/diagnoses/successes",
+            guard(get(handler::successes), View, SCREENS),
+        )
+        .route(
             "/api/pests/diagnoses/{id}",
             guard(delete(handler::remove), Delete, SCREENS),
         )
@@ -56,5 +60,13 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/pests/diagnoses/{id}/disease",
             guard(put(handler::verify), Update, SCREENS),
+        )
+        .route(
+            "/api/pests/diagnoses/{id}/outcome",
+            guard(put(handler::save_outcome), Update, SCREENS),
+        )
+        .route(
+            "/api/pests/diagnoses/{id}/medicines",
+            guard(get(handler::medicines), View, SCREENS),
         )
 }

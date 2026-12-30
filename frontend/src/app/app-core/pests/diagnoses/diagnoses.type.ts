@@ -1,5 +1,8 @@
+import { Treatment } from '~/shared/pest-library/library.type';
+
 export interface Diagnosis {
   id: string;
+  hillId: string | null;
   hillName: string | null;
   note: string;
   // Ảnh nhỏ, JPEG dạng base64
@@ -18,6 +21,16 @@ export interface Diagnosis {
   isRight: boolean | null;
   verifiedByName: string | null;
   verifiedAt: string | null;
+  // Kết quả xử lý, null là chưa ghi
+  treatment: Treatment | null;
+}
+
+// Để chọn nhóm thuốc. Không được xem Kho, Nhật ký thì máy chủ trả về trống
+export interface MedicineHints {
+  // Mỗi loại thuốc còn hàng một dòng
+  inStock: string[][];
+  // Nhóm đã dùng ở lần phun trước của đồi này
+  lastGroups: string[];
 }
 
 export interface Guess {

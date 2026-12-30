@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, h.name AS \"hill_name?\", d.note AS sign, d.thumbnail, d.created_at, d.disease,\n                  d.outcome AS \"outcome!: Outcome\", d.treatments, d.outcome_note, d.medicine_group\n           FROM pest_diagnoses d\n           LEFT JOIN plots p ON p.id = d.plot_id\n           LEFT JOIN hills h ON h.id = p.hill_id\n           WHERE d.outcome IN ('cured', 'better')\n           ORDER BY d.created_at DESC, d.id DESC\n           LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hill_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hills",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sign",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "thumbnail",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "thumbnail"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "disease",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "disease"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "outcome!: Outcome",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "treatments",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "treatments"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "outcome_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "outcome_note"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "medicine_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pest_diagnoses",
+            "name": "medicine_group"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2c763895293ece3e87881565923acb9eb3d4b2f1356774b11d9ecbdbd7d6059b"
+}

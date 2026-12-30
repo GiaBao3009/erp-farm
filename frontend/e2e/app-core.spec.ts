@@ -184,6 +184,8 @@ const PATHS = [
   '/farm/farm-logs/process',
   '/pests/library/get-list',
   '/pests/library/view/thoi-re',
+  '/pests/library/prevention',
+  '/pests/library/care',
   '/farm/guides/process',
   '/warehouse/stock/supply',
   '/warehouse/stock/receive',

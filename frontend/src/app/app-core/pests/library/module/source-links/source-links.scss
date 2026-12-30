@@ -1,0 +1,12 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+a {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}

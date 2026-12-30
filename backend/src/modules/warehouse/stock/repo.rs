@@ -491,3 +491,15 @@ pub async fn list_used(db: impl PgExecutor<'_>, period: Period) -> sqlx::Result<
     .fetch_all(db)
     .await
 }
+
+/// Nhóm của từng loại thuốc còn trong Kho, mỗi loại một dòng. Không lấy tên, số lượng.
+pub async fn list_groups_in_stock(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Vec<String>>> {
+    sqlx::query_scalar!(
+        "SELECT DISTINCT moa_groups
+         FROM supplies
+         WHERE is_active AND category = 'pesticide' AND quantity > 0 AND moa_groups <> '{}'
+         ORDER BY moa_groups"
+    )
+    .fetch_all(db)
+    .await
+}

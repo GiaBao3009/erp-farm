@@ -21,11 +21,18 @@ describe('LIBRARY', () => {
   it('nhóm thuốc chỉ ghi mã IRAC, FRAC, không ghi tên thuốc hay liều', () => {
     const groups = LIBRARY.flatMap((entry) => entry.cure?.groups ?? []);
     expect(
-      groups.every((group) => /^(IRAC|FRAC) [A-Z]?\d+[A-Z]?( \+ [A-Z]?\d+[A-Z]?)?$/.test(group)),
+      groups.every((group) =>
+        /^(IRAC|FRAC) [A-Z]?\d+[A-Z]?( \+ ((IRAC|FRAC) )?[A-Z]?\d+[A-Z]?)?$/.test(group),
+      ),
     ).toBe(true);
     expect(JSON.stringify(LIBRARY)).not.toMatch(
       /mancozeb|metalaxyl|abamectin|fosetyl|\d+ ?(ml|g|kg|lít)\b/i,
     );
+  });
+
+  it('đủ 23 mục, mục nào chưa có ảnh thì có chỗ xem ảnh', () => {
+    expect(LIBRARY).toHaveLength(23);
+    for (const entry of LIBRARY) expect(entry.photos.length > 0).not.toBe(!!entry.reference);
   });
 
   it('ảnh nào cũng ghi tác giả, giấy phép và link gốc', () => {

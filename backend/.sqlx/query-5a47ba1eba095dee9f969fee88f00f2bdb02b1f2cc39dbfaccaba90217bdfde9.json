@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT disease FROM pest_diagnoses WHERE id = $1 FOR UPDATE",
+  "query": "SELECT plot_id FROM pest_diagnoses WHERE id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "disease",
-        "type_info": "Text",
+        "name": "plot_id",
+        "type_info": "Uuid",
         "origin": {
           "Table": {
             "table": "pest_diagnoses",
-            "name": "disease"
+            "name": "plot_id"
           }
         }
       }
@@ -21,8 +21,8 @@
       ]
     },
     "nullable": [
-      false
+      true
     ]
   },
-  "hash": "7af3d9fbbcbe82b561b30b445efc87e5456d1d941e9dc07257408aae6d2ac396"
+  "hash": "5a47ba1eba095dee9f969fee88f00f2bdb02b1f2cc39dbfaccaba90217bdfde9"
 }

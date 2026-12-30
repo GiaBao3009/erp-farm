@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pest_diagnoses\n         SET outcome = NULL, treatments = '{}', outcome_note = '', medicine_group = 'none',\n             outcome_by = NULL, outcome_at = NULL\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eb4663fc0ba32d51db320e45fec9924cc939f5d72d0603e19d69067cd0bf9a96"
+}

@@ -1,0 +1,24 @@
+<!-- Mỗi lần một dòng: ảnh ở vườn, đồi, ngày, kết quả, đã làm gì -->
+<ul class="list successes">
+  @for (row of rows(); track row.id) {
+    <li class="success">
+      <img class="success__photo" [alt]="text.ownPhoto" [src]="row.photoUrl" />
+      <span class="success__text">
+        <strong>
+          {{ row.place }}, {{ row.createdAt | date: 'dd/MM/yyyy' : timezone }}: {{ row.result }}
+        </strong>
+        <span>
+          {{ row.done }}
+        </span>
+        <span class="hint">
+          {{ row.medicine }}
+        </span>
+      </span>
+    </li>
+  }
+</ul>
+
+<!-- Nhắc đừng tin quá -->
+<p class="tip">
+  {{ text.ownTip }}
+</p>

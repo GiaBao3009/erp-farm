@@ -2,7 +2,8 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::model::{
-    DiagnosisRow, DiagnosisSnapshot, Guess, GuessRow, NewDiagnosis, PlotOption, Sample,
+    DiagnosisRow, DiagnosisSnapshot, Guess, GuessRow, NewDiagnosis, Outcome, PlotOption, Sample,
+    SuccessRow, Treatment,
 };
 
 pub async fn list(
@@ -14,10 +15,11 @@ pub async fn list(
 ) -> sqlx::Result<Vec<DiagnosisRow>> {
     sqlx::query_as!(
         DiagnosisRow,
-        r#"SELECT d.id, p.name AS "plot_name?", h.name AS "hill_name?", d.note, d.thumbnail,
+        r#"SELECT d.id, p.name AS "plot_name?", p.hill_id AS "hill_id?", h.name AS "hill_name?", d.note, d.thumbnail,
                   u.full_name AS created_by_name, d.created_at,
                   d.asked_at IS NOT NULL AS "is_asked!", d.sample_count, d.disease, d.is_unsure,
-                  v.full_name AS "verified_by_name?", d.verified_at
+                  v.full_name AS "verified_by_name?", d.verified_at,
+                  d.outcome AS "outcome: Outcome", d.treatments, d.outcome_note, d.medicine_group
            FROM pest_diagnoses d
            LEFT JOIN plots p ON p.id = d.plot_id
            LEFT JOIN hills h ON h.id = p.hill_id
@@ -183,14 +185,87 @@ pub async fn insert_guess(
     Ok(())
 }
 
-/// Bệnh thật đang ghi, `None` khi không có dòng này.
-pub async fn lock_disease(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<String>> {
-    sqlx::query_scalar!(
-        "SELECT disease FROM pest_diagnoses WHERE id = $1 FOR UPDATE",
+pub struct Known {
+    pub disease: String,
+    pub outcome: Option<Outcome>,
+    pub treatments: Vec<String>,
+    pub outcome_note: String,
+    pub medicine_group: String,
+}
+
+/// Bệnh thật và kết quả đang ghi, `None` khi không có dòng này.
+pub async fn lock_known(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Known>> {
+    sqlx::query_as!(
+        Known,
+        r#"SELECT disease, outcome AS "outcome: Outcome", treatments, outcome_note, medicine_group
+           FROM pest_diagnoses
+           WHERE id = $1
+           FOR UPDATE"#,
         id
     )
     .fetch_optional(db)
     .await
+}
+
+pub async fn clear_outcome(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE pest_diagnoses
+         SET outcome = NULL, treatments = '{}', outcome_note = '', medicine_group = 'none',
+             outcome_by = NULL, outcome_at = NULL
+         WHERE id = $1",
+        id
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+pub async fn save_outcome(
+    db: impl PgExecutor<'_>,
+    id: Uuid,
+    input: &Treatment,
+    outcome_by: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE pest_diagnoses
+         SET outcome = $2, treatments = $3, outcome_note = $4, medicine_group = $5,
+             outcome_by = $6, outcome_at = now()
+         WHERE id = $1",
+        id,
+        input.outcome as Outcome,
+        &input.steps,
+        input.note,
+        input.group,
+        outcome_by
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Những lần khỏi hoặc có đỡ, mới nhất đứng đầu.
+pub async fn list_successes(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<SuccessRow>> {
+    sqlx::query_as!(
+        SuccessRow,
+        r#"SELECT d.id, h.name AS "hill_name?", d.note AS sign, d.thumbnail, d.created_at, d.disease,
+                  d.outcome AS "outcome!: Outcome", d.treatments, d.outcome_note, d.medicine_group
+           FROM pest_diagnoses d
+           LEFT JOIN plots p ON p.id = d.plot_id
+           LEFT JOIN hills h ON h.id = p.hill_id
+           WHERE d.outcome IN ('cured', 'better')
+           ORDER BY d.created_at DESC, d.id DESC
+           LIMIT $1"#,
+        limit
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// `None` là không có ảnh này, `Some(None)` là ảnh chưa ghi đồi.
+pub async fn find_plot(db: impl PgExecutor<'_>, id: Uuid) -> sqlx::Result<Option<Option<Uuid>>> {
+    sqlx::query_scalar!("SELECT plot_id FROM pest_diagnoses WHERE id = $1", id)
+        .fetch_optional(db)
+        .await
 }
 
 /// `disease` trống là đã xem mà vẫn chưa rõ.
