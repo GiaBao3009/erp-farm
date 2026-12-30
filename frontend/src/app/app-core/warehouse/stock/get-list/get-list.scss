@@ -91,7 +91,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  grid-column: 2;
+}
+
+.supply__min,
+.supply__category {
+  grid-column: 2 / -1;
 }
 
 .supply__min,
@@ -124,6 +128,7 @@
   }
 
   .supply__category,
+  .supply__min,
   .supply__quantity,
   .supply__value {
     grid-row: auto;

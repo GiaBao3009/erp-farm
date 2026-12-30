@@ -324,13 +324,18 @@ test('không có quyền xem tiền thì không thấy tiền', async ({ page })
   await expect(page.getByLabel('Giá mua', { exact: false })).toHaveCount(0);
 });
 
-test('Tổng quan hiện vật tư sắp hết', async ({ page }) => {
+test('Tổng quan hiện vật tư sắp hết', async ({ page, isMobile }) => {
   await page.route('**/api/overview/dashboard', (route) =>
     route.fulfill({ json: { ...EMPTY_DASHBOARD, lowSupplies: [NPK] } }),
   );
   await page.goto('/overview/dashboard/main');
 
-  await expect(page.getByRole('heading', { name: 'Vật tư sắp hết' })).toBeVisible();
-  await expect(page.getByText('Còn 70,5 kg, mức tối thiểu 100 kg')).toBeVisible();
+  if (isMobile) {
+    // Điện thoại chỉ có con số, bấm vào mở Kho lọc sẵn
+    await expect(page.getByRole('link', { name: /Sắp hết hàng/ })).toContainText('1');
+  } else {
+    await expect(page.getByRole('heading', { name: 'Vật tư sắp hết' })).toBeVisible();
+    await expect(page.getByText('Còn 70,5 kg, mức tối thiểu 100 kg')).toBeVisible();
+  }
   await expectAccessible(page);
 });

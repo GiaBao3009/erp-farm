@@ -344,6 +344,15 @@ svg {
   right: 0.75rem;
   border-color: transparent;
   box-shadow: var(--shadow-raised);
+
+  // Điện thoại: nút gọn lại để không che nhãn đồi
+  @media (max-width: 47.99rem) {
+    top: 0.5rem;
+    right: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-size: 0.9375rem;
+  }
 }
 
 .compass {

@@ -2,3 +2,15 @@
   display: block;
   margin-bottom: 1rem;
 }
+
+// Điện thoại: 3 phần chia đều một hàng, chữ lớn vẫn vừa
+.segmented {
+  @media (max-width: 47.99rem) {
+    display: flex;
+
+    .segmented__item {
+      flex: 1 1 auto;
+      padding: 0 0.25rem;
+    }
+  }
+}

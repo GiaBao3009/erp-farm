@@ -17,7 +17,8 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 | `guides.view.ts` | Gom việc theo đồi để hiện |
 | `module/ask-box/` | Ô hỏi AI và câu trả lời từng đồi |
 | `advice.view.ts` | Chữ hiện cho từng tình trạng của câu trả lời |
-| BE `guides/advice/prompt.rs` | Câu dặn AI, gom số liệu gửi đi |
+| BE `guides/advice/service.rs` | Gom số liệu gửi đi, theo quyền của người hỏi |
+| BE `guides/advice/prompt.rs` | Câu dặn AI |
 | BE `guides/advice/read.rs` | Kiểm câu trả lời: nguồn, tên thuốc, liều, ngày |
 | BE `guides/advice/schedule.rs` | Chạy nền, 30 phút xem một lần, sáng thứ Hai thì soạn gợi ý |
 
@@ -30,6 +31,8 @@ Nhắc việc theo giai đoạn của cây. Mỗi đồi chọn một giai đo�
 ## 4. Lưu ý cho người sau
 
 - **Hỏi AI (30/12/2026):** `GET/POST /api/farm/guides/advice`, quyền Xem của `farm.guides`. Luật ở mục 5 của [logic.md](logic.md). **Chưa thử với Gemini thật**, test dùng máy chủ giả.
+- **Nhật ký 12 tháng (30/12/2026):** hỏi được cả chuyện đã làm (`answered`, không có nút Giao việc). Ngày AI nhắc mà máy chủ không gửi thì câu đó bị bỏ (`has_known_dates`).
+- Người không có quyền Nhật ký hỏi thì không gửi nhật ký, màn hình ghi rõ (`isLogHidden`). Gợi ý sáng thứ Hai soạn với đủ số liệu, ai xem được Cẩm nang đều đọc được.
 - AI trả lời bằng số thứ tự của đồi và việc, máy chủ đổi lại thành tên thật. Thêm số liệu gửi AI thì sửa `prompt.rs` và thêm vào test `sends_farm_facts_but_no_names_notes_or_money`.
 - Lọc tên thuốc theo tên thuốc trong Kho và bảng `moa_ingredients`. Thuốc không nằm ở hai chỗ này thì chỉ còn câu dặn AI chặn.
 - Máy chủ tắt cả ngày thứ Hai thì tuần đó không có gợi ý. Mới điền khóa thì chạy lại máy chủ.

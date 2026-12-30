@@ -34,7 +34,13 @@ describe('hillRow', () => {
 
 describe('basisText', () => {
   it('nói rõ khi chưa có nhật ký hoặc dự báo', () => {
-    const advice = { question: '', intro: '', askedOn: '2026-12-30', hills: [] };
+    const advice = {
+      question: '',
+      intro: '',
+      askedOn: '2026-12-30',
+      isLogHidden: false,
+      hills: [],
+    };
     expect(basisText({ ...advice, logUntil: '2026-12-28', forecastUntil: '2027-01-05' })).toBe(
       'Dựa trên: nhật ký tới ngày 28/12, dự báo tới ngày 05/01.',
     );

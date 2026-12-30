@@ -22,13 +22,13 @@
 
 | | Điện thoại (dưới 48rem) | Máy tính bảng (từ 48rem) | Máy tính (từ 64rem) |
 |---|---|---|---|
-| Menu | Viên thuốc nổi ở đáy, 4 nút | Cột trái, biểu tượng trên, chữ nhỏ dưới | Cột trái rộng 13rem (208px), biểu tượng và chữ nằm ngang |
-| Mục còn lại | Trong trang Thêm | Trong cột trái | Trong cột trái |
-| Nói AI | Nút xanh nổi góc phải dưới | Nút xanh cuối cột trái, trên Cài đặt | Như máy tính bảng |
+| Menu | Viên thuốc nổi ở đáy, 3 nút | Cột trái, biểu tượng trên, chữ nhỏ dưới | Cột trái rộng 13rem (208px), biểu tượng và chữ nằm ngang |
+| Mục còn lại | Hàng biểu tượng ở Tổng quan | Trong cột trái | Trong cột trái |
+| Nói AI | Nút tròn xanh ở giữa viên thuốc | Nút xanh ở đáy cột trái, luôn thấy khi cuộn | Như máy tính bảng |
 | Lề nội dung (trên, hai bên) | 12px, 16px | 20px, 20px | 20px, 24px |
 
 - Khung **đứng yên** khi chuyển màn, chỉ phần nội dung đổi. Cột trái không cuộn theo trang.
-- Thứ tự menu: Tổng quan, Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, Sự cố, AI Cẩm nang. Nói AI là nút riêng, không phải mục menu.
+- Thứ tự menu: Tổng quan, Đồi canh tác, Kho, Chấm công, Chi phí, Tài chính, AI Cẩm nang. Sự cố là thẻ thứ hai trong Đồi canh tác (Các đồi, Sự cố kèm số chưa xử lý, Nhật ký), Hy dặn 30/12/2026. Nói AI là nút riêng, không phải mục menu.
 - Thứ tự một trang từ trên xuống: **thẻ chuyển màn → tiêu đề và nút chính bên phải → chọn kỳ → khối tổng → bộ lọc → danh sách**. Thiếu phần nào thì bỏ qua, không đổi thứ tự.
 - Các màn cùng một mảng chuyển bằng **thẻ viên thuốc**. Thẻ đang mở tô xanh đậm.
 - Mỗi màn phải có bố cục cho cả ba cỡ, không được tràn ngang.
@@ -41,10 +41,15 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 **Khung**
 
 - App là trang web **thêm ra màn hình chính** (PWA), không phải app trên App Store. iPhone cần iOS 16.4 trở lên và phải mở từ màn hình chính mới nhận được tin báo.
-- Menu đáy đúng 4 nút: **Tổng quan, Đồi, Chấm công, Thêm**. Nút đang mở là viên thuốc xanh đậm, biểu tượng và chữ nằm ngang. Các nút khác biểu tượng trên, chữ dưới.
-- Trang **Thêm** chứa Kho, Chi phí, Tài chính, Sự cố, AI Cẩm nang, Thời tiết, Cài đặt. Mỗi mục một thẻ: biểu tượng màu, tên, một câu ngắn nói trong đó có gì. Đang ở các mục đó thì nút Thêm sáng.
-- Nói AI nổi góc phải, ngay trên menu. Chỉ hiện ở trang xem, không hiện ở form để khỏi che nút Lưu. Cuối trang chừa 80px để không che dòng cuối.
-- Không hiện dòng tên app ở đầu trang. Chừa phần tai thỏ và vạch vuốt đáy của iPhone (`env(safe-area-inset-...)`).
+- Menu đáy đúng 3 nút (Hy chọn 30/12/2026): **Tổng quan, Nói AI, Chấm công**. Nói AI là nút tròn xanh đậm 70px ở giữa, nhô lên khỏi viên thuốc. Nút đang mở nền xanh nhạt, chữ xanh đậm.
+- Không còn trang Thêm. Tổng quan có một hàng 5 biểu tượng: Đồi, Kho, Chi phí, Tài chính, AI Cẩm nang. Thời tiết mở từ thẻ thời tiết, Cài đặt mở từ nút góc trên. Đang ở các mục này thì nút Tổng quan sáng.
+- Đầu trang Tổng quan (Hy dặn 30/12/2026): logo mầm cây, chữ "Quản lý vườn", ngày, ba nút tròn; nền trời xanh nhạt có đồi, cây và mặt trời, thời tiết nằm trong nền này trên MỘT dòng. Đầu trang cao tối đa khoảng 110px (Hy chê bản cao 186px là to, 30/12/2026). Hình trời đổi theo thời tiết thật (nắng, mây, mưa). Ba con số có biểu tượng ở góc phải.
+- Bấm một đồi trên bản đồ: ngay dưới bản đồ hiện ai đang làm gì, nút Mở đồi và Giao việc. Đồi chưa canh tác không có Giao việc. Bấm Việc nên làm: mở phiếu giao việc điền sẵn đồi và việc.
+- Việc trễ mở phần trễ hạn, Sắp hết hàng mở bộ lọc sắp hết. Người không có quyền Tổng quan: nút đầu của menu đáy vẫn là Thêm, để còn vào Cài đặt và đăng xuất.
+- Tổng quan từ trên xuống: ngày, thời tiết, ba con số (Người làm, Việc trễ, Sắp hết hàng), hàng biểu tượng, bản đồ, Việc nên làm. Mỗi thứ chỉ có một chỗ (Hy dặn "hạn chế những mục trùng nhau"): không thêm lại danh sách từng đồi, biểu đồ người làm, việc cả vườn, vật tư sắp hết, tiền khoán chờ. Máy tính giữ nguyên.
+- Cuối trang chừa 80px để menu đáy không che dòng cuối.
+- Thông báo (máy tính và điện thoại) không có việc trễ và hàng sắp hết vì đã có ở Tổng quan (Hy chọn 30/12/2026). Còn: nợ tới hạn, sự cố chưa xử lý, việc hết hạn hôm nay, đồi đang cách ly. Số trên chuông chỉ đếm các mục này.
+- Tên app chỉ hiện ở đầu trang Tổng quan. Chừa phần tai thỏ và vạch vuốt đáy của iPhone (`env(safe-area-inset-...)`).
 
 **Bố cục**
 
@@ -86,8 +91,9 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 - Font Be Vietnam Pro. Bốn cỡ chữ: `--text-hero` (con số chính), `--text-number`, `--text-item`, `--text-note`. Không tự đặt cỡ khác.
 - Chữ to nhỏ rõ ràng: con số quan trọng to nhất, dòng giải thích nhỏ và nhạt.
 - **Chữ không được tràn hay chạm viền ô** (Hy yêu cầu 30/12/2026). Chữ có dấu cách thì cho xuống dòng, không khóa một dòng bằng `nowrap` trong ô hẹp. Con số trong ô co theo bề rộng **thẻ** (`cqi`), không theo bề rộng màn hình. Thẻ quá hẹp thì mỗi số một hàng.
-- Thử chữ bằng nội dung dài nhất có thể gặp ("Năm thứ 12", tên người dài), ở 320, 360, 390, 768, 1100, 1280px và ở cỡ chữ Lớn.
-- **Cỡ chữ: Nhỏ 90%, Vừa 100%, Lớn 118%** (Hy yêu cầu 30/12/2026, app chưa có, ba mức % chờ Hy duyệt). Chọn trong Cài đặt, đổi cả app, nhớ riêng từng máy, mặc định Vừa. Đổi ở `font-size` của `html`, nên mọi cỡ chữ và khoảng cách phải dùng `rem`, không dùng `px`. Ô nhập luôn từ 16px trở lên và nút luôn từ 44px trở lên, kể cả ở mức Nhỏ.
+- Thử chữ bằng nội dung dài nhất có thể gặp, ở 360, 390, 1150, 1280px và cả ba cỡ chữ. Playwright tự dò chữ tràn khung (`horizontalOverflow` trong `e2e/session.ts`).
+- Hết chỗ thì giảm số cột hoặc xuống dòng, không ép chữ vào một dòng. Nút chữ dài dùng `.button--wrap`.
+- **Cỡ chữ: Nhỏ 90%, Vừa 100%, Lớn 115%** (Hy duyệt 30/12/2026). Chọn ở đầu pop-up Cài đặt, đổi cả app, nhớ riêng từng máy, mặc định Vừa. Đổi ở `font-size` của `html`, nên mọi cỡ chữ và khoảng cách phải dùng `rem`, không dùng `px`.
 
 ## 5. Nút và form
 
@@ -117,14 +123,14 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 |---|---|---|
 | Tổng quan | Gọn. Nút Chỉ đường đè góc trên bên phải bản đồ. Thông báo, Lịch sử, Cài đặt là pop-up góc trên | 28/12/2026 |
 | Tổng quan | Nền bản đồ chọn ảnh vệ tinh hoặc hình vẽ trong Cài đặt | 29/12/2026 |
-| Mọi màn, máy tính | Bỏ mục Cài đặt ở cột trái, gộp vào cụm viên thuốc góc phải trên: Thông báo, Lịch sử, Cài đặt. Để Cài đặt lúc nào cũng mở được thì cụm này hiện ở mọi màn, ngang hàng với thẻ. App chưa đổi, chờ duyệt bản mẫu | 30/12/2026 |
-| Đồi canh tác | Thẻ đồi: số cây và tuổi cây to nhất, diện tích và tháng trồng là dòng phụ. Không có nút Cẩm nang, tuổi cây không phải chỗ bấm. App chưa đổi, chờ duyệt bản mẫu | 30/12/2026 |
+| Cài đặt | Không nằm ở cột trái. Mở bằng nút thứ ba trong viên thuốc góc phải trên, chỉ ở Tổng quan. Đáy cột trái chỉ còn Nói AI. Ai không xem được Tổng quan thì cột trái vẫn có Cài đặt | 30/12/2026 |
+| Đồi canh tác | Thẻ đồi: số cây và tuổi cây là hai số to nhất, cạnh nhau. Diện tích, tháng trồng là chữ nhỏ cạnh tên đồi. Dưới là việc hôm nay, rồi một dòng nhật ký gần nhất. Không có nút Cẩm nang, tuổi cây không phải chỗ bấm | 30/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan, Sổ ghi, Nợ. Sổ ghi xếp theo ngày như nhật ký. Khoản trả xong gấp lại | 29/12/2026 |
-| AI Cẩm nang (trước là AI Sâu bệnh) | Hai thẻ: Cẩm nang mở trước, Sâu bệnh. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
+| AI Cẩm nang (trước là AI Sâu bệnh) | Ba thẻ: Cẩm nang mở trước, Sâu bệnh, Thư viện. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
 | Chấm công | Một trang, không trả tiền. Người làm tháng ở trên, thợ khoán ở dưới | 30/12/2026 |
 | Chi phí | Ba thẻ: Chi phí, Tiền công, Vật tư. Lương và tiền khoán nằm ở Tiền công | 30/12/2026 |
-| Thư viện | Lưới ảnh, bấm vào mở trang riêng. Máy tính 4 cột, ảnh trái chữ phải; điện thoại 2 cột, xếp dọc. Chưa có ảnh thì ghi rõ, không vẽ thay. Dưới ảnh có tên tác giả | 30/12/2026 |
-| Sâu bệnh | Ảnh mở ra: AI nghi ngờ, cách kiểm tra, rồi hỏi Đúng, Sai, Chưa rõ. Nhãn từng ảnh: chờ kiểm tra vàng, AI đúng xanh lá, AI sai đỏ | 30/12/2026 |
+| Thư viện | Ba phần: Bệnh, Phòng bệnh, Chăm sóc (năm 2 mở sẵn). Bệnh là lưới ảnh, bấm vào mở trang riêng. Máy tính 4 cột, ảnh trái chữ phải; điện thoại 2 cột, xếp dọc. Chưa có ảnh thì ghi rõ, không vẽ thay. Dưới ảnh có tên tác giả | 30/12/2026 |
+| Sâu bệnh | Ảnh mở ra: AI nghi ngờ, cách kiểm tra, rồi hỏi Đúng, Sai, Chưa rõ. Nhãn từng ảnh: chờ kiểm tra vàng, AI đúng xanh lá, AI sai đỏ. Rõ bệnh thì hiện Cách xử lý, rồi Kết quả xử lý | 30/12/2026 |
 
 ### Chấm công (Hy chốt 30/12/2026)
 

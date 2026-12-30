@@ -1,14 +1,15 @@
+// Điện thoại: số tiền và nút cùng dòng, không đủ chỗ thì nút xuống dòng
 :host {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.75rem;
 }
 
 .who {
   display: flex;
+  flex: 0 0 100%;
   flex-wrap: wrap;
-  grid-column: 1 / -1;
   align-items: center;
   gap: 0.25rem 0.5rem;
   overflow-wrap: anywhere;
@@ -16,7 +17,7 @@
 
 .work,
 .when {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   padding-left: 2.75rem;
   color: var(--color-text-muted);
   font-size: var(--text-note);
@@ -43,6 +44,7 @@ small {
 
 .act {
   display: flex;
+  margin-left: auto;
   justify-content: flex-end;
   gap: 0.5rem;
 }
@@ -50,6 +52,7 @@ small {
 // Máy tính: một dòng của bảng, cột trùng với hàng tên cột ở get-list.scss
 @container wages (min-width: 52rem) {
   :host {
+    display: grid;
     grid-template-columns: var(--columns);
     gap: 0 0.875rem;
   }
@@ -57,7 +60,6 @@ small {
   .who,
   .work,
   .when {
-    grid-column: auto;
     padding: 0;
     color: inherit;
     font-size: inherit;

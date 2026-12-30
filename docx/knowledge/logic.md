@@ -4,7 +4,6 @@
 **Cập nhật:** 2026-12-30
 
 > Đọc file này trước khi viết code nghiệp vụ. Đây là bản tóm tắt những gì Hy đã chốt và các phần nối với nhau ra sao. Chi tiết từng phần nằm ở file riêng ghi trong mục 6. **Cách tính tiền nằm ở [finance.md](finance.md).**
-> Luồng sắp làm, chưa có trong app, nằm ở mục 8.
 > Đổi một luật ở đây thì phải hỏi Hy trước, rồi sửa file này cùng lúc với code.
 
 ## 1. Ngữ cảnh
@@ -30,20 +29,19 @@ Quyền chặn ở BE. API không trả tiền cho người không có quyền, 
 
 | Menu | Bên trong |
 |---|---|
-| Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Bấm khối thời tiết thì mở trang Thời tiết. Góc trên có 3 nút mở pop-up: Thông báo, Lịch sử, Cài đặt |
-| Đồi canh tác | Các đồi (có sổ cây, nút mở Cẩm nang của đồi), Nhật ký canh tác |
+| Tổng quan | Bản đồ vườn, việc hôm nay, thời tiết. Góc trên có 3 nút mở pop-up: Thông báo, Lịch sử, Cài đặt. Điện thoại có thêm hàng biểu tượng mở các menu khác |
+| Đồi canh tác | Ba thẻ: Các đồi (có sổ cây), Sự cố (kèm số chưa xử lý), Nhật ký canh tác. Hy chốt 30/12/2026 |
 | Kho | Vật tư, nhập, xuất, sổ kho |
 | Chấm công | **Một trang**, không trả tiền: người làm tháng ở trên, thợ khoán ở dưới. Hy chốt 30/12/2026 |
 | Chi phí | Ba thẻ: Chi phí, Tiền công (tiền khoán và lương), Vật tư. Hy chốt 30/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan (số chính), Sổ ghi (mọi tiền vào, tiền ra theo ngày), Nợ (khoản vay, còn phải trả, tiền trả hộ). Hy chốt 29/12/2026 |
-| Sự cố | Hư hỏng, chuyện cần sửa: chưa xử lý, đã xử lý |
-| AI Cẩm nang | Hai thẻ: Cẩm nang (mở trước, có ô hỏi AI), Sâu bệnh (chụp ảnh, lịch sử). Nằm cuối menu. Hy chốt gộp 29/12/2026 |
+| AI Cẩm nang | Ba thẻ: Cẩm nang (mở trước, có ô hỏi AI), Sâu bệnh (chụp ảnh, cách xử lý, kết quả), Thư viện (bệnh, phòng bệnh, chăm sóc theo năm). Nằm cuối menu |
 
-- Thời tiết không có trong menu.
+- Thời tiết và Cài đặt không có trong menu. Thời tiết mở từ khối thời tiết, Cài đặt mở từ nút góc trên ở Tổng quan.
 - Tiền công, Lương, Nhân công chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `labor/work-orders`, `labor/salaries`, `finance/labor-costs`. Trang Lương từng tháng và Nhân công theo thợ mở bằng chữ ở cuối thẻ Tiền công; ai chỉ có quyền một trong các trang đó thì trang đó tự hiện thành thẻ (`mergedInto` trong `router.ts`).
 - Cẩm nang chỉ đổi chỗ trong menu, đường dẫn và mã quyền vẫn là `farm/guides`. Mục menu đang mở tìm theo module (`findArea` trong `app-core/router.ts`), không theo phần đầu của đường dẫn.
 - **Nói AI** là nút riêng màu xanh, không phải một mục menu.
-- Điện thoại: dưới đáy chỉ có 4 nút Tổng quan, Đồi, Chấm công, Thêm. Các mục còn lại nằm trong trang Thêm. Hy đã cho **bỏ nút dấu cộng**, đừng thêm lại.
+- Điện thoại: dưới đáy có 3 nút **Tổng quan, Nói AI (tròn, ở giữa), Chấm công** (Hy chốt 30/12/2026). Hy đã cho **bỏ nút dấu cộng**, đừng thêm lại.
 
 ## 4. Dữ liệu chảy qua các phần
 
@@ -151,13 +149,13 @@ Cho người làm thường xuyên: 1 quản lý vườn, 1 kỹ thuật (làm k
 - Tổng quan gợi ý mỗi đồi **một** việc: việc đầu tiên trong giai đoạn chưa làm và chưa giao. Bấm là sang Giao việc, đã điền sẵn.
 - Nội dung có sẵn là bản nháp, **chờ Hy duyệt**. Không ghi liều thuốc.
 - **Hỏi AI trong Cẩm nang (Hy chốt 30/12/2026)**:
-  - Menu tên **AI Cẩm nang**, hai thẻ: Cẩm nang (mở trước), Sâu bệnh. Không có thẻ AI Tư vấn riêng, Hy cho gộp vào Cẩm nang.
+  - Menu tên **AI Cẩm nang**, ba thẻ: Cẩm nang (mở trước), Sâu bệnh, Thư viện. Không có thẻ AI Tư vấn riêng, Hy cho gộp vào Cẩm nang.
   - Đầu trang Cẩm nang có một ô hỏi. **Hỏi một câu, AI trả lời cho mọi đồi đang canh tác** (số đồi lấy theo dữ liệu, gọi AI một lần cho cả vườn). Bên dưới vẫn là Cẩm nang từng đồi, dùng được khi chưa có khóa Gemini.
   - Mỗi đồi một việc nên làm nhất: vì sao, khi nào, nguồn "Theo Cẩm nang" hoặc "AI gợi ý, chưa kiểm chứng". **Nguồn do máy chủ quyết định:** việc phải có thật trong giai đoạn của đồi đó mới ghi "Theo Cẩm nang".
   - Không có việc thì nói không cần làm, không hiện nút. Việc đang có người làm thì ghi đã giao. Đồi chưa chọn giai đoạn thì nhắc chọn trước.
   - Không nói tên thuốc, không nói liều. AI lỡ nói thì máy chủ bỏ câu trả lời của đồi đó.
   - AI **không tự giao việc**. Giao việc chỉ mở phiếu điền sẵn (việc, đồi, ngày), người dùng chọn người, ghi tiền khoán rồi bấm Lưu.
-  - Gửi cho Gemini: tuổi cây, giai đoạn, thời tiết và dự báo, nhật ký gần đây, việc đã giao chưa xong, số sự cố chưa xử lý, phân và nhóm thuốc còn trong kho. **Không gửi** tên người, số điện thoại, tiền, tọa độ, ghi chú tự do. Lời kể sự cố cũng không gửi vì có thể có tên người. Câu hỏi người dùng gõ thì gửi nguyên văn.
+  - Gửi gì, không gửi gì: xem mục "Hỏi AI đọc nhật ký 12 tháng". Câu hỏi người dùng gõ thì gửi nguyên văn.
   - Thời tiết: AI chỉ nêu dự báo. **Ngưỡng gió, mưa để phun, tưới Hy chưa chốt**, không tự đặt.
   - Chạy khi bấm hỏi (không lưu), và tự gợi ý mỗi sáng thứ Hai từ 5 giờ (lưu mỗi tuần một bản), báo ở nút chuông tới hết tuần.
 
@@ -183,7 +181,7 @@ flowchart LR
 ### Sự cố (28/12/2026)
 
 - Ghi chuyện gì, ở đồi nào (hoặc cả vườn), kèm ảnh nếu có. Xử lý xong thì ghi đã sửa thế nào, bấm nhầm thì mở lại.
-- **Có sự cố mới thì điện thoại tự hiện tin**, kể cả khi đóng app (Hy chọn 28/12/2026). Bấm vào tin thì mở menu Sự cố.
+- **Có sự cố mới thì điện thoại tự hiện tin**, kể cả khi đóng app (Hy chọn 28/12/2026). Bấm vào tin thì mở thẻ Sự cố.
 - Mỗi máy tự bật ở Cài đặt. Chỉ người xem được sổ Sự cố mới bật được. Người vừa báo không nhận tin của chính mình.
 - Đăng xuất hoặc bị thu quyền thì máy đó thôi nhận tin. Đúng người đó đăng nhập lại thì tự bật tiếp.
 - Không gửi được tin thì sự cố vẫn lưu bình thường.
@@ -194,7 +192,7 @@ flowchart LR
   B --> C{Ai xem được sổ, đã bật, không phải người báo}
   C --> D[Mã hóa, gửi qua Google, Apple hoặc Mozilla]
   D --> E[Điện thoại hiện tin]
-  E -- bấm --> F[Menu Sự cố]
+  E -- bấm --> F[Thẻ Sự cố]
 ```
 
 ### Nói AI (28/12/2026)
@@ -220,10 +218,10 @@ flowchart LR
 
 | Mục | Hiện gì |
 |---|---|
-| Thông báo | Theo thứ tự: việc trễ hạn, tiền quá hạn trả, sự cố chưa xử lý, việc hết hạn hôm nay, tiền sắp tới hạn trả, đồi đang cách ly thuốc, vật tư sắp hết, gợi ý tuần này của AI. Bấm một dòng thì mở đúng menu |
+| Thông báo | Không có việc trễ và hàng sắp hết, vì Tổng quan đã có (Hy chốt 30/12/2026). Theo thứ tự: tiền quá hạn trả, sự cố chưa xử lý, việc hết hạn hôm nay, tiền sắp tới hạn trả, đồi đang cách ly thuốc, gợi ý tuần này của AI. Bấm một dòng thì mở đúng menu |
 | Lịch sử, Việc gần nhất | Mỗi loại việc một dòng: lần gần nhất, ở đồi nào, mấy lần trong 30 ngày (tính cả hôm nay) |
 | Lịch sử, Dòng thời gian | 50 việc mới nhất, gom theo ngày |
-| Cài đặt | Người đang đăng nhập, bật báo sự cố về máy này, đổi mật khẩu, đăng xuất, tất cả cài đặt |
+| Cài đặt | Cỡ chữ, Bản đồ vườn, báo sự cố về máy này, Người dùng, Nhóm quyền, Model AI, đổi mật khẩu, đăng xuất, kết nối máy chủ |
 
 - Lịch sử lấy từ Nhật ký canh tác, bỏ dòng đã hủy. Ai không được xem nhật ký thì không có mục Lịch sử.
 - Chỉ sự cố mới được gửi tin về điện thoại. Các mục khác chỉ hiện khi mở app.
@@ -233,28 +231,6 @@ flowchart LR
 - Màn hình chỉ có đồi, không có lô. Giao việc, nhật ký, kho, chấm công nhân sự, ảnh sâu bệnh đều chọn đồi.
 - Trong database, mỗi đồi vẫn có đúng một lô ngầm (`plots`), vì việc và nhật ký gắn theo `plot_id`. Thêm đồi thì app tự tạo lô ngầm.
 - Bỏ tick "Đang canh tác" thì đồi đó không chọn được khi ghi việc mới, dữ liệu cũ vẫn còn.
-
-### Đồi canh tác dùng để làm gì (Hy chốt 30/12/2026)
-
-Hy: "mục này quản lý chủ yếu tuổi cây, và số cây. Và lưu lại nhật ký để sau này hỏi AI là chủ yếu". **App chưa đổi, chờ Hy duyệt bản mẫu.**
-
-- Thẻ mỗi đồi: **số cây** và **tuổi cây** là chính. Diện tích, tháng trồng là dòng phụ.
-- **Không đặt nút Cẩm nang trên thẻ đồi**, tuổi cây cũng không dẫn sang Cẩm nang. Muốn xem thì vào menu AI Cẩm nang. Luật này thay cho nút mở Cẩm nang làm ngày 29/12/2026.
-- **Nhật ký là nơi giữ lịch sử của vườn** để AI đọc. Việc khoán xong thì tự ghi vào nhật ký, việc khác thì ghi tay. Không ghi một việc hai lần.
-- Cây chết, trồng dặm ghi ở Sổ cây; sự cố ở Sự cố; bệnh đã rõ ở Sâu bệnh. Không chép lại sang Nhật ký.
-
-```mermaid
-flowchart LR
-  CC[Chấm công: người cuối bấm Xong việc] -- tự ghi --> NK[Nhật ký từng đồi]
-  TAY[Ghi nhật ký bằng tay] --> NK
-  SC[Sổ cây: chết, trồng dặm] --> CAY[Số cây đang sống]
-  TT[Tháng trồng] --> TUOI[Tuổi cây]
-  NK --> AI[Hỏi AI trong Cẩm nang]
-  TUOI --> AI
-  CAY -. chưa gửi, chờ Hy duyệt .-> AI
-```
-
-Hiện AI đọc nhật ký tới đâu: 50 dòng mới nhất, mỗi dòng chỉ có ngày, loại việc, đồi. Phần muốn thêm nằm ở mục 7.
 
 ### Chấm công nối với Đồi canh tác (28/12/2026)
 
@@ -396,6 +372,112 @@ flowchart LR
 - Ảnh được thu nhỏ trên máy trước khi gửi, vị trí GPS trong ảnh bị bỏ.
 - 30/12/2026: AI nêu bệnh nghi ngờ, Hy hoặc quản lý vườn bấm **Đúng, Sai, Chưa rõ** và ghi bệnh thật. Ảnh đã rõ bệnh gửi kèm lần hỏi sau. Chi tiết: [sau-benh.md](sau-benh.md).
 
+### Đồi canh tác, Nhật ký và Hỏi AI (Hy chốt 30/12/2026)
+
+- Thẻ mỗi đồi chủ yếu cho xem **số cây** và **tuổi cây**, hai số to nhất trên thẻ. Bấm số cây thì mở Sổ cây. Tuổi cây app tự tính từ tháng trồng.
+- Cây chết, trồng dặm ghi ở Sổ cây; sự cố ở Sự cố; bệnh đã rõ ở Sâu bệnh. Không chép lại sang Nhật ký.
+- **Không có nút Cẩm nang trên thẻ đồi**, tuổi cây cũng không mở Cẩm nang. Hy muốn xem thì tự mở menu AI Cẩm nang.
+- Dưới hai số là việc hôm nay và dòng nhật ký gần nhất. Bấm dòng nhật ký thì mở Nhật ký của đúng đồi đó.
+- **Nhật ký canh tác là nơi lưu chuyện đã làm để sau này Hỏi AI.** Việc giao xong thì tự ghi, việc khác thì ghi tay. Ghi thiếu thì AI trả lời thiếu.
+- AI đọc những gì: xem bảng ở mục "Hỏi AI đọc nhật ký 12 tháng" ngay bên dưới.
+- **Không gửi** tên người, tiền, tọa độ. Ghi chú tự do trong nhật ký có thể có tên người nên không gửi.
+- Việc AI gợi ý chỉ là phiếu giao việc điền sẵn, Hy bấm Lưu mới tính. Việc đó xong lại vào Nhật ký, lần hỏi sau AI biết.
+- Ba thẻ theo thứ tự: Các đồi, Sự cố (kèm số chưa xử lý), Nhật ký. Sự cố không còn là menu riêng. Chỉ đổi chỗ trong menu, mã quyền vẫn là `incidents.reports`. Đường dẫn cũ vẫn mở được. Ai chỉ có quyền Sự cố vẫn thấy menu Đồi canh tác với một thẻ.
+
+```mermaid
+flowchart LR
+  G[Giao việc] --> X[Bấm Xong việc] -- tự ghi --> N[(Nhật ký canh tác)]
+  T[Ghi tay] --> N
+  D[Đồi: số cây, tuổi cây] --> H[Hỏi AI trong AI Cẩm nang]
+  N -- không tên, tiền, ghi chú --> H
+  W[Thời tiết, dự báo] --> H
+  V[Việc đã giao chưa xong] --> H
+  H -- gợi ý --> P[Phiếu giao việc điền sẵn]
+  P -- Hy bấm Lưu --> G
+```
+
+### Hỏi AI đọc nhật ký 12 tháng (Hy chốt 30/12/2026)
+
+Hỏi được hai kiểu, cùng một ô: **nên làm gì** (AI gợi ý, có nút Giao việc) và **đã làm gì** (ví dụ "Đồi 1 bón phân lần cuối khi nào", chỉ trả lời, không có nút Giao việc).
+
+**Gửi cho AI**
+
+| Gửi gì | Lấy từ đâu | Lưu ý |
+|---|---|---|
+| Nhật ký 12 tháng: ngày, đồi, loại việc | `farm_logs`, lọc `done_on` | Bỏ dòng đã hủy (`cancelled_at`). Dòng "Tất cả các đồi" (`plot_id` trống) tính cho mọi đồi |
+| Phân đã bón: tên phân | `stock_movements.farm_log_id` nối `supplies` | Không gửi giá, tiền, nơi mua |
+| Thuốc đã phun: nhóm IRAC, FRAC và trị gì | `supplies.moa_groups`, `supplies.pests` | **Không gửi tên thuốc.** Chưa có nhóm thì gửi "chưa rõ nhóm" |
+| Lần cuối của từng loại việc ở từng đồi | Máy chủ tính bằng SQL, tìm trong cả nhật ký, không giới hạn 12 tháng | AI chỉ đọc lại ngày này, không tự dò |
+| Số cây đang sống, đã chết, cần dặm của từng đồi | `plots.tree_count`, `tree_changes`, view `tree_missing` | Đồi chưa nhập số cây thì gửi "chưa có số", không gửi số 0 |
+| Tuổi cây, giai đoạn, việc đã giao chưa xong, thời tiết, dự báo | Như đang làm | |
+
+**Không gửi:** tên người, tiền, tọa độ, vị trí cây, ghi chú tự do, ảnh.
+
+**Luật trả lời**
+
+- Ngày và con số do máy chủ tính sẵn. AI không tự cộng, không tự đếm, không đoán.
+- Nhật ký không có thì trả lời "nhật ký chưa ghi", không nói là chưa làm. Vì có thể đã làm mà quên ghi.
+- Hỏi chi tiết cũ hơn 12 tháng thì nói rõ AI chỉ đọc 12 tháng, mời mở Nhật ký.
+- Đồi chưa canh tác thì không gợi ý việc.
+- Vẫn chỉ nói nhóm thuốc và thời điểm, không tên thuốc, không liều lượng.
+- Người hỏi chỉ được đọc thứ mình có quyền xem. Không có quyền Nhật ký thì máy chủ không đưa nhật ký vào câu hỏi.
+- Gửi nhiều chữ hơn nên mỗi câu tốn lượt Gemini hơn trước. Dòng giống nhau (cùng ngày, cùng việc, nhiều đồi) thì gom một dòng.
+
+```mermaid
+flowchart TD
+  Q[Hy hỏi] --> G[Máy chủ gom: nhật ký 12 tháng, lần cuối, số cây, tuổi cây, thời tiết]
+  G --> L[Bỏ tên người, tiền, ghi chú, tên thuốc]
+  L --> A[Gemini trả lời]
+  A --> C{Hỏi kiểu nào}
+  C -- đã làm gì --> R[Trả lời ngày, việc, đồi]
+  C -- nên làm gì --> P[Mỗi đồi một việc, có nút Giao việc]
+```
+
+Test: `backend/tests/farm_guides_advice.rs`.
+
+### Tổng quan điện thoại (Hy chốt 30/12/2026)
+
+- Menu đáy 3 nút: Tổng quan, Nói AI (tròn, ở giữa), Chấm công. Bỏ trang Thêm. Đồi, Kho, Chi phí, Tài chính, AI Cẩm nang nằm ở hàng biểu tượng trên Tổng quan. Ô nào không có quyền thì ẩn.
+- Người không có quyền Tổng quan (như cổ đông) thì nút đầu vẫn là Thêm, để còn vào Cài đặt và đăng xuất.
+- **Người làm** = đếm mỗi người một lần: thợ khoán đã vào làm mà chưa xong, cộng người làm tháng hôm nay được chấm cả ngày hoặc nửa ngày.
+- Bấm Việc trễ thì mở phần trễ hạn. Bấm Sắp hết hàng thì mở danh sách sắp hết.
+- Bấm một đồi trên bản đồ thì hiện ai đang làm gì, nút Mở đồi và Giao việc. Bấm Việc nên làm thì mở phiếu giao việc điền sẵn đồi và việc.
+- Mỗi thứ chỉ có một chỗ. **Thông báo không có việc trễ và hàng sắp hết** (cả máy tính), vì Tổng quan đã có.
+
+### Cài đặt nằm ở góc phải Tổng quan (Hy chốt 30/12/2026)
+
+- **Bỏ Cài đặt khỏi menu trái.** Mở bằng nút thứ ba trong viên thuốc góc phải trên của Tổng quan (Thông báo, Lịch sử, Cài đặt).
+- Pop-up có đủ mọi thứ, theo thứ tự: Cỡ chữ và Bản đồ vườn, Báo sự cố về máy này, Người dùng, Nhóm quyền, Model AI, tài khoản (Đổi mật khẩu, Đăng xuất), kết nối máy chủ. Không còn dòng "Tất cả cài đặt" và trang Cài đặt riêng. `/settings` cũ chuyển về Tổng quan, mở sẵn pop-up này.
+- Người dùng, Nhóm quyền, Model AI vẫn là trang riêng và vẫn theo quyền. Ai không có quyền thì không thấy dòng đó. Bấm Quay lại thì về pop-up Cài đặt.
+- **Ai không có quyền Tổng quan** (như cổ đông) thì menu trái vẫn có Cài đặt, nếu không sẽ không đăng xuất được.
+
+### Cỡ chữ (Hy chốt 30/12/2026)
+
+- Pop-up Cài đặt, khối đầu tiên: **Nhỏ, Vừa, Lớn**. Bấm là đổi ngay, không cần Lưu. Mặc định Vừa.
+- Nhớ trên từng máy (`localStorage`), không lưu theo tài khoản. Ai cũng đổi được, không cần quyền.
+- Đổi cỡ chữ gốc của thẻ `html`: Nhỏ 90%, Vừa 100%, Lớn 115%. Vì vậy cỡ chữ và khoảng cách phải dùng `rem`.
+
+### Sâu bệnh tới Thư viện (Hy chốt 30/12/2026)
+
+```mermaid
+flowchart TD
+  A[Chụp ảnh, AI nêu bệnh nghi ngờ] --> B{Người ở vườn kiểm tra}
+  B -- Chưa rõ --> W[Nằm ở Chờ kiểm tra]
+  B -- Đúng, hoặc Sai rồi chọn bệnh thật --> C[Đã rõ bệnh]
+  C --> D[Cách xử lý theo tài liệu] --> GV[Phiếu giao việc điền sẵn]
+  C --> E[Ghi kết quả: cây ra sao, đã làm gì, nhóm thuốc]
+  E -- Khỏi, Có đỡ --> TV[Thư viện, mục bệnh đó: Vườn mình đã làm]
+  E -- Không đỡ --> K[Chỉ lưu ở ảnh, không vào Thư viện]
+```
+
+- Cách xử lý chỉ nói **việc cần làm và nhóm thuốc**, không tên thuốc, không liều. Lấy từ cùng nội dung với Thư viện.
+- Ghi kết quả bắt buộc: cây ra sao, đã làm gì, nhóm thuốc hoặc "Không dùng thuốc".
+- Đổi tên bệnh sau khi đã ghi kết quả: hỏi lại rồi xóa kết quả cũ, để không nằm nhầm bệnh trong Thư viện.
+- Xóa ảnh thì kết quả trong Thư viện mất theo, màn hình báo trước khi xóa.
+- Thư viện ghi rõ đây là kinh nghiệm của vườn, tách khỏi phần theo tài liệu.
+- Phun thuốc vẫn ghi ở Nhật ký để trừ kho và tính cách ly. Kết quả xử lý không trừ kho lần nữa.
+- **Thư viện chỉ về cây sầu riêng.** Không dùng ảnh hay nội dung của cây khác, kể cả khi có ghi chú. Không có thì để "Chưa có ảnh".
+
 ### Luật chung khi viết code
 
 - Tiền làm tròn tới 1 đồng, từ 0,5 đồng thì lên. Chỉ BE tính tiền, FE chỉ hiện.
@@ -418,7 +500,7 @@ flowchart LR
 | Tài chính: Tổng quan, Sổ ghi | [finance.md](finance.md), [chi-phi-tai-chinh.md](chi-phi-tai-chinh.md) | `capital/ledger` | `capital/overview`, `capital/ledger` |
 | Tài chính: Nợ | như trên | `capital/payables` | `capital/payables` |
 | Tiền từ đâu, nhãn hạn trả | [finance.md](finance.md) | `src/shared/money_source.rs` | `shared/money-source`, `shared/due-badge` |
-| Thư viện sâu bệnh | [thu-vien.md](thu-vien.md) | Không có, nội dung nằm trong FE | `pests/library` |
+| Thư viện | [thu-vien.md](thu-vien.md) | Nội dung nằm trong FE; "Vườn mình đã làm" ở `pests/diagnoses` | `pests/library`, `shared/pest-library` |
 | Sâu bệnh | [sau-benh.md](sau-benh.md) | `pests/diagnoses` | `pests/diagnoses` |
 | Cẩm nang | [cam-nang.md](cam-nang.md) | `farm/guides` | `farm/guides` |
 | Sự cố | [su-co.md](su-co.md) | `incidents/reports` | `incidents/reports` |
@@ -431,8 +513,13 @@ flowchart LR
 
 | Muốn đổi | Sửa hàm hoặc file này | Test phải chạy |
 |---|---|---|
+| Hỏi AI đọc những gì, câu dặn AI | `farm/guides/advice/`: gom ở `service.rs`, câu dặn ở `prompt.rs`, kiểm câu trả lời ở `read.rs`; SQL nhật ký ở `farm/farm_logs/repo.rs` | `farm_guides_advice.rs`, `farm-guides.spec.ts` |
+| Kết quả xử lý bệnh, "Vườn mình đã làm" | `pests/diagnoses/service.rs`, `module/outcome-box`, `shared/pest-library/success-list` | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts`, `pests-library.spec.ts` |
+| Phòng bệnh, chăm sóc theo năm, năm đang mở sẵn | `pests/library/prevention.data.ts`, `care.data.ts` (`CURRENT_YEAR`) | `pests-library.spec.ts` |
+| Cỡ chữ | `shared/text-size/` | `text-size.service.spec.ts`, `settings-menu.spec.ts` |
+| Đếm Người làm | `overview/dashboard/service.rs` | `overview_dashboard.rs` |
 | Khi nào gửi tin sự cố, nội dung tin | `create` trong `incidents/reports/service.rs` | `backend/tests/push.rs` |
-| Thư viện: dấu hiệu, cách chữa, ảnh | `pests/library/library.data.ts`, `public/library/` | `library.data.spec.ts`, `pests-library.spec.ts` |
+| Thư viện: dấu hiệu, cách chữa, ảnh | `shared/pest-library/library.data.ts`, `public/library/` | `library.data.spec.ts`, `pests-library.spec.ts` |
 | AI đoán bệnh: câu dặn, tên bệnh, lọc tên thuốc | `pests/diagnoses/prompt.rs`, `VI.pests.diseases` | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts` |
 | Gửi kèm mấy ảnh vườn, chọn ảnh nào | `MAX_SAMPLES` trong `pests/diagnoses/service.rs`, `list_samples` trong `repo.rs` | `pests_diagnoses.rs` |
 | Ai nhận tin về điện thoại | `list_viewers` trong `backend/src/push/repo.rs` | `backend/tests/push.rs` |
@@ -489,110 +576,9 @@ flowchart LR
 
 ## 7. Chưa chốt, đừng tự làm
 
-- AI đọc nhật ký kỹ hơn (Claude đề xuất 30/12/2026, **chờ Hy duyệt**): gửi thêm tên phân và nhóm thuốc đã dùng, số cây sống, chết, cần dặm; đọc cả 12 tháng thay vì 50 dòng; trả lời được câu hỏi về chuyện đã làm. Vẫn không gửi tên người, tiền, ghi chú tự do.
-- AI đọc nhật ký rồi khuyên: Hy muốn có **sau này**, chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc, không nêu liều.
 - Hy đã chọn **không làm**: âm lịch và tiết khí ở Tổng quan, kiểm kê kho, 4 đài thời tiết.
 - Nơi lưu ảnh sâu bệnh khi đưa lên mạng (hiện lưu trong database).
 - Chia chi phí chung theo đồi, chi phí trên mỗi ha, hạn mức mỗi tháng.
 - Ngưỡng gió, mưa để gợi ý phun hoặc tưới.
 - Tạm ứng lương, thưởng, trừ tiền, nghỉ phép có lương của nhân sự.
 - Có tách quyền bấm trả tiền khỏi quyền điền tiền hay không.
-
-## 8. Đợt sắp làm: luồng mới (30/12/2026)
-
-> **Chưa có trong app.** Đọc mục này trước khi viết code đợt tới. Làm xong phần nào thì chuyển luật đó lên mục 3, 5, 6 rồi xóa khỏi đây.
-> **Hy yêu cầu**: Hy đã nói rõ, còn chờ xem bản mẫu lần cuối. **Đề xuất**: Claude đưa ra, Hy chưa trả lời, đừng làm trước.
-
-### 8.1. Danh sách và tình trạng
-
-| Phần | Tình trạng |
-|---|---|
-| Tổng quan điện thoại gọn, Nói AI nằm trong menu đáy, menu đáy tối đa 3 đến 4 nút | Hy yêu cầu |
-| Menu đáy 3 nút: Tổng quan, Nói AI, Chấm công. Bỏ trang Thêm | Theo bản mẫu, chờ Hy duyệt |
-| Đầu trang có biểu tượng và tên Quản lý vườn, cao khoảng 104px | Hy yêu cầu |
-| Không để mục trùng nhau ở Tổng quan | Hy yêu cầu |
-| Sự cố vào Đồi canh tác. Thứ tự thẻ: Các đồi, Sự cố, Nhật ký | Hy yêu cầu |
-| Thẻ đồi: số cây, tuổi cây là chính, bỏ nút Cẩm nang (mục 5) | Hy yêu cầu |
-| Cách xử lý sâu bệnh đúng thì lưu vào Thư viện | Hy yêu cầu |
-| Thư viện thêm ảnh, phòng bệnh, chăm sóc theo năm. Chỉ về cây sầu riêng | Hy yêu cầu |
-| Cài đặt có Cỡ chữ: Nhỏ, Vừa, Lớn. Chữ không tràn viền | Hy yêu cầu, chờ xem bản mẫu |
-| Máy tính: Cài đặt gộp vào cụm viên thuốc góc phải trên, bỏ khỏi cột trái | Hy yêu cầu, chờ xem bản mẫu |
-| Cụm viên thuốc hiện ở mọi màn trên máy tính | Đề xuất, đi kèm dòng trên |
-| Hiện "Cách xử lý" trong Sâu bệnh | **Chưa duyệt**, Hy nói còn góp ý |
-| Cách đếm mới của "Người làm" | Đề xuất |
-| Dòng "Nhật ký gần nhất" trên thẻ đồi | Đề xuất |
-| AI đọc nhật ký kỹ hơn (mục 7) | Đề xuất |
-
-### 8.2. Đi lại trong app trên điện thoại
-
-```mermaid
-flowchart TD
-  M[Mở app] --> Q{Có quyền xem Tổng quan?}
-  Q -- có --> TQ[Tổng quan]
-  Q -- không --> DAU[Màn đầu tiên được xem]
-  DAU --> THEM[Nút đầu menu đáy là Thêm: các mục được xem, Cài đặt]
-  TQ --> TT[Dòng thời tiết: trang Thời tiết]
-  TQ --> SO[Ba con số]
-  SO -- Người làm --> CC[Chấm công]
-  SO -- Việc trễ --> CCT[Chấm công, tới phần quá hạn]
-  SO -- Sắp hết hàng --> KHO[Kho, bật sẵn bộ lọc Sắp hết]
-  TQ --> LUOI[Hàng biểu tượng: Đồi, Kho, Chi phí, Tài chính, AI Cẩm nang]
-  TQ --> BD[Bấm một đồi trên bản đồ: hiện ngay bên dưới ai đang làm gì]
-  BD --> MD[Mở đồi]
-  BD --> GV[Form Giao việc điền sẵn đồi]
-  TQ --> NL[Việc nên làm] --> GV2[Form Giao việc điền sẵn đồi, việc]
-```
-
-- Mục nào không có quyền thì ẩn. **Người không có quyền Tổng quan** (ví dụ cổ đông) vẫn phải có đường vào Cài đặt để đăng xuất, nên với họ giữ nút Thêm.
-- Máy tính: người không có quyền Tổng quan vẫn thấy cụm viên thuốc, chỉ còn nút Cài đặt. Người không xem được Nhật ký thì không có nút Lịch sử.
-- Không có quyền giao việc thì bấm Việc nên làm mở Cẩm nang của đồi đó.
-- Mỗi thứ chỉ có một chỗ ở Tổng quan: Chấm công ở menu đáy; Thời tiết, Cài đặt ở đầu trang; Sự cố, Nhật ký ở trong Đồi. Danh sách từng đồi gộp vào bản đồ.
-- Trên điện thoại, Thông báo không lặp việc trễ và vật tư sắp hết, vì đã có ba con số.
-- Nói AI nằm giữa menu đáy, bỏ nút nổi. Không có quyền Nói AI thì ẩn nút này.
-- **Đếm "Người làm"** (đề xuất): mỗi người một lần = thợ khoán đã vào làm mà chưa xong việc + người làm tháng hôm nay được chấm cả ngày hoặc nửa ngày. Hiện app đếm số dòng việc: một người hai việc bị tính 2, chưa vào làm vẫn tính, người làm tháng không tính.
-
-### 8.3. Sự cố nằm trong Đồi canh tác
-
-- Chỉ đổi chỗ trong menu. Đường dẫn `/incidents/reports` và mã quyền `incidents.reports` giữ nguyên, nên tin đẩy và Nói AI không phải sửa.
-- Thẻ Sự cố hiện số chưa xử lý. Báo mới thì tăng, bấm Đã xử lý thì giảm.
-- Mở `/incidents` phải tự chuyển vào Sự cố. `redirectToArea` tìm theo mục menu, bỏ mục Sự cố mà không sửa hàm này thì bị đưa sang Cài đặt.
-
-### 8.4. Sâu bệnh tới Thư viện
-
-```mermaid
-flowchart TD
-  A[Chụp ảnh, AI nêu bệnh nghi ngờ] --> B{Người ở vườn kiểm tra}
-  B -- Chưa rõ --> W[Nằm ở Chờ kiểm tra]
-  B -- Đúng, hoặc Sai rồi chọn bệnh thật --> C[Đã rõ bệnh]
-  C --> D[Cách xử lý theo tài liệu, chưa duyệt] --> GV[Form Giao việc điền sẵn]
-  C --> E[Ghi kết quả: cây ra sao, đã làm gì, nhóm thuốc]
-  E -- Khỏi, Có đỡ --> TV[Thư viện, mục bệnh đó: Vườn mình đã làm]
-  E -- Không đỡ --> K[Chỉ lưu ở ảnh, không vào Thư viện]
-```
-
-- Ghi kết quả bắt buộc: cây ra sao, đã làm gì, nhóm thuốc hoặc "Không dùng thuốc". Chỉ ghi nhóm IRAC, FRAC, không ghi tên thuốc hay liều.
-- Sửa tên bệnh sau khi đã ghi kết quả: hỏi lại rồi xóa kết quả cũ, để không nằm nhầm bệnh trong Thư viện.
-- Xóa ảnh thì kết quả trong Thư viện mất theo, phải báo trước khi xóa.
-- Thư viện ghi rõ đây là kinh nghiệm của vườn, tách khỏi phần theo tài liệu.
-- Phun thuốc vẫn ghi ở Nhật ký để trừ kho và tính cách ly. Kết quả xử lý không trừ kho lần nữa.
-- Chăm sóc theo năm: đánh dấu "đang ở đây" theo tuổi cây từng đồi, không ghi cứng năm 2.
-
-### 8.5. Sửa ở đâu
-
-| Phần | FE (`frontend/src/app/app-core/`) | BE (`backend/src/modules/`) | Test |
-|---|---|---|---|
-| Menu đáy, bỏ Thêm, Sự cố vào Đồi | `router.ts` (`MENU`, `redirectToArea`), `app-core.html`, `app-core.ts`, `app-core.scss` | Không | `app-core.spec.ts`, `incidents-reports.spec.ts`, `ai-assistant.spec.ts` |
-| Đầu trang, ba con số, hàng biểu tượng | `overview/dashboard/module/phone-summary`, `top-menu`, `main` | Không | `overview-dashboard.spec.ts` |
-| Bấm đồi hiện ai đang làm gì | `overview/dashboard/module/farm-map` (đã có khối chọn đồi), `jobNote` trong `phone-summary.ts` | Không | `overview-dashboard.spec.ts` |
-| Thông báo không lặp trên điện thoại | `listNotices` trong `dashboard.view.ts` | Không | `dashboard.view.spec.ts` |
-| Mở Kho lọc sẵn Sắp hết | `warehouse/stock/get-list` nhận tham số trên đường dẫn | Không | `warehouse-stock.spec.ts` |
-| Đếm Người làm | Đọc số từ máy chủ | `overview/dashboard/service.rs` | `overview_dashboard.rs` |
-| Thẻ đồi | `farm/plots/get-list`, `module/hill-today` | `farm/plots`, chỉ khi có dòng Nhật ký gần nhất | `farm-plots.spec.ts` |
-| Cài đặt vào cụm viên thuốc | Chuyển `overview/dashboard/module/top-menu` ra `shared/` để `app-core.html` dùng ở mọi màn, bỏ `settings-link`; điện thoại vẫn chỉ hiện ở Tổng quan | Không. Thông báo lấy từ `/api/overview/dashboard`, chỉ gọi khi có quyền | `app-core.spec.ts`, `settings-menu.spec.ts`, `overview-dashboard.spec.ts` |
-| Cỡ chữ | `shared/text-size` (mới, làm giống `shared/map-style`), `settings/menu/main` (ai cũng thấy, không cần quyền Tổng quan), pop-up Cài đặt ở Tổng quan, `styles.scss` | Không | `settings-menu.spec.ts`, thêm phép dò chữ tràn ở mức Lớn |
-| Kết quả xử lý, Vườn mình đã làm | `pests/diagnoses`, `pests/library` | `pests/diagnoses`, migration mới | `pests_diagnoses.rs`, `pests-diagnoses.spec.ts`, `pests-library.spec.ts` |
-| AI đọc nhật ký kỹ hơn | `farm/guides/module/ask-box` | `farm/guides/advice/service.rs`, `prompt.rs`, `read.rs` | `farm_guides_advice.rs` |
-
-Thử mức Lớn (118%) trên app ngày 30/12/2026, ba chỗ phải sửa khi làm Cỡ chữ: nút "Chụp nhãn, tự điền" ở `warehouse/stock/supply` (390px), ba con số ở Tổng quan (768px), nút Chỉ đường che nhãn đồi trên bản đồ (390px).
-
-Thứ tự nên làm: menu và Sự cố, rồi Tổng quan, thẻ đồi, Thư viện, kết quả xử lý, cuối cùng là AI đọc nhật ký.

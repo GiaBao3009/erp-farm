@@ -1,11 +1,11 @@
 # Sự cố
 
 **Liên quan:** `frontend/src/app/app-core/incidents/reports/`, `backend/src/modules/incidents/reports/`, `backend/migrations/20261228170000_create_incidents.sql`, `frontend/e2e/incidents-reports.spec.ts`, `backend/tests/incidents_reports.rs`, `backend/src/push/`, `backend/tests/push.rs`, `backend/migrations/20261229080000_create_push_subscriptions.sql`, `frontend/src/app/services/push.service.ts`
-**Cập nhật:** 2026-12-28
+**Cập nhật:** 2026-12-30
 
 ## 1. Mục đích
 
-Ghi lại chuyện hư hỏng (ống vỡ, máy hỏng, cây đổ) để không quên sửa. Hy chọn làm menu riêng.
+Ghi lại chuyện hư hỏng (ống vỡ, máy hỏng, cây đổ) để không quên sửa. Là thẻ thứ hai của Đồi canh tác, có số chưa xử lý (Hy chốt 30/12/2026). Đường dẫn và mã quyền vẫn là `incidents/reports`, ai chỉ có quyền này vẫn thấy menu Đồi canh tác.
 
 ## 2. Luồng hoạt động
 

@@ -30,7 +30,7 @@ Khung chung của app: menu, màu, font, PWA.
 
 ## 3. Luồng hoạt động
 
-**UI flow:** mở app vào Tổng quan. Điện thoại có 4 nút nổi ở dưới (Tổng quan, Đồi, Chấm công, Thêm), mục còn lại ở trang Thêm (`settings/more/main`), nút Nói AI nổi góc dưới bên phải. Từ 768px (48rem) trở lên, tất cả nằm trong thanh trắng bên trái: máy tính bảng chỉ có biểu tượng và chữ nhỏ, từ 1024px (64rem) có chữ nằm ngang.
+**UI flow:** mở app vào Tổng quan. Điện thoại có 3 nút ở dưới: Tổng quan, Nói AI, Chấm công; mục còn lại là hàng biểu tượng trên Tổng quan. Cài đặt mở từ viên thuốc góc trên của Tổng quan (`?panel=settings`), `/settings` cũ tự chuyển về đó. Người không xem được Tổng quan thì nút đầu là Thêm (`settings/more/main`). Máy tính có cột trái, Nói AI ở đáy cột.
 
 ## 4. Lưu ý cho người sau
 

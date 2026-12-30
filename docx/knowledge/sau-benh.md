@@ -1,6 +1,6 @@
 # Sâu bệnh (menu AI Cẩm nang)
 
-**Liên quan:** `frontend/src/app/app-core/pests/diagnoses/`, `backend/src/modules/pests/diagnoses/`, `backend/migrations/20261228110000_create_pest_diagnoses.sql`, `20261230110000_add_pest_guesses.sql`, `frontend/e2e/pests-diagnoses.spec.ts`, `backend/tests/pests_diagnoses.rs`
+**Liên quan:** `frontend/src/app/app-core/pests/diagnoses/`, `backend/src/modules/pests/diagnoses/`, `backend/migrations/20261228110000_create_pest_diagnoses.sql`, `20261230110000_add_pest_guesses.sql`, `20261230120000_add_pest_results.sql`, `frontend/e2e/pests-diagnoses.spec.ts`, `backend/tests/pests_diagnoses.rs`
 **Cập nhật:** 2026-12-30
 
 ## 1. Mục đích
@@ -11,7 +11,7 @@ Chụp lá, quả, thân cây có dấu hiệu lạ, lưu lại theo đồi đ�
 
 - Là thẻ thứ hai của menu cuối cùng, tên "AI Cẩm nang" (Hy đổi tên 30/12/2026, trước là "AI Sâu bệnh"). Có chụp ảnh và lịch sử, lọc theo thời gian.
 - Dùng Gemini, chung khóa với Nói AI. Chưa có khóa thì app ghi rõ là chưa bật, vẫn lưu ảnh và ghi bệnh thật được.
-- Khi có AI: hiện tên bệnh nghi ngờ và cách kiểm tra lại, không gợi ý thuốc.
+- Khi có AI: hiện tên bệnh nghi ngờ và cách kiểm tra lại, không gợi ý thuốc. Cách xử lý chỉ hiện sau khi người ở vườn đã ghi bệnh thật.
 
 Hy chốt thêm ngày 30/12/2026:
 
@@ -25,6 +25,8 @@ Chọn ảnh → trình duyệt thu nhỏ còn cạnh dài 1600px và một ản
 Lưu xong, có khóa thì FE gọi `POST .../{id}/guesses` → BE gửi ảnh cần xem và tối đa 4 ảnh đã rõ bệnh (mỗi bệnh ảnh xác nhận gần nhất, `list_samples`) → ghi 1 đến 3 bệnh vào `pest_guesses`. Đã có câu trả lời thì không hỏi lại. AI lỗi thì ảnh vẫn còn, bấm Hỏi AI để hỏi lại.
 
 Người ở vườn ghi bệnh thật qua `PUT .../{id}/disease`, `null` là chưa rõ. **AI đúng** khi bệnh nêu đầu tiên trùng bệnh thật, không kể hoa thường. Ghi sai thì bấm Sửa kết quả, bản cũ nằm trong `audit_logs`.
+
+**Cách xử lý và kết quả (Hy duyệt 30/12/2026):** đã rõ bệnh và bệnh có trong Thư viện thì hiện `module/cure-box`: việc cần làm, nhóm thuốc, thuốc nào trong Kho thuộc nhóm đó (`GET .../{id}/medicines`), nút Giao việc điền sẵn. Rồi `module/outcome-box` ghi kết quả qua `PUT .../{id}/outcome`. Khỏi hoặc Có đỡ thì vào "Vườn mình đã làm" của Thư viện. Đổi tên bệnh thì máy chủ xóa kết quả, bản cũ còn trong `audit_logs`. Luồng ở mục 5 của [logic.md](logic.md).
 
 Danh sách trả kèm ảnh nhỏ dạng base64. Ảnh lớn chỉ tải khi mở một dòng, qua API có kiểm tra quyền.
 

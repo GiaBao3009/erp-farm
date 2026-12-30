@@ -26,8 +26,8 @@
 | [knowledge/nhat-ky-canh-tac.md](knowledge/nhat-ky-canh-tac.md) | Nhật ký canh tác: tự trừ kho, ngày cách ly thuốc | Sửa nhật ký, làm lịch việc |
 | [knowledge/kho-vat-tu.md](knowledge/kho-vat-tu.md) | Kho: nhập, xuất, sổ kho, báo sắp hết, cách tính tiền hàng | Sửa Kho, làm nhật ký canh tác, Chi phí |
 | [knowledge/chi-phi-tai-chinh.md](knowledge/chi-phi-tai-chinh.md) | Chi phí, Nhân công, Vật tư, Tài chính: cấu trúc, quyền cổ đông, file Excel | Sửa menu Chi phí, Tài chính |
-| [knowledge/thu-vien.md](knowledge/thu-vien.md) | Thư viện sâu bệnh: ảnh mẫu, dấu hiệu, cách chữa, nguồn | Thêm bệnh, thêm ảnh, sửa cách chữa |
-| [knowledge/sau-benh.md](knowledge/sau-benh.md) | Sâu bệnh: chụp, thu nhỏ, lưu ảnh | Sửa thẻ Sâu bệnh, nối AI |
+| [knowledge/thu-vien.md](knowledge/thu-vien.md) | Thư viện: bệnh, phòng bệnh, chăm sóc theo năm, "Vườn mình đã làm", nguồn | Thêm bệnh, thêm ảnh, sửa cách chữa |
+| [knowledge/sau-benh.md](knowledge/sau-benh.md) | Sâu bệnh: chụp, AI đoán, cách xử lý, ghi kết quả | Sửa thẻ Sâu bệnh, nối AI |
 | [knowledge/doi-va-lo.md](knowledge/doi-va-lo.md) | Đồi, lô ngầm, luật ẩn thay vì xóa | Sửa màn hình Đồi canh tác, thêm bảng nối tới `plots` |
 | [knowledge/cam-nang.md](knowledge/cam-nang.md) | Cẩm nang: việc theo giai đoạn cây của từng đồi, hỏi AI | Sửa Cẩm nang, gợi ý việc, câu dặn AI |
 | [knowledge/su-co.md](knowledge/su-co.md) | Sự cố: báo, xử lý, mở lại, tin tự hiện trên điện thoại | Sửa menu Sự cố |

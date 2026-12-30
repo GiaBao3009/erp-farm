@@ -206,10 +206,43 @@ export async function mockSession(page: Page, user: object = ADMIN): Promise<voi
 }
 
 // Không tràn ngang trên màn hình đang mở.
-export function horizontalOverflow(page: Page): Promise<number> {
-  return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
+// Trang bị kéo ngang mấy điểm ảnh. Trang vừa khít mà có chữ tràn khỏi khung chứa nó thì báo chữ đó
+export function horizontalOverflow(page: Page): Promise<number | string> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const overflow = root.scrollWidth - root.clientWidth;
+    if (overflow) return overflow;
+    // Hình vẽ, và chữ chỉ dành cho trình đọc màn hình
+    const isSkipped = (element: Element | null): boolean =>
+      element !== null &&
+      (element.matches('svg') ||
+        getComputedStyle(element).clipPath !== 'none' ||
+        isSkipped(element.parentElement));
+
+    const spilled: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      if (!text.textContent?.trim() || isSkipped(text.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const box = range.getBoundingClientRect();
+      if (box.width === 0) continue;
+      for (let parent = text.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        // Vùng vuốt ngang hoặc cắt chữ bằng dấu ba chấm là cố ý
+        if (style.overflowX !== 'visible' || style.position === 'fixed') break;
+        if (style.display === 'inline' || style.display === 'contents') continue;
+        const frame = parent.getBoundingClientRect();
+        if (box.right > frame.right + 1 || box.left < frame.left - 1) {
+          const place = `${parent.tagName.toLowerCase()}.${parent.className}`;
+          spilled.push(`${text.textContent.trim().slice(0, 40)} (${place})`);
+          break;
+        }
+      }
+    }
+    return spilled.length > 0 ? `Chữ tràn khung: ${spilled.join(' | ')}` : 0;
+  });
 }
 
 // Người không xem được Tổng quan: Cài đặt là một trang riêng, điện thoại có nút Thêm

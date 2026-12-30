@@ -6,11 +6,12 @@
 
 ## Đang làm
 
-- **30/12/2026:** Đợt sắp làm: Tổng quan điện thoại gọn, Sự cố vào Đồi canh tác, thẻ đồi, lưu cách xử lý vào Thư viện. **Mới có bản mẫu, chưa có trong app, chờ Hy duyệt.** Luồng, tình trạng từng phần và chỗ cần sửa: mục 8 của `knowledge/logic.md`.
-- **30/12/2026:** Thẻ Thư viện cạnh Sâu bệnh: 17 mục, ảnh mẫu có ghi tác giả, cách chữa theo tài liệu. Không có migration, không có API. Xem `knowledge/thu-vien.md`. Hy đã duyệt đưa vào app, **chưa đẩy GitHub**. Phần "Cách xử lý" trong Sâu bệnh Hy chưa duyệt, mới có ở bản mẫu.
-- **30/12/2026:** Sâu bệnh: AI đoán bệnh, ghi bệnh thật, gửi kèm ảnh vườn đã rõ bệnh. Migration `20261230110000`. AI thật chưa thử vì chưa có khóa Gemini. Quản lý vườn cần tick quyền Sửa ở "AI Cẩm nang: chụp, hỏi AI". Xem `knowledge/sau-benh.md`. **Hy đã duyệt 30/12/2026, chưa đẩy GitHub**.
+- **30/12/2026, đợt mới nhất, Hy đã duyệt vào app và GitHub:** menu điện thoại 3 nút, Tổng quan điện thoại gọn, Cài đặt gộp vào pop-up, 3 cỡ chữ, Sự cố thành thẻ của Đồi canh tác, thẻ đồi mới, Người làm đếm mỗi người một lần, Thư viện 23 mục có Phòng bệnh và Chăm sóc, cách xử lý và kết quả ở Sâu bệnh, Hỏi AI đọc nhật ký 12 tháng. Migration `20261230120000`. Luật ở mục 5 của `knowledge/logic.md`.
+  - AI chưa thử với Gemini thật vì chưa có khóa.
+  - Sang năm phải đổi `CURRENT_YEAR` trong `pests/library/care.data.ts`.
+- **30/12/2026:** Sâu bệnh: AI đoán bệnh, ghi bệnh thật, gửi kèm ảnh vườn đã rõ bệnh. Migration `20261230110000`. AI thật chưa thử vì chưa có khóa Gemini. Quản lý vườn cần tick quyền Sửa ở "AI Cẩm nang: chụp, hỏi AI". Xem `knowledge/sau-benh.md`. **Hy đã duyệt.**
 - **30/12/2026:** Hỏi AI trong Cẩm nang, gợi ý sáng thứ Hai ở nút chuông, đổi tên menu **AI Sâu bệnh** thành **AI Cẩm nang**. Hai migration `20261230100000`, `20261230101000`. Ghép chung với Chấm công ở nhánh `feat/cham-cong-ai-cam-nang`. Chưa có khóa thì chưa thử được với Gemini thật. Xem `knowledge/cam-nang.md`.
-- **30/12/2026:** Chấm công còn một trang, thợ khoán theo hạn việc, một nút Thêm người; tiền khoán và lương chuyển sang Chi phí, thẻ Tiền công; lương tháng chia theo số ngày khi vào hoặc nghỉ hẳn giữa tháng. Migration `20261230090000`. Nhóm quyền cũ muốn cho nghỉ hẳn thì tick thêm Xóa ở "người làm tháng". Luật: mục 5 của `knowledge/logic.md`, mục 8 của `knowledge/design.md`. **Chưa đẩy GitHub.**
+- **30/12/2026:** Chấm công còn một trang, thợ khoán theo hạn việc, một nút Thêm người; tiền khoán và lương chuyển sang Chi phí, thẻ Tiền công; lương tháng chia theo số ngày khi vào hoặc nghỉ hẳn giữa tháng. Migration `20261230090000`. Nhóm quyền cũ muốn cho nghỉ hẳn thì tick thêm Xóa ở "người làm tháng". Luật: mục 5 của `knowledge/logic.md`, mục 8 của `knowledge/design.md`. **Hy đã duyệt.**
 - **29/12/2026:** Cẩm nang và Sâu bệnh gộp vào menu **AI Cẩm nang**, hai thẻ, thẻ đồi có nút mở Cẩm nang. **Hy đã duyệt.**
 - **29/12/2026:** Tài chính chia ba thẻ Tổng quan, Sổ ghi, Nợ. Sổ ghi gồm mọi tiền vào, tiền ra theo ngày. Không có migration. Xem mục 5 của `knowledge/logic.md`. **Hy đã duyệt.**
 - **29/12/2026:** Bản đồ Tổng quan chọn được Ảnh vệ tinh Esri hoặc Hình vẽ trong Cài đặt, cần `ARCGIS_API_KEY`. Xem `knowledge/tong-quan-thoi-tiet.md`. **Hy đã duyệt, đã có khóa.**

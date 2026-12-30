@@ -1,7 +1,7 @@
 # Đồi
 
 **Liên quan:** `frontend/src/app/app-core/farm/plots/`, `backend/src/modules/farm/plots/`, `backend/migrations/20261227130000_create_hills_plots.sql`, `frontend/e2e/farm-plots.spec.ts`, `backend/tests/farm_plots.rs`
-**Cập nhật:** 2026-12-29
+**Cập nhật:** 2026-12-30
 
 ## 1. Mục đích
 
@@ -27,7 +27,7 @@ Khai báo đồi để việc khoán, chi phí, nhật ký gắn vào. Màn hìn
 
 Dòng cây chết có `place` (vị trí) và ảnh. Dòng trồng dặm nối tới dòng cây chết qua `dead_change_id`. View `tree_missing` tính mỗi chỗ còn thiếu mấy cây. Dòng trồng dặm ghi trước 29/12/2026 chưa nối nên không trừ vào số cần dặm.
 
-**Tháng trồng, tuổi cây:** `plots.planting_month` đi kèm `planting_year`. API trả `age` (năm thứ mấy, được mấy năm mấy tháng), tính ở BE. Thẻ đồi hiện tuổi cây, bấm vào mở Cẩm nang của đồi đó. Ô Diện tích, Số cây còn "Chưa ghi" thì bấm vào mở trang sửa đồi.
+**Tháng trồng, tuổi cây:** `plots.planting_month` đi kèm `planting_year`. API trả `age` (năm thứ mấy, được mấy năm mấy tháng), tính ở BE. Thẻ đồi hiện số cây và tuổi cây là hai số to nhất, tuổi cây không bấm được, không có nút Cẩm nang (Hy chốt 30/12/2026). `lastLog` là dòng nhật ký gần nhất, tính cả việc ghi cho tất cả các đồi. Ô Diện tích, Số cây còn "Chưa ghi" thì bấm vào mở trang sửa đồi.
 
 ## 4. Lưu ý cho người sau
 

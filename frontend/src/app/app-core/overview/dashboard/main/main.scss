@@ -52,6 +52,19 @@ h1 {
     border-radius: 50%;
   }
 
+  // Máy hẹp thì logo và khoảng cách nhỏ lại, nhường chỗ cho tên app
+  @media (max-width: 23.99rem) {
+    .top {
+      column-gap: 0.375em;
+      padding-inline: 12px;
+    }
+
+    .logo {
+      width: 2.25em;
+      height: 2.25em;
+    }
+  }
+
   .top__name {
     white-space: nowrap;
 
