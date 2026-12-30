@@ -233,6 +233,28 @@ flowchart LR
 - Trong database, mỗi đồi vẫn có đúng một lô ngầm (`plots`), vì việc và nhật ký gắn theo `plot_id`. Thêm đồi thì app tự tạo lô ngầm.
 - Bỏ tick "Đang canh tác" thì đồi đó không chọn được khi ghi việc mới, dữ liệu cũ vẫn còn.
 
+### Đồi canh tác dùng để làm gì (Hy chốt 30/12/2026)
+
+Hy: "mục này quản lý chủ yếu tuổi cây, và số cây. Và lưu lại nhật ký để sau này hỏi AI là chủ yếu". **App chưa đổi, chờ Hy duyệt bản mẫu.**
+
+- Thẻ mỗi đồi: **số cây** và **tuổi cây** là chính. Diện tích, tháng trồng là dòng phụ.
+- **Không đặt nút Cẩm nang trên thẻ đồi**, tuổi cây cũng không dẫn sang Cẩm nang. Muốn xem thì vào menu AI Cẩm nang. Luật này thay cho nút mở Cẩm nang làm ngày 29/12/2026.
+- **Nhật ký là nơi giữ lịch sử của vườn** để AI đọc. Việc khoán xong thì tự ghi vào nhật ký, việc khác thì ghi tay. Không ghi một việc hai lần.
+- Cây chết, trồng dặm ghi ở Sổ cây; sự cố ở Sự cố; bệnh đã rõ ở Sâu bệnh. Không chép lại sang Nhật ký.
+
+```mermaid
+flowchart LR
+  CC[Chấm công: người cuối bấm Xong việc] -- tự ghi --> NK[Nhật ký từng đồi]
+  TAY[Ghi nhật ký bằng tay] --> NK
+  SC[Sổ cây: chết, trồng dặm] --> CAY[Số cây đang sống]
+  TT[Tháng trồng] --> TUOI[Tuổi cây]
+  NK --> AI[Hỏi AI trong Cẩm nang]
+  TUOI --> AI
+  CAY -. chưa gửi, chờ Hy duyệt .-> AI
+```
+
+Hiện AI đọc nhật ký tới đâu: 50 dòng mới nhất, mỗi dòng chỉ có ngày, loại việc, đồi. Phần muốn thêm nằm ở mục 7.
+
 ### Chấm công nối với Đồi canh tác (28/12/2026)
 
 ```mermaid
@@ -466,6 +488,7 @@ flowchart LR
 
 ## 7. Chưa chốt, đừng tự làm
 
+- AI đọc nhật ký kỹ hơn (Claude đề xuất 30/12/2026, **chờ Hy duyệt**): gửi thêm tên phân và nhóm thuốc đã dùng, số cây sống, chết, cần dặm; đọc cả 12 tháng thay vì 50 dòng; trả lời được câu hỏi về chuyện đã làm. Vẫn không gửi tên người, tiền, ghi chú tự do.
 - AI đọc nhật ký rồi khuyên: Hy muốn có **sau này**, chỉ nói nhóm thuốc và thời điểm, không nêu tên thuốc, không nêu liều.
 - Hy đã chọn **không làm**: âm lịch và tiết khí ở Tổng quan, kiểm kê kho, 4 đài thời tiết.
 - Nơi lưu ảnh sâu bệnh khi đưa lên mạng (hiện lưu trong database).

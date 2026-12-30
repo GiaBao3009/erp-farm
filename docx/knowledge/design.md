@@ -114,6 +114,7 @@ Dùng ngoài vườn: trời nắng, sóng yếu, bấm một tay. Hy mở đi�
 |---|---|---|
 | Tổng quan | Gọn. Nút Chỉ đường đè góc trên bên phải bản đồ. Thông báo, Lịch sử, Cài đặt là pop-up góc trên | 28/12/2026 |
 | Tổng quan | Nền bản đồ chọn ảnh vệ tinh hoặc hình vẽ trong Cài đặt | 29/12/2026 |
+| Đồi canh tác | Thẻ đồi: số cây và tuổi cây to nhất, diện tích và tháng trồng là dòng phụ. Không có nút Cẩm nang, tuổi cây không phải chỗ bấm. App chưa đổi, chờ duyệt bản mẫu | 30/12/2026 |
 | Tài chính | Ba thẻ: Tổng quan, Sổ ghi, Nợ. Sổ ghi xếp theo ngày như nhật ký. Khoản trả xong gấp lại | 29/12/2026 |
 | AI Cẩm nang (trước là AI Sâu bệnh) | Hai thẻ: Cẩm nang mở trước, Sâu bệnh. Đầu Cẩm nang là một ô hỏi AI và ba câu bấm sẵn; bấm hỏi mới hiện câu trả lời, mỗi đồi một dòng, một nút Giao việc, có nút Đóng. Dưới đó là Cẩm nang từng đồi như cũ. Không lặp nút Hỏi AI ở từng dòng | 30/12/2026 |
 | Chấm công | Một trang, không trả tiền. Người làm tháng ở trên, thợ khoán ở dưới | 30/12/2026 |
